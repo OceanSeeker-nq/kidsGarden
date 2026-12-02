@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
-/** 内容包 DTO，与 schemas/*.schema.json 对齐。config 等开放结构用 JsonObject 承载。 */
+/** 内容包 DTO，与 schemas 目录下的 JSON Schema 对齐。config 等开放结构用 JsonObject 承载。 */
 
 @Serializable
 data class ManifestDto(
