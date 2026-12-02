@@ -13,8 +13,9 @@ android {
         applicationId = "com.xiaoya.growth.tablet"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // CI 通过 -PappVersionCode/-PappVersionName 注入递增版本；本地构建用默认值。
+        versionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 1
+        versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0.0"
     }
     buildFeatures { compose = true }
     compileOptions {

@@ -35,7 +35,10 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          gradle --no-daemon --stacktrace :core:database:testDebugUnitTest :engine:packaging:test :engine:schedule:test :engine:progress:test :data:testDebugUnitTest :app-tablet:assembleDebug :app-tv:assembleDebug 2>&1 | tee ../build.log
+          gradle --no-daemon --stacktrace \
+            -PappVersionCode=${{ github.run_number }} \
+            -PappVersionName=1.0.${{ github.run_number }} \
+            :core:database:testDebugUnitTest :engine:packaging:test :engine:schedule:test :engine:progress:test :data:testDebugUnitTest :app-tablet:assembleDebug :app-tv:assembleDebug 2>&1 | tee ../build.log
 
       - name: Publish failure log to ci-log branch
         if: failure()
@@ -53,30 +56,32 @@ jobs:
       - name: Collect APKs
         working-directory: ${{ github.workspace }}
         run: |
+          VER=1.0.${{ github.run_number }}
           mkdir -p dist
-          cp android/app-tablet/build/outputs/apk/debug/app-tablet-debug.apk dist/app-tablet-debug.apk
-          cp android/app-tv/build/outputs/apk/debug/app-tv-debug.apk dist/app-tv-debug.apk
+          cp android/app-tablet/build/outputs/apk/debug/app-tablet-debug.apk dist/app-tablet-$VER.apk
+          cp android/app-tv/build/outputs/apk/debug/app-tv-debug.apk dist/app-tv-$VER.apk
           ls -lh dist
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: kidsGarden-apks
+          name: kidsGarden-apks-1.0.${{ github.run_number }}
           path: dist/*.apk
           retention-days: 30
 
       - name: Publish APKs to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest-build
-          name: 最新自动构建
-          prerelease: true
-          make_latest: false
+          tag_name: v1.0.${{ github.run_number }}
+          name: 小芽成长 1.0.${{ github.run_number }}
+          prerelease: false
+          make_latest: true
           body: |
+            版本：1.0.${{ github.run_number }}（versionCode ${{ github.run_number }}）
             构建提交：${{ github.sha }}
-            由 CI 自动维护，仅保留最新一次构建；debug 签名，可直接安装。
-            - Android 平板（minSdk 29，横屏）：app-tablet-debug.apk
-            - Android TV（minSdk 23，leanback）：app-tv-debug.apk
+            由 CI 自动构建，debug 签名，可直接安装；版本号递增，可直接覆盖安装升级。
+            - Android 平板（minSdk 29，横屏）：app-tablet-1.0.${{ github.run_number }}.apk
+            - Android TV（minSdk 23，leanback）：app-tv-1.0.${{ github.run_number }}.apk
           files: |
-            dist/app-tablet-debug.apk
-            dist/app-tv-debug.apk
+            dist/app-tablet-1.0.${{ github.run_number }}.apk
+            dist/app-tv-1.0.${{ github.run_number }}.apk
