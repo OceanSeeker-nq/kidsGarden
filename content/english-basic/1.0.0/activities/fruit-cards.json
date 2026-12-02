@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "activity_code": "fruit-cards",
+  "activity_type": "vocabulary_card",
+  "component_version": "1.0.0",
+  "title": "水果单词卡",
+  "capabilities": { "supported_inputs": ["touch", "dpad"], "pause": true, "resume": true, "checkpoint": true },
+  "completion_rule": { "type": "CARDS_ALL_SEEN", "rule_version": 1 },
+  "config": {
+    "shuffle": false,
+    "items": [
+      { "item_id": "apple", "word": "Apple", "translation": "苹果", "image": "resources/images/apple.jpg", "audio": "resources/audio/apple.wav" },
+      { "item_id": "banana", "word": "Banana", "translation": "香蕉", "image": "resources/images/banana.jpg", "audio": "resources/audio/banana.mp3" },
+      { "item_id": "orange", "word": "Orange", "translation": "橙子", "image": "resources/images/orange.jpg", "audio": "resources/audio/orange.mp3" },
+      { "item_id": "grapes", "word": "Grapes", "translation": "葡萄", "image": "resources/images/grapes.jpg", "audio": "resources/audio/grapes.mp3" }
+    ]
+  }
+}

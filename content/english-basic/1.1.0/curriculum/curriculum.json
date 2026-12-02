@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "curriculum_id": "english-basic",
+  "curriculum_name": "英语启蒙 · 水果单元",
+  "version": "1.1.0",
+  "description": "认识四种常见水果的英文单词：Apple、Banana、Orange、Grapes。1.1.0 新增复习挑战。",
+  "nodes": [
+    { "node_code": "l1-words", "node_type": "LESSON", "parent_code": null, "title": "认单词", "sort_order": 1, "cover": "resources/images/cover.jpg" },
+    { "node_code": "l2-listen", "node_type": "LESSON", "parent_code": null, "title": "磨耳朵", "sort_order": 2, "cover": "resources/images/apple.jpg" },
+    { "node_code": "l3-quiz", "node_type": "LESSON", "parent_code": null, "title": "小测验", "sort_order": 3, "cover": "resources/images/grapes.jpg" },
+    { "node_code": "l4-review", "node_type": "LESSON", "parent_code": null, "title": "复习挑战", "sort_order": 4, "cover": "resources/images/cover.jpg" }
+  ],
+  "tasks": [
+    {
+      "task_code": "task-fruit-cards",
+      "node_code": "l1-words",
+      "title": "认识四种水果",
+      "description": "翻一翻单词卡，听一听发音。",
+      "required": true,
+      "sort_order": 1,
+      "estimated_duration_seconds": 120,
+      "completion_rule": { "type": "ALL_REQUIRED", "rule_version": 1 },
+      "activities": [
+        { "activity_code": "fruit-cards", "required": true, "sort_order": 1 }
+      ]
+    },
+    {
+      "task_code": "task-fruit-listening",
+      "node_code": "l2-listen",
+      "title": "听音辨水果",
+      "description": "听发音，选出对应的水果。",
+      "required": true,
+      "sort_order": 2,
+      "estimated_duration_seconds": 120,
+      "completion_rule": { "type": "ALL_REQUIRED", "rule_version": 1 },
+      "activities": [
+        { "activity_code": "fruit-listening", "required": true, "sort_order": 1 }
+      ]
+    },
+    {
+      "task_code": "task-fruit-choice",
+      "node_code": "l3-quiz",
+      "title": "看图选水果",
+      "description": "看题目，选出正确的水果图片。",
+      "required": true,
+      "sort_order": 3,
+      "estimated_duration_seconds": 90,
+      "completion_rule": { "type": "ALL_REQUIRED", "rule_version": 1 },
+      "activities": [
+        { "activity_code": "fruit-choice", "required": true, "sort_order": 1 }
+      ]
+    },
+    {
+      "task_code": "task-fruit-quiz",
+      "node_code": "l3-quiz",
+      "title": "水果小测验",
+      "description": "回答关于水果单词的小问题。",
+      "required": true,
+      "sort_order": 4,
+      "estimated_duration_seconds": 90,
+      "completion_rule": { "type": "ALL_REQUIRED", "rule_version": 1 },
+      "activities": [
+        { "activity_code": "fruit-quiz", "required": true, "sort_order": 1 }
+      ]
+    },
+    {
+      "task_code": "task-fruit-review",
+      "node_code": "l4-review",
+      "title": "水果复习挑战",
+      "description": "综合复习，得分达到 75% 即通过。",
+      "required": true,
+      "sort_order": 5,
+      "estimated_duration_seconds": 120,
+      "completion_rule": { "type": "ALL_REQUIRED", "rule_version": 1 },
+      "activities": [
+        { "activity_code": "fruit-quiz-advanced", "required": true, "sort_order": 1 }
+      ]
+    }
+  ]
+}

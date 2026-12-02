@@ -1,0 +1,190 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "xiaoya://schemas/activity/1",
+  "title": "活动定义（首批 5 类）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "activity_code", "activity_type", "component_version", "capabilities", "completion_rule", "config"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "activity_code": { "$ref": "#/definitions/code" },
+    "activity_type": { "enum": ["vocabulary_card", "image_choice", "audio_recognition", "video_lesson", "quiz"] },
+    "component_version": { "$ref": "#/definitions/semver" },
+    "title": { "type": "string", "maxLength": 200 },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["supported_inputs", "pause", "resume", "checkpoint"],
+      "properties": {
+        "supported_inputs": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "enum": ["touch", "dpad"] }
+        },
+        "pause": { "type": "boolean" },
+        "resume": { "type": "boolean" },
+        "checkpoint": { "type": "boolean" }
+      }
+    },
+    "completion_rule": { "$ref": "#/definitions/activityRule" },
+    "accessibility": { "type": "object" },
+    "config": { "type": "object" }
+  },
+  "allOf": [
+    { "if": { "properties": { "activity_type": { "const": "vocabulary_card" } } },
+      "then": { "properties": { "config": { "$ref": "#/definitions/vocabularyCardConfig" } } } },
+    { "if": { "properties": { "activity_type": { "const": "image_choice" } } },
+      "then": { "properties": { "config": { "$ref": "#/definitions/roundsConfig" } } } },
+    { "if": { "properties": { "activity_type": { "const": "audio_recognition" } } },
+      "then": { "properties": { "config": { "$ref": "#/definitions/audioRoundsConfig" } } } },
+    { "if": { "properties": { "activity_type": { "const": "video_lesson" } } },
+      "then": { "properties": { "config": { "$ref": "#/definitions/videoLessonConfig" } } } },
+    { "if": { "properties": { "activity_type": { "const": "quiz" } } },
+      "then": { "properties": { "config": { "$ref": "#/definitions/quizConfig" } } } }
+  ],
+  "definitions": {
+    "code": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$" },
+    "semver": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "resourcePath": { "type": "string", "pattern": "^resources/[A-Za-z0-9._/-]+$" },
+    "imagePath": { "type": "string", "pattern": "^resources/[A-Za-z0-9._/-]+\\.(png|jpg|jpeg|webp)$" },
+    "audioPath": { "type": "string", "pattern": "^resources/[A-Za-z0-9._/-]+\\.(mp3|wav|ogg|m4a)$" },
+    "videoPath": { "type": "string", "pattern": "^resources/[A-Za-z0-9._/-]+\\.(mp4|webm)$" },
+    "activityRule": {
+      "type": "object",
+      "required": ["type", "rule_version"],
+      "properties": {
+        "type": { "enum": ["CARDS_ALL_SEEN", "ROUNDS_ALL_ANSWERED", "MIN_SCORE", "WATCH_RATIO", "PLAY_COUNT"] },
+        "rule_version": { "type": "integer", "minimum": 1 },
+        "min_score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "watch_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "min_play_count": { "type": "integer", "minimum": 1 }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "MIN_SCORE" } } }, "then": { "required": ["min_score"] } },
+        { "if": { "properties": { "type": { "const": "WATCH_RATIO" } } }, "then": { "required": ["watch_ratio"] } },
+        { "if": { "properties": { "type": { "const": "PLAY_COUNT" } } }, "then": { "required": ["min_play_count"] } }
+      ]
+    },
+    "vocabularyCardConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items"],
+      "properties": {
+        "shuffle": { "type": "boolean", "default": false },
+        "items": {
+          "type": "array", "minItems": 1, "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["item_id", "word", "image", "audio"],
+            "properties": {
+              "item_id": { "$ref": "#/definitions/code" },
+              "word": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "translation": { "type": "string", "maxLength": 100 },
+              "image": { "$ref": "#/definitions/imagePath" },
+              "audio": { "$ref": "#/definitions/audioPath" }
+            }
+          }
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["option_id", "image"],
+      "properties": {
+        "option_id": { "$ref": "#/definitions/code" },
+        "image": { "$ref": "#/definitions/imagePath" },
+        "label": { "type": "string", "maxLength": 50 }
+      }
+    },
+    "roundsConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rounds"],
+      "properties": {
+        "rounds": {
+          "type": "array", "minItems": 1, "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["round_id", "prompt_text", "options", "correct_option_id"],
+            "properties": {
+              "round_id": { "$ref": "#/definitions/code" },
+              "prompt_text": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "prompt_audio": { "$ref": "#/definitions/audioPath" },
+              "options": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "$ref": "#/definitions/option" } },
+              "correct_option_id": { "$ref": "#/definitions/code" }
+            }
+          }
+        }
+      }
+    },
+    "audioRoundsConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rounds"],
+      "properties": {
+        "rounds": {
+          "type": "array", "minItems": 1, "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["round_id", "audio", "options", "correct_option_id"],
+            "properties": {
+              "round_id": { "$ref": "#/definitions/code" },
+              "audio": { "$ref": "#/definitions/audioPath" },
+              "options": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "$ref": "#/definitions/option" } },
+              "correct_option_id": { "$ref": "#/definitions/code" }
+            }
+          }
+        }
+      }
+    },
+    "videoLessonConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["video"],
+      "properties": {
+        "video": { "$ref": "#/definitions/videoPath" },
+        "poster": { "$ref": "#/definitions/imagePath" },
+        "subtitle": { "type": "string", "pattern": "^resources/[A-Za-z0-9._/-]+\\.(srt|vtt)$" },
+        "title": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "quizConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["questions"],
+      "properties": {
+        "questions": {
+          "type": "array", "minItems": 1, "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["question_id", "text", "options", "correct_option_id"],
+            "properties": {
+              "question_id": { "$ref": "#/definitions/code" },
+              "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "image": { "$ref": "#/definitions/imagePath" },
+              "audio": { "$ref": "#/definitions/audioPath" },
+              "options": {
+                "type": "array", "minItems": 2, "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["option_id", "text"],
+                  "properties": {
+                    "option_id": { "$ref": "#/definitions/code" },
+                    "text": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "image": { "$ref": "#/definitions/imagePath" }
+                  }
+                }
+              },
+              "correct_option_id": { "$ref": "#/definitions/code" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

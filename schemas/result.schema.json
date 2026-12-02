@@ -1,0 +1,102 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "xiaoya://schemas/result/1",
+  "title": "ActivityResult（统一信封 + 按类型 payload）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "activity_type", "status", "started_at", "ended_at", "duration_ms", "payload"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "activity_type": { "enum": ["vocabulary_card", "image_choice", "audio_recognition", "video_lesson", "quiz"] },
+    "status": { "const": "completed", "description": "只有 completed 才允许提交入库；partial/invalid 只存在于运行期" },
+    "started_at": { "type": "integer", "minimum": 0, "description": "UTC 毫秒" },
+    "ended_at": { "type": "integer", "minimum": 0 },
+    "duration_ms": { "type": "integer", "minimum": 0, "description": "有效活动时长，不含暂停/后台" },
+    "payload": { "type": "object" },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "accuracy": { "type": "number", "minimum": 0, "maximum": 1 } }
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "activity_type": { "const": "vocabulary_card" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/vocabPayload" } } } },
+    { "if": { "properties": { "activity_type": { "enum": ["image_choice", "audio_recognition"] } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/roundsPayload" } } } },
+    { "if": { "properties": { "activity_type": { "const": "quiz" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/quizPayload" } } } },
+    { "if": { "properties": { "activity_type": { "const": "video_lesson" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/videoPayload" } } } }
+  ],
+  "definitions": {
+    "vocabPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cards_seen", "cards_completed", "replay_count", "seen_item_ids"],
+      "properties": {
+        "cards_seen": { "type": "integer", "minimum": 0 },
+        "cards_completed": { "type": "integer", "minimum": 0 },
+        "replay_count": { "type": "integer", "minimum": 0 },
+        "seen_item_ids": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+      }
+    },
+    "roundAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round_id", "chosen_option_id", "correct", "attempts"],
+      "properties": {
+        "round_id": { "type": "string" },
+        "chosen_option_id": { "type": "string" },
+        "correct": { "type": "boolean" },
+        "attempts": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "roundsPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "correct", "incorrect", "answers"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 1 },
+        "correct": { "type": "integer", "minimum": 0 },
+        "incorrect": { "type": "integer", "minimum": 0 },
+        "answers": { "type": "array", "items": { "$ref": "#/definitions/roundAnswer" } }
+      }
+    },
+    "quizPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "correct", "incorrect", "answers"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 1 },
+        "correct": { "type": "integer", "minimum": 0 },
+        "incorrect": { "type": "integer", "minimum": 0 },
+        "answers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["question_id", "chosen_option_id", "correct", "attempts"],
+            "properties": {
+              "question_id": { "type": "string" },
+              "chosen_option_id": { "type": "string" },
+              "correct": { "type": "boolean" },
+              "attempts": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "videoPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["watched_ratio", "play_count", "total_played_ms", "last_position_ms"],
+      "properties": {
+        "watched_ratio": { "type": "number", "minimum": 0, "maximum": 1, "description": "去重后的有效观看覆盖比例，拖动跳看不累计" },
+        "play_count": { "type": "integer", "minimum": 1 },
+        "total_played_ms": { "type": "integer", "minimum": 0 },
+        "last_position_ms": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "xiaoya-growth"
+
+include(":app-tablet", ":app-tv")
+include(":core:common", ":core:database", ":core:file", ":core:json")
+include(":domain", ":data")
+include(":engine:activity", ":engine:progress", ":engine:schedule", ":engine:package", ":engine:report")
+include(":feature:today", ":feature:learning", ":feature:childselect", ":feature:parent")
+include(":feature-tablet", ":feature-tv", ":activity-components", ":media", ":backup")

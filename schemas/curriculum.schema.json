@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "xiaoya://schemas/curriculum/1",
+  "title": "课程结构（节点树 + 任务定义 + 活动绑定）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "curriculum_id", "curriculum_name", "version", "nodes", "tasks"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "curriculum_id": { "$ref": "#/definitions/code" },
+    "curriculum_name": { "type": "string", "minLength": 1, "maxLength": 150 },
+    "version": { "$ref": "#/definitions/semver" },
+    "description": { "type": "string", "maxLength": 500 },
+    "nodes": {
+      "type": "array", "minItems": 1,
+      "description": "根 CURRICULUM 节点由应用隐式创建；此处只声明 MODULE/UNIT/LESSON/TASK_GROUP。Today 的块 = 顶层分组节点（默认 LESSON 或 MODULE，由产品配置决定）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["node_code", "node_type", "title", "sort_order"],
+        "properties": {
+          "node_code": { "$ref": "#/definitions/code" },
+          "node_type": { "enum": ["MODULE", "UNIT", "LESSON", "TASK_GROUP"] },
+          "parent_code": { "anyOf": [{ "$ref": "#/definitions/code" }, { "type": "null" }], "description": "null = 挂在隐式根下；必须指向本文件内节点，禁止循环（安装校验器检查）" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "description": { "type": "string", "maxLength": 500 },
+          "sort_order": { "type": "integer", "minimum": 0 },
+          "cover": { "$ref": "#/definitions/resourcePath" },
+          "config": { "type": "object" }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task_code", "node_code", "title", "required", "sort_order", "completion_rule", "activities"],
+        "properties": {
+          "task_code": { "$ref": "#/definitions/code" },
+          "node_code": { "$ref": "#/definitions/code" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "description": { "type": "string", "maxLength": 500 },
+          "required": { "type": "boolean" },
+          "sort_order": { "type": "integer", "minimum": 0 },
+          "estimated_duration_seconds": { "type": "integer", "minimum": 0 },
+          "completion_rule": { "$ref": "#/definitions/taskRule" },
+          "activities": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["activity_code", "required", "sort_order"],
+              "properties": {
+                "activity_code": { "$ref": "#/definitions/code" },
+                "required": { "type": "boolean" },
+                "sort_order": { "type": "integer", "minimum": 0 },
+                "config_override": { "type": "object", "description": "仅允许覆盖白名单展示字段（见开发规格 2.5），不得改变题目与答案" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "code": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$" },
+    "semver": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "resourcePath": { "type": "string", "pattern": "^resources/[A-Za-z0-9._/-]+$" },
+    "taskRule": {
+      "type": "object",
+      "required": ["type", "rule_version"],
+      "properties": {
+        "type": { "enum": ["ALL_REQUIRED", "ANY_REQUIRED", "THRESHOLD", "MIN_SCORE", "MANUAL"] },
+        "rule_version": { "type": "integer", "minimum": 1 },
+        "min_completed_activities": { "type": "integer", "minimum": 1 },
+        "min_score": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "THRESHOLD" } } }, "then": { "required": ["min_completed_activities"] } },
+        { "if": { "properties": { "type": { "const": "MIN_SCORE" } } }, "then": { "required": ["min_score"] } }
+      ]
+    }
+  }
+}

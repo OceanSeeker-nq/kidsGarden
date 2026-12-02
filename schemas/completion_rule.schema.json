@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "xiaoya://schemas/completion-rule/1",
+  "title": "完成规则（任务级与活动级）",
+  "definitions": {
+    "taskRule": {
+      "type": "object",
+      "required": ["type", "rule_version"],
+      "properties": {
+        "type": { "enum": ["ALL_REQUIRED", "ANY_REQUIRED", "THRESHOLD", "MIN_SCORE", "MANUAL"] },
+        "rule_version": { "type": "integer", "minimum": 1 },
+        "min_completed_activities": { "type": "integer", "minimum": 1 },
+        "min_score": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "THRESHOLD" } } },
+          "then": { "required": ["min_completed_activities"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "MIN_SCORE" } } },
+          "then": { "required": ["min_score"] }
+        }
+      ]
+    },
+    "activityRule": {
+      "type": "object",
+      "required": ["type", "rule_version"],
+      "properties": {
+        "type": { "enum": ["CARDS_ALL_SEEN", "ROUNDS_ALL_ANSWERED", "MIN_SCORE", "WATCH_RATIO", "PLAY_COUNT"] },
+        "rule_version": { "type": "integer", "minimum": 1 },
+        "min_score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "watch_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "min_play_count": { "type": "integer", "minimum": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "MIN_SCORE" } } },
+          "then": { "required": ["min_score"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "WATCH_RATIO" } } },
+          "then": { "required": ["watch_ratio"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "PLAY_COUNT" } } },
+          "then": { "required": ["min_play_count"] }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,23 @@
+# Gradle / Android 构建产物
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.kotlin/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+
+# 可重建产物（tools/package-tool.py 可随时重建）
+packages-dist/
+
+# 系统文件
+Thumbs.db
+.DS_Store

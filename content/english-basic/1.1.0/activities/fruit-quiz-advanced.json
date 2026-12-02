@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "activity_code": "fruit-quiz-advanced",
+  "activity_type": "quiz",
+  "component_version": "1.0.0",
+  "title": "水果复习挑战",
+  "capabilities": { "supported_inputs": ["touch", "dpad"], "pause": true, "resume": true, "checkpoint": true },
+  "completion_rule": { "type": "MIN_SCORE", "rule_version": 1, "min_score": 0.75 },
+  "config": {
+    "questions": [
+      {
+        "question_id": "adv-q1", "text": "听发音，选出正确的单词。", "audio": "resources/audio/grapes.mp3",
+        "options": [
+          { "option_id": "a", "text": "Grapes" },
+          { "option_id": "b", "text": "Banana" },
+          { "option_id": "c", "text": "Orange" }
+        ],
+        "correct_option_id": "a"
+      },
+      {
+        "question_id": "adv-q2", "text": "哪张图片是 Orange？",
+        "options": [
+          { "option_id": "a", "text": "图A", "image": "resources/images/banana.jpg" },
+          { "option_id": "b", "text": "图B", "image": "resources/images/orange.jpg" },
+          { "option_id": "c", "text": "图C", "image": "resources/images/apple.jpg" }
+        ],
+        "correct_option_id": "b"
+      },
+      {
+        "question_id": "adv-q3", "text": "Apple 和 Grapes 分别是什么？",
+        "options": [
+          { "option_id": "a", "text": "苹果和葡萄" },
+          { "option_id": "b", "text": "香蕉和橙子" },
+          { "option_id": "c", "text": "葡萄和苹果" }
+        ],
+        "correct_option_id": "a"
+      },
+      {
+        "question_id": "adv-q4", "text": "听发音，这是什么水果？", "audio": "resources/audio/banana.mp3",
+        "options": [
+          { "option_id": "a", "text": "橙子" },
+          { "option_id": "b", "text": "苹果" },
+          { "option_id": "c", "text": "香蕉" }
+        ],
+        "correct_option_id": "c"
+      }
+    ]
+  }
+}
