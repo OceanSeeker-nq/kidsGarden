@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          gradle --no-daemon --stacktrace :core:database:testDebugUnitTest :app-tablet:assembleDebug :app-tv:assembleDebug 2>&1 | tee ../build.log
+          gradle --no-daemon --stacktrace :core:database:testDebugUnitTest :engine:packaging:test :app-tablet:assembleDebug :app-tv:assembleDebug 2>&1 | tee ../build.log
 
       - name: Publish failure log to ci-log branch
         if: failure()
