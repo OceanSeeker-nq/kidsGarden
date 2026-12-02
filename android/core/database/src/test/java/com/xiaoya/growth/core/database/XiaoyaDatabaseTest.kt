@@ -1,0 +1,87 @@
+package com.xiaoya.growth.core.database
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.xiaoya.growth.core.database.entity.Child
+import com.xiaoya.growth.core.database.entity.Household
+import com.xiaoya.growth.core.database.entity.LearningEvent
+import com.xiaoya.growth.core.database.entity.LearningProfile
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * P0-a 建库测试（CI 内运行，Robolectric 真实 SQLite，无需模拟器）：
+ * 1) Room schema 校验通过（Entity 与原始 DDL 逐列对齐）；
+ * 2) 26 表 + 8 触发器齐全；3) 初始化数据就位；4) 不可变守卫真实生效。
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class XiaoyaDatabaseTest {
+
+    private fun openDb(): XiaoyaDatabase {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        return Room.inMemoryDatabaseBuilder(context, XiaoyaDatabase::class.java)
+            .addCallback(DdlCallback(context))
+            .build()
+    }
+
+    @Test
+    fun schemaMatchesDdl() {
+        val db = openDb()
+        val sdb = db.openHelper.writableDatabase
+        sdb.query(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' " +
+                "AND name NOT LIKE 'sqlite_%' AND name NOT IN ('room_master_table','android_metadata')"
+        ).use { c -> c.moveToFirst(); assertEquals(26, c.getInt(0)) }
+        sdb.query("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger'").use { c ->
+            c.moveToFirst(); assertEquals(8, c.getInt(0))
+        }
+        db.close()
+    }
+
+    @Test
+    fun settingsInitialized() = runBlocking {
+        val db = openDb()
+        assertEquals("true", db.householdDao().getSetting("offline_mode")?.settingValue)
+        val migrations = db.systemDao().listMigrations()
+        assertEquals(1, migrations.size)
+        assertEquals(64, migrations[0].checksum.length)
+        db.close()
+    }
+
+    @Test
+    fun insertFamilyChain() = runBlocking {
+        val db = openDb()
+        val now = System.currentTimeMillis()
+        db.householdDao().insertHousehold(Household("h1", "测试家庭", createdAt = now, updatedAt = now))
+        db.householdDao().insertChild(Child("c1", "h1", "小宝", null, null, createdAt = now, updatedAt = now))
+        db.householdDao().insertProfile(LearningProfile("p1", "c1", createdAt = now, updatedAt = now))
+        assertEquals("小宝", db.householdDao().getChild("c1")?.displayName)
+        assertEquals("p1", db.householdDao().getActiveProfile("c1")?.profileId)
+        db.close()
+    }
+
+    @Test
+    fun learningEventsAreImmutable() = runBlocking {
+        val db = openDb()
+        val now = System.currentTimeMillis()
+        db.householdDao().insertHousehold(Household("h1", "家", createdAt = now, updatedAt = now))
+        db.householdDao().insertChild(Child("c1", "h1", "娃", null, null, createdAt = now, updatedAt = now))
+        db.householdDao().insertProfile(LearningProfile("p1", "c1", createdAt = now, updatedAt = now))
+        db.eventDao().insert(LearningEvent("e1", "p1", "FREE_PLAY", "MEDIA", "m1", null, null, now, now))
+        try {
+            db.openHelper.writableDatabase.execSQL("UPDATE learning_events SET event_type = 'X' WHERE event_id = 'e1'")
+            fail("UPDATE should be rejected by immutable trigger")
+        } catch (expected: android.database.SQLException) {
+            assertTrue(expected.message?.contains("immutable") == true)
+        }
+        db.close()
+    }
+}

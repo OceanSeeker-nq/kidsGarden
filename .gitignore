@@ -18,6 +18,10 @@ __pycache__/
 # 可重建产物（tools/package-tool.py 可随时重建）
 packages-dist/
 
+# 构建时从 database/ 复制的 DDL 资产与 Room 导出 schema
+android/core/database/src/main/assets/schema/
+android/core/database/schemas/
+
 # 系统文件
 Thumbs.db
 .DS_Store

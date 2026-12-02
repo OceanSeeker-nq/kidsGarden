@@ -31,8 +31,24 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Assemble debug APKs
-        run: gradle --no-daemon :app-tablet:assembleDebug :app-tv:assembleDebug
+      - name: Build (DB tests + APKs)
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace :core:database:testDebugUnitTest :app-tablet:assembleDebug :app-tv:assembleDebug 2>&1 | tee ../build.log
+
+      - name: Publish failure log to ci-log branch
+        if: failure()
+        working-directory: ${{ github.workspace }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ci-log
+          git rm -rf . > /dev/null
+          tail -n 500 build.log > build-tail.log
+          git add -f build-tail.log
+          git commit -m "CI failure log ${GITHUB_SHA::7}"
+          git push -f origin ci-log
 
       - name: Collect APKs
         working-directory: ${{ github.workspace }}
