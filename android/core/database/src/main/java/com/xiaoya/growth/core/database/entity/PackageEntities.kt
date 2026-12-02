@@ -8,7 +8,13 @@ import androidx.room.PrimaryKey
 
 /** 2. Product and Package（6 表）。 */
 
-@Entity(tableName = "products")
+@Entity(
+    tableName = "products",
+    indices = [
+        Index(name = "uq_products_code", value = ["product_code"], unique = true),
+        Index(name = "uq_products_id_code", value = ["product_id", "product_code"], unique = true),
+    ],
+)
 data class Product(
     @PrimaryKey @ColumnInfo(name = "product_id") val productId: String,
     @ColumnInfo(name = "product_code") val productCode: String,
@@ -23,20 +29,14 @@ data class Product(
 @Entity(
     tableName = "product_enrollments",
     foreignKeys = [
-        ForeignKey(
-            entity = LearningProfile::class,
-            parentColumns = ["profile_id"],
-            childColumns = ["profile_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
-        ForeignKey(
-            entity = Product::class,
-            parentColumns = ["product_id"],
-            childColumns = ["product_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
+        ForeignKey(entity = LearningProfile::class, parentColumns = ["profile_id"], childColumns = ["profile_id"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = Product::class, parentColumns = ["product_id"], childColumns = ["product_id"], onDelete = ForeignKey.RESTRICT),
     ],
-    indices = [Index(name = "idx_enrollments_profile_status", value = ["profile_id", "status"])],
+    indices = [
+        Index(name = "uq_enrollments_profile_product", value = ["profile_id", "product_id"], unique = true),
+        Index(name = "uq_enrollments_id_profile_product", value = ["enrollment_id", "profile_id", "product_id"], unique = true),
+        Index(name = "idx_enrollments_profile_status", value = ["profile_id", "status"]),
+    ],
 )
 data class ProductEnrollment(
     @PrimaryKey @ColumnInfo(name = "enrollment_id") val enrollmentId: String,
@@ -50,12 +50,11 @@ data class ProductEnrollment(
 @Entity(
     tableName = "packages",
     foreignKeys = [
-        ForeignKey(
-            entity = Product::class,
-            parentColumns = ["product_id"],
-            childColumns = ["product_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
+        ForeignKey(entity = Product::class, parentColumns = ["product_id"], childColumns = ["product_id"], onDelete = ForeignKey.RESTRICT),
+    ],
+    indices = [
+        Index(name = "uq_packages_product_code", value = ["product_id", "package_code"], unique = true),
+        Index(name = "uq_packages_id_product", value = ["package_id", "product_id"], unique = true),
     ],
 )
 data class ContentPackage(
@@ -72,14 +71,15 @@ data class ContentPackage(
 @Entity(
     tableName = "package_releases",
     foreignKeys = [
-        ForeignKey(
-            entity = ContentPackage::class,
-            parentColumns = ["package_id", "product_id"],
-            childColumns = ["package_id", "product_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
+        ForeignKey(entity = ContentPackage::class, parentColumns = ["package_id", "product_id"], childColumns = ["package_id", "product_id"], onDelete = ForeignKey.RESTRICT),
     ],
-    indices = [Index(name = "idx_package_releases_package", value = ["package_id", "created_at"])],
+    indices = [
+        Index(name = "uq_releases_package_version", value = ["package_id", "version"], unique = true),
+        Index(name = "uq_releases_id_package", value = ["release_id", "package_id"], unique = true),
+        Index(name = "uq_releases_id_product", value = ["release_id", "product_id"], unique = true),
+        Index(name = "uq_releases_id_package_product", value = ["release_id", "package_id", "product_id"], unique = true),
+        Index(name = "idx_package_releases_package", value = ["package_id", "created_at"]),
+    ],
 )
 data class PackageRelease(
     @PrimaryKey @ColumnInfo(name = "release_id") val releaseId: String,
@@ -96,19 +96,18 @@ data class PackageRelease(
 )
 
 /**
- * 勘误 6.5：无 UPDATING 状态；升级永远新建 installation 行。
- * 每包唯一活动安装由 DDL 的部分唯一索引 idx_package_one_active_installation 保证
- * （Room 无法表达部分索引，故不在 indices 声明，由原始 DDL 建库时创建）。
+ * 勘误 6.5：无 UPDATING；升级永远新建 installation 行。
+ * 每包唯一活动安装：DDL 用部分唯一索引表达，Room 无法表达部分索引，
+ * 改由 DdlCallback 的 trg_one_active_installation_* 触发器等价守卫。
  */
 @Entity(
     tableName = "package_installations",
     foreignKeys = [
-        ForeignKey(
-            entity = PackageRelease::class,
-            parentColumns = ["release_id", "package_id"],
-            childColumns = ["release_id", "package_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
+        ForeignKey(entity = PackageRelease::class, parentColumns = ["release_id", "package_id"], childColumns = ["release_id", "package_id"], onDelete = ForeignKey.RESTRICT),
+    ],
+    indices = [
+        Index(name = "uq_installations_id_package", value = ["installation_id", "package_id"], unique = true),
+        Index(name = "uq_installations_id_release", value = ["installation_id", "release_id"], unique = true),
     ],
 )
 data class PackageInstallation(
@@ -127,14 +126,13 @@ data class PackageInstallation(
 @Entity(
     tableName = "package_files",
     foreignKeys = [
-        ForeignKey(
-            entity = PackageRelease::class,
-            parentColumns = ["release_id"],
-            childColumns = ["release_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
+        ForeignKey(entity = PackageRelease::class, parentColumns = ["release_id"], childColumns = ["release_id"], onDelete = ForeignKey.RESTRICT),
     ],
-    indices = [Index(name = "idx_package_files_release", value = ["release_id"])],
+    indices = [
+        Index(name = "uq_files_release_path", value = ["release_id", "relative_path"], unique = true),
+        Index(name = "uq_files_id_release", value = ["file_id", "release_id"], unique = true),
+        Index(name = "idx_package_files_release", value = ["release_id"]),
+    ],
 )
 data class PackageFile(
     @PrimaryKey @ColumnInfo(name = "file_id") val fileId: String,

@@ -31,7 +31,7 @@ dependencies {
     implementation(project(":engine:activity"))
     implementation(project(":engine:progress"))
     implementation(project(":engine:schedule"))
-    implementation(project(":engine:package"))
+    implementation(project(":engine:packaging"))
     implementation(project(":engine:report"))
     implementation(project(":backup"))
     implementation(project(":activity-components"))

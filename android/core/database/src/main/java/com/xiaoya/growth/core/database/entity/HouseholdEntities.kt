@@ -6,7 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** 1. Application and Household（4 表）。列与 database/001_initial_schema.sql 逐一对齐。 */
+/** 1. Application and Household（4 表）。UNIQUE 约束以唯一索引表达（Room 建库）。 */
 
 @Entity(tableName = "app_settings")
 data class AppSetting(
@@ -35,7 +35,10 @@ data class Household(
             onDelete = ForeignKey.RESTRICT,
         ),
     ],
-    indices = [Index(name = "idx_children_household_status", value = ["household_id", "status"])],
+    indices = [
+        Index(name = "uq_children_child_household", value = ["child_id", "household_id"], unique = true),
+        Index(name = "idx_children_household_status", value = ["household_id", "status"]),
+    ],
 )
 data class Child(
     @PrimaryKey @ColumnInfo(name = "child_id") val childId: String,
@@ -58,7 +61,10 @@ data class Child(
             onDelete = ForeignKey.RESTRICT,
         ),
     ],
-    indices = [Index(name = "idx_profiles_child_status", value = ["child_id", "status"])],
+    indices = [
+        Index(name = "uq_profiles_profile_child", value = ["profile_id", "child_id"], unique = true),
+        Index(name = "idx_profiles_child_status", value = ["child_id", "status"]),
+    ],
 )
 data class LearningProfile(
     @PrimaryKey @ColumnInfo(name = "profile_id") val profileId: String,

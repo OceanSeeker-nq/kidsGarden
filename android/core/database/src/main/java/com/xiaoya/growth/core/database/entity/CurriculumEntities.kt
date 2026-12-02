@@ -11,12 +11,11 @@ import androidx.room.PrimaryKey
 @Entity(
     tableName = "curriculum_definitions",
     foreignKeys = [
-        ForeignKey(
-            entity = Product::class,
-            parentColumns = ["product_id"],
-            childColumns = ["product_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
+        ForeignKey(entity = Product::class, parentColumns = ["product_id"], childColumns = ["product_id"], onDelete = ForeignKey.RESTRICT),
+    ],
+    indices = [
+        Index(name = "uq_curdef_product_code", value = ["product_id", "curriculum_code"], unique = true),
+        Index(name = "uq_curdef_id_product", value = ["curriculum_id", "product_id"], unique = true),
     ],
 )
 data class CurriculumDefinition(
@@ -31,18 +30,13 @@ data class CurriculumDefinition(
 @Entity(
     tableName = "curriculum_releases",
     foreignKeys = [
-        ForeignKey(
-            entity = CurriculumDefinition::class,
-            parentColumns = ["curriculum_id", "product_id"],
-            childColumns = ["curriculum_id", "product_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
-        ForeignKey(
-            entity = PackageRelease::class,
-            parentColumns = ["release_id", "product_id"],
-            childColumns = ["package_release_id", "product_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
+        ForeignKey(entity = CurriculumDefinition::class, parentColumns = ["curriculum_id", "product_id"], childColumns = ["curriculum_id", "product_id"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = PackageRelease::class, parentColumns = ["release_id", "product_id"], childColumns = ["package_release_id", "product_id"], onDelete = ForeignKey.RESTRICT),
+    ],
+    indices = [
+        Index(name = "uq_currel_curriculum_version", value = ["curriculum_id", "version"], unique = true),
+        Index(name = "uq_currel_id_product", value = ["curriculum_release_id", "product_id"], unique = true),
+        Index(name = "uq_currel_id_packagerel", value = ["curriculum_release_id", "package_release_id"], unique = true),
     ],
 )
 data class CurriculumRelease(
@@ -59,24 +53,13 @@ data class CurriculumRelease(
 @Entity(
     tableName = "curriculum_nodes",
     foreignKeys = [
-        ForeignKey(
-            entity = CurriculumRelease::class,
-            parentColumns = ["curriculum_release_id"],
-            childColumns = ["curriculum_release_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
-        ForeignKey(
-            entity = CurriculumNode::class,
-            parentColumns = ["node_id", "curriculum_release_id"],
-            childColumns = ["parent_node_id", "curriculum_release_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
+        ForeignKey(entity = CurriculumRelease::class, parentColumns = ["curriculum_release_id"], childColumns = ["curriculum_release_id"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = CurriculumNode::class, parentColumns = ["node_id", "curriculum_release_id"], childColumns = ["parent_node_id", "curriculum_release_id"], onDelete = ForeignKey.RESTRICT),
     ],
     indices = [
-        Index(
-            name = "idx_curriculum_nodes_parent",
-            value = ["curriculum_release_id", "parent_node_id", "sort_order"],
-        ),
+        Index(name = "uq_nodes_release_code", value = ["curriculum_release_id", "node_code"], unique = true),
+        Index(name = "uq_nodes_id_release", value = ["node_id", "curriculum_release_id"], unique = true),
+        Index(name = "idx_curriculum_nodes_parent", value = ["curriculum_release_id", "parent_node_id", "sort_order"]),
     ],
 )
 data class CurriculumNode(
@@ -95,12 +78,11 @@ data class CurriculumNode(
 @Entity(
     tableName = "activity_definitions",
     foreignKeys = [
-        ForeignKey(
-            entity = PackageRelease::class,
-            parentColumns = ["release_id"],
-            childColumns = ["package_release_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
+        ForeignKey(entity = PackageRelease::class, parentColumns = ["release_id"], childColumns = ["package_release_id"], onDelete = ForeignKey.RESTRICT),
+    ],
+    indices = [
+        Index(name = "uq_actdef_release_code", value = ["package_release_id", "activity_code"], unique = true),
+        Index(name = "uq_actdef_id_release", value = ["activity_definition_id", "package_release_id"], unique = true),
     ],
 )
 data class ActivityDefinition(
@@ -118,24 +100,19 @@ data class ActivityDefinition(
     @ColumnInfo(name = "created_at") val createdAt: Long,
 )
 
-/** 勘误 6.2：复合唯一键 (task_definition_id, curriculum_release_id[, package_release_id]) 由 DDL 保证。 */
+/** 勘误 6.2：复合唯一键供 task_instances / bindings 的复合外键引用。 */
 @Entity(
     tableName = "task_definitions",
     foreignKeys = [
-        ForeignKey(
-            entity = CurriculumRelease::class,
-            parentColumns = ["curriculum_release_id", "package_release_id"],
-            childColumns = ["curriculum_release_id", "package_release_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
-        ForeignKey(
-            entity = CurriculumNode::class,
-            parentColumns = ["node_id", "curriculum_release_id"],
-            childColumns = ["node_id", "curriculum_release_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
+        ForeignKey(entity = CurriculumRelease::class, parentColumns = ["curriculum_release_id", "package_release_id"], childColumns = ["curriculum_release_id", "package_release_id"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = CurriculumNode::class, parentColumns = ["node_id", "curriculum_release_id"], childColumns = ["node_id", "curriculum_release_id"], onDelete = ForeignKey.RESTRICT),
     ],
-    indices = [Index(name = "idx_task_definitions_curriculum", value = ["curriculum_release_id", "node_id"])],
+    indices = [
+        Index(name = "uq_taskdef_release_code", value = ["curriculum_release_id", "task_code"], unique = true),
+        Index(name = "uq_taskdef_id_release", value = ["task_definition_id", "curriculum_release_id"], unique = true),
+        Index(name = "uq_taskdef_id_release_pkg", value = ["task_definition_id", "curriculum_release_id", "package_release_id"], unique = true),
+        Index(name = "idx_task_definitions_curriculum", value = ["curriculum_release_id", "node_id"]),
+    ],
 )
 data class TaskDefinition(
     @PrimaryKey @ColumnInfo(name = "task_definition_id") val taskDefinitionId: String,
@@ -156,20 +133,15 @@ data class TaskDefinition(
 @Entity(
     tableName = "task_activity_bindings",
     foreignKeys = [
-        ForeignKey(
-            entity = TaskDefinition::class,
-            parentColumns = ["task_definition_id", "curriculum_release_id", "package_release_id"],
-            childColumns = ["task_definition_id", "curriculum_release_id", "package_release_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
-        ForeignKey(
-            entity = ActivityDefinition::class,
-            parentColumns = ["activity_definition_id", "package_release_id"],
-            childColumns = ["activity_definition_id", "package_release_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
+        ForeignKey(entity = TaskDefinition::class, parentColumns = ["task_definition_id", "curriculum_release_id", "package_release_id"], childColumns = ["task_definition_id", "curriculum_release_id", "package_release_id"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = ActivityDefinition::class, parentColumns = ["activity_definition_id", "package_release_id"], childColumns = ["activity_definition_id", "package_release_id"], onDelete = ForeignKey.RESTRICT),
     ],
-    indices = [Index(name = "idx_bindings_task_order", value = ["task_definition_id", "sort_order"])],
+    indices = [
+        Index(name = "uq_bindings_task_activity", value = ["task_definition_id", "activity_definition_id"], unique = true),
+        Index(name = "uq_bindings_id_task", value = ["binding_id", "task_definition_id"], unique = true),
+        Index(name = "uq_bindings_id_task_activity", value = ["binding_id", "task_definition_id", "activity_definition_id"], unique = true),
+        Index(name = "idx_bindings_task_order", value = ["task_definition_id", "sort_order"]),
+    ],
 )
 data class TaskActivityBinding(
     @PrimaryKey @ColumnInfo(name = "binding_id") val bindingId: String,

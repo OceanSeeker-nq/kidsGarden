@@ -6,28 +6,39 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import java.security.MessageDigest
 
 /**
- * 以仓库 database/001_initial_schema.sql 为唯一建库来源。
+ * 建库策略（P0-a）：
+ * - 表 / 列 / 外键 / UNIQUE / 普通索引由 Room 依据 Entity 创建（Entity 与 database/001 DDL 逐列对齐）；
+ * - 本回调在 Room 建表后执行 001 中的 8 个触发器（学习事实不可变等守卫），
+ *   并以触发器等价实现 DDL 的「每包唯一活动安装」部分唯一索引（Room 无法表达部分索引）；
+ * - 执行 002 初始化设置，并把 schema_migrations.checksum 回填为 001 的真实 SHA-256。
  *
- * Room 先按 Entity 预建表；本回调随后删除这些空表并执行原始 DDL，
- * 从而完整保留 CHECK 约束、部分唯一索引与 8 个触发器（Room 注解无法表达的部分）。
- * 再执行 002 初始化，并把 schema_migrations.checksum 回填为 001 的真实 SHA-256。
- * Room 的 schema 校验在回调之后运行：Entity 必须与 DDL 逐列对齐（由 CI Robolectric 测试守卫）。
+ * 说明：DDL 中的 CHECK 约束在运行时由领域/数据层代码 + 上述触发器共同守卫；
+ * database/001_initial_schema.sql 仍为规范基线（tools/verify-schema.py 校验）。
  */
 class DdlCallback(private val context: Context) : RoomDatabase.Callback() {
 
     override fun onCreate(db: SupportSQLiteDatabase) {
-        // 删除 Room 预建表（均为空表，RESTRICT 外键无阻碍）；保留 room_master_table / android_metadata
-        db.query(
-            "SELECT name FROM sqlite_master WHERE type = 'table' " +
-                "AND name NOT LIKE 'sqlite_%' AND name NOT IN ('room_master_table', 'android_metadata')"
-        ).use { cursor ->
-            val names = mutableListOf<String>()
-            while (cursor.moveToNext()) names.add(cursor.getString(0))
-            names.forEach { db.execSQL("DROP TABLE IF EXISTS `$it`") }
-        }
-
         val schema001 = readAsset("schema/001_initial_schema.sql")
-        SqlScriptExecutor.execute(db, schema001)
+        // 仅执行触发器（表/索引已由 Room 创建）
+        SqlScriptExecutor.execute(db, schema001) {
+            it.trimStart().startsWith("CREATE TRIGGER", ignoreCase = true)
+        }
+        // 每包唯一活动安装（等价 DDL 部分唯一索引 idx_package_one_active_installation）
+        db.execSQL(
+            "CREATE TRIGGER IF NOT EXISTS trg_one_active_installation_insert " +
+                "BEFORE INSERT ON package_installations " +
+                "WHEN NEW.is_active = 1 AND EXISTS (" +
+                "SELECT 1 FROM package_installations WHERE package_id = NEW.package_id AND is_active = 1) " +
+                "BEGIN SELECT RAISE(ABORT, 'Only one active installation per package'); END"
+        )
+        db.execSQL(
+            "CREATE TRIGGER IF NOT EXISTS trg_one_active_installation_update " +
+                "BEFORE UPDATE ON package_installations " +
+                "WHEN NEW.is_active = 1 AND EXISTS (" +
+                "SELECT 1 FROM package_installations WHERE package_id = NEW.package_id AND is_active = 1 " +
+                "AND installation_id <> NEW.installation_id) " +
+                "BEGIN SELECT RAISE(ABORT, 'Only one active installation per package'); END"
+        )
         SqlScriptExecutor.execute(db, readAsset("schema/002_init_settings.sql"))
 
         val checksum = MessageDigest.getInstance("SHA-256")

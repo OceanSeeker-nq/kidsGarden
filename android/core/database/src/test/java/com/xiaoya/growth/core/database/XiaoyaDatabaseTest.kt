@@ -41,7 +41,7 @@ class XiaoyaDatabaseTest {
                 "AND name NOT LIKE 'sqlite_%' AND name NOT IN ('room_master_table','android_metadata')"
         ).use { c -> c.moveToFirst(); assertEquals(26, c.getInt(0)) }
         sdb.query("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger'").use { c ->
-            c.moveToFirst(); assertEquals(8, c.getInt(0))
+            c.moveToFirst(); assertEquals(10, c.getInt(0))
         }
         db.close()
     }
