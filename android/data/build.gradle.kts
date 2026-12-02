@@ -12,11 +12,20 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
 dependencies {
     implementation(project(":core:database"))
     implementation(project(":core:json"))
     implementation(project(":domain"))
+    implementation(project(":engine:packaging"))
+    implementation(project(":engine:schedule"))
+    implementation(project(":engine:progress"))
     implementation(libs.androidx.room.runtime)
-    implementation(libs.kotlinx.coroutines.android)}
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+}
