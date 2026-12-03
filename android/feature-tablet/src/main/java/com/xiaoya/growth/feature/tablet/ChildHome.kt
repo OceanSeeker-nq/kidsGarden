@@ -1,5 +1,6 @@
 package com.xiaoya.growth.feature.tablet
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,7 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,10 +44,28 @@ import coil.compose.AsyncImage
 import com.xiaoya.growth.feature.parent.avatarRes
 import java.io.File
 
+/*
+ * 尺寸全部来自 Untitled.fig 的真实标注（画布 1856×768 @2x → 基准 928×384 dp）。
+ * 设计标注（px → 下面代码里的 dp 数字都是 px/2）：
+ *   页边距 118/2=59，右 62，上 53/2=26.5
+ *   头像 97→48.5（圆角 33→16.5）；名字 fs31→15.5；Level 胶囊 92×37→46×18.5，fs20→10
+ *   顶部胶囊 610×117→305×58.5，选中药丸 297×100→148.5×50，Today fs37→18.5，探索 fs34→17
+ *   右侧圆钮 90→45，标签 fs26→13
+ *   卡片区 y 286→143；卡片 485×435→242.5×217.5，间距 24→12，圆角 38→19
+ *   卡片内：上/下留白 33.5px→16.75，标题行高 47→23.5（fs39→19.5），
+ *           图 405×198→202.5×99（圆角 24→12），信息区 74→37（fs29→14.5 / fs26→13），圆钮 52→26
+ * 缩放系数 k = min(屏宽/928, 屏高/384)，所有数字乘 k，换任何屏幕比例都不变。
+ */
+
 private val Cream = Color(0xFFFFF9EC)
 private val Brown = Color(0xFF4E342E)
 private val SoftText = Color(0xFF9E9E9E)
 private val Track = Color(0xFFEDE3CD)
+private val CapsuleTrack = Color(0xFFF1EADB)
+private val LevelGreen = Color(0xFF8BC34A)
+
+private const val BASE_W = 928f
+private const val BASE_H = 384f
 
 /** 首页一张模块卡 = 一个资源包（内容由包决定，平台只按模块排版）。 */
 private data class HomeModule(
@@ -76,17 +94,11 @@ private val CardPalette = listOf(
     Color(0xFF9B6BD6),
 )
 
-/** 3D 卡片底边比卡面深一档，做出厚度。 */
-private fun Color.edgeColor(): Color = Color(red * 0.72f, green * 0.72f, blue * 0.72f, alpha)
+/** 3D 卡片底边比卡面深一档，做出厚度（设计稿是柔和一层，别做太黑）。 */
+private fun Color.edgeColor(): Color = Color(red * 0.80f, green * 0.80f, blue * 0.80f, alpha)
 
 /**
  * 儿童端首页（手机 / 平板通用，强制横屏沉浸，单屏到底，无纵向滚动）。
- *
- * 结构（对齐设计稿）：
- *   顶栏：头像 + 名字 + Level 徽标 ｜ 中间 Today/探索 胶囊切换 ｜ 右侧 搜索 / 家长
- *   今日：Today 一行（今日进度 + 进度条） + 模块卡横排
- *   探索：探索 一行（包数/活动数） + 模块卡横排（高度与今日相近，少进度条、多活动数）
- *   点卡片标题/卡面 → 模块详情页（同样横排的 3D 小卡，一项一张）
  */
 @Composable
 fun ChildHome(
@@ -106,10 +118,7 @@ fun ChildHome(
     var openedCode by remember { mutableStateOf<String?>(null) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Cream)) {
-        val s = (maxHeight.value / 460f).coerceIn(0.6f, 1.4f)
-        val pad = (24 * s).dp
-        val gap = (16 * s).dp
-
+        val k = minOf(maxWidth.value / BASE_W, maxHeight.value / BASE_H).coerceIn(0.55f, 3f)
         val todayModules = remember(tasks, packs) { buildTodayModules(tasks, packs) }
         val exploreModules = remember(packs) { buildExploreModules(packs) }
         val opened = (todayModules + exploreModules).firstOrNull { it.code == openedCode }
@@ -117,39 +126,37 @@ fun ChildHome(
         if (opened != null) {
             ModuleDetail(
                 module = opened,
-                s = s,
-                gap = gap,
+                k = k,
                 onBack = { openedCode = null },
                 onTaskClick = onTaskClick,
                 onFreePlay = onFreePlay,
             )
         } else {
             Column(
-                Modifier.fillMaxSize().padding(horizontal = pad, vertical = (12 * s).dp),
-                verticalArrangement = Arrangement.spacedBy((10 * s).dp),
+                Modifier.fillMaxSize()
+                    .padding(start = (59 * k).dp, end = (62 * k).dp, top = (26 * k).dp),
             ) {
                 TopBar(
                     childName = childName,
                     avatarKey = avatarKey,
-                    s = s,
+                    k = k,
                     tab = tab,
                     onTab = { tab = it },
                     onParentEntry = onParentEntry,
                 )
+                Spacer(Modifier.height((32 * k).dp))
                 if (tab == 0) {
                     TodaySection(
                         modules = todayModules,
                         tasks = tasks,
-                        s = s,
-                        gap = gap,
+                        k = k,
                         onOpen = { openedCode = it.code },
                         onQuickStart = { onTaskClick(it) },
                     )
                 } else {
                     ExploreSection(
                         modules = exploreModules,
-                        s = s,
-                        gap = gap,
+                        k = k,
                         onOpen = { openedCode = it.code },
                     )
                 }
@@ -164,107 +171,112 @@ fun ChildHome(
 private fun TopBar(
     childName: String,
     avatarKey: String?,
-    s: Float,
+    k: Float,
     tab: Int,
     onTab: (Int) -> Unit,
     onParentEntry: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        AvatarBadge(avatarKey, (48 * s).dp)
-        Spacer(Modifier.width((8 * s).dp))
-        Column(verticalArrangement = Arrangement.spacedBy((3 * s).dp)) {
+    Row(Modifier.fillMaxWidth().height((48.5f * k).dp), verticalAlignment = Alignment.CenterVertically) {
+        AvatarBadge(avatarKey, (48.5f * k).dp, (16.5f * k).dp)
+        Spacer(Modifier.width((11 * k).dp))
+        Column(verticalArrangement = Arrangement.spacedBy((3.5f * k).dp)) {
             Text(
                 childName,
-                fontSize = (19 * s).sp,
+                fontSize = (15.5f * k).sp,
                 fontWeight = FontWeight.Black,
                 color = Brown,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Row(
-                horizontalArrangement = Arrangement.spacedBy((6 * s).dp),
+                horizontalArrangement = Arrangement.spacedBy((5 * k).dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(shape = CircleShape, color = Color(0xFF8BC34A)) {
+                Surface(shape = CircleShape, color = LevelGreen) {
                     Text(
                         "Level 1",
-                        fontSize = (10 * s).sp,
+                        fontSize = (10 * k).sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
-                        modifier = Modifier.padding(horizontal = (8 * s).dp, vertical = (1 * s).dp),
+                        modifier = Modifier.padding(horizontal = (8 * k).dp, vertical = (1.5f * k).dp),
                     )
                 }
-                Text("⭐", fontSize = (13 * s).sp)
-                Text("💠", fontSize = (13 * s).sp)
+                Text("⭐", fontSize = (10.5f * k).sp)
+                Text("💠", fontSize = (10.5f * k).sp)
             }
         }
 
         Spacer(Modifier.weight(1f))
-        Segmented(tab, s, onTab)
+        Segmented(tab, k, onTab)
         Spacer(Modifier.weight(1f))
 
-        CircleIcon("🔍", s, onClick = null)
-        Spacer(Modifier.width((4 * s).dp))
-        Text("搜索", fontSize = (11 * s).sp, color = Color(0xFF5A5A5A))
-        Spacer(Modifier.width((14 * s).dp))
-        CircleIcon("👨‍👩‍👧", s, onClick = onParentEntry)
-        Spacer(Modifier.width((4 * s).dp))
-        Text("家长", fontSize = (11 * s).sp, color = Color(0xFF5A5A5A))
+        CircleIcon("🔍", k, onClick = null)
+        Spacer(Modifier.width((4 * k).dp))
+        Text("搜索", fontSize = (13 * k).sp, color = Color(0xFF4A4A4A))
+        Spacer(Modifier.width((13 * k).dp))
+        CircleIcon("👨‍👩‍👧", k, onClick = onParentEntry)
+        Spacer(Modifier.width((4 * k).dp))
+        Text("家长", fontSize = (13 * k).sp, color = Color(0xFF4A4A4A))
     }
 }
 
 @Composable
-private fun CircleIcon(emoji: String, s: Float, onClick: (() -> Unit)?) {
-    val modifier = Modifier.size((32 * s).dp)
+private fun CircleIcon(emoji: String, k: Float, onClick: (() -> Unit)?) {
+    val modifier = Modifier.size((45 * k).dp)
     if (onClick == null) {
-        Surface(shape = CircleShape, color = Color.White, shadowElevation = (2 * s).dp, modifier = modifier) {
-            Box(contentAlignment = Alignment.Center) { Text(emoji, fontSize = (15 * s).sp) }
+        Surface(shape = CircleShape, color = Color.White, shadowElevation = (2 * k).dp, modifier = modifier) {
+            Box(contentAlignment = Alignment.Center) { Text(emoji, fontSize = (17 * k).sp) }
         }
     } else {
         Surface(
             onClick = onClick,
             shape = CircleShape,
             color = Color.White,
-            shadowElevation = (2 * s).dp,
+            shadowElevation = (2 * k).dp,
             modifier = modifier,
         ) {
-            Box(contentAlignment = Alignment.Center) { Text(emoji, fontSize = (15 * s).sp) }
+            Box(contentAlignment = Alignment.Center) { Text(emoji, fontSize = (17 * k).sp) }
         }
     }
 }
 
+/** 顶部胶囊：底板 305×58.5，里面一颗 148.5×50 的白药丸（设计稿 610×117 / 297×100）。 */
 @Composable
-private fun Segmented(tab: Int, s: Float, onTab: (Int) -> Unit) {
+private fun Segmented(tab: Int, k: Float, onTab: (Int) -> Unit) {
     Surface(
         shape = CircleShape,
-        color = Color(0xFFF6F0E4),
-        shadowElevation = (5 * s).dp,
+        color = CapsuleTrack,
+        shadowElevation = (3 * k).dp,
     ) {
-        Row(Modifier.padding((4 * s).dp), horizontalArrangement = Arrangement.spacedBy((2 * s).dp)) {
-            SegItem("🥕", "Today", tab == 0, s) { onTab(0) }
-            SegItem("🐟", "探索", tab == 1, s) { onTab(1) }
+        Row(Modifier.padding((4.25f * k).dp)) {
+            SegItem("🥕", "Today", tab == 0, k) { onTab(0) }
+            SegItem("🐟", "探索", tab == 1, k) { onTab(1) }
         }
     }
 }
 
 @Composable
-private fun SegItem(emoji: String, label: String, active: Boolean, s: Float, onClick: () -> Unit) {
+private fun SegItem(emoji: String, label: String, active: Boolean, k: Float, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = if (active) Color.White else Color.Transparent,
-        shadowElevation = if (active) (3 * s).dp else 0.dp,
+        shadowElevation = if (active) (2 * k).dp else 0.dp,
+        modifier = Modifier.width((148.5f * k).dp).height((50 * k).dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy((8 * s).dp),
-            modifier = Modifier.padding(horizontal = (28 * s).dp, vertical = (9 * s).dp),
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxSize(),
         ) {
-            Text(emoji, fontSize = (19 * s).sp)
+            Text(emoji, fontSize = ((if (active) 20f else 18f) * k).sp)
+            Spacer(Modifier.width((7 * k).dp))
             Text(
                 label,
-                fontSize = (17 * s).sp,
+                fontSize = ((if (active) 18.5f else 17f) * k).sp,
                 fontWeight = if (active) FontWeight.Black else FontWeight.SemiBold,
-                color = if (active) Brown else Color(0xFF7A7A7A),
+                color = if (active) Brown else Color(0xFF6F6F6F),
+                maxLines = 1,
             )
         }
     }
@@ -276,8 +288,7 @@ private fun SegItem(emoji: String, label: String, active: Boolean, s: Float, onC
 private fun ColumnScope.TodaySection(
     modules: List<HomeModule>,
     tasks: List<TodayTask>,
-    s: Float,
-    gap: Dp,
+    k: Float,
     onOpen: (HomeModule) -> Unit,
     onQuickStart: (TodayTask) -> Unit,
 ) {
@@ -285,30 +296,34 @@ private fun ColumnScope.TodaySection(
     val done = tasks.count { it.status == "COMPLETED" }
     val pct = if (total > 0) (done * 100 / total) else 0
 
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Today", fontSize = (21 * s).sp, fontWeight = FontWeight.Black, color = Brown)
-        Spacer(Modifier.width((10 * s).dp))
+    Row(
+        Modifier.height((18 * k).dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Today", fontSize = (15 * k).sp, fontWeight = FontWeight.Black, color = Brown)
+        Spacer(Modifier.width((5 * k).dp))
         Text(
             if (total > 0) "今日已完成 $done/$total 项" else "今天还没有安排任务",
-            fontSize = (12 * s).sp,
-            color = Color(0xFF6D6D6D),
+            fontSize = (13.5f * k).sp,
+            color = Color(0xFF5E5E5E),
             maxLines = 1,
         )
-        Spacer(Modifier.width((12 * s).dp))
+        Spacer(Modifier.width((10 * k).dp))
         LinearProgressIndicator(
             progress = { if (total > 0) done.toFloat() / total else 0f },
-            modifier = Modifier.width((120 * s).dp).height((6 * s).dp).clip(RoundedCornerShape(4.dp)),
-            color = Color(0xFF8BC34A),
+            modifier = Modifier.width((27 * k).dp).height((7 * k).dp)
+                .clip(RoundedCornerShape((3.5f * k).dp)),
+            color = LevelGreen,
             trackColor = Track,
         )
-        Spacer(Modifier.width((6 * s).dp))
-        Text("$pct%", fontSize = (12 * s).sp, color = Color(0xFF6D6D6D))
+        Spacer(Modifier.width((7 * k).dp))
+        Text("$pct%", fontSize = (11 * k).sp, color = Color(0xFF5E5E5E))
     }
 
+    Spacer(Modifier.height((17 * k).dp))
     ModuleRow(
         modules = modules,
-        s = s,
-        gap = gap,
+        k = k,
         emptyHint = "今天还没有任务，去「探索」里看看内容吧",
         onOpen = onOpen,
         onQuickStart = onQuickStart,
@@ -318,26 +333,25 @@ private fun ColumnScope.TodaySection(
 @Composable
 private fun ColumnScope.ExploreSection(
     modules: List<HomeModule>,
-    s: Float,
-    gap: Dp,
+    k: Float,
     onOpen: (HomeModule) -> Unit,
 ) {
     val activityCount = modules.sumOf { it.itemCount }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("探索", fontSize = (21 * s).sp, fontWeight = FontWeight.Black, color = Brown)
-        Spacer(Modifier.width((10 * s).dp))
+    Row(Modifier.height((18 * k).dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("探索", fontSize = (15 * k).sp, fontWeight = FontWeight.Black, color = Brown)
+        Spacer(Modifier.width((5 * k).dp))
         Text(
             "共 ${modules.size} 个内容包 · $activityCount 个活动",
-            fontSize = (12 * s).sp,
-            color = Color(0xFF6D6D6D),
+            fontSize = (13.5f * k).sp,
+            color = Color(0xFF5E5E5E),
             maxLines = 1,
         )
     }
 
+    Spacer(Modifier.height((17 * k).dp))
     ModuleRow(
         modules = modules,
-        s = s,
-        gap = gap,
+        k = k,
         emptyHint = "还没有内容包，请家长在「家长 → 资源管理」里导入",
         onOpen = onOpen,
         onQuickStart = null,
@@ -347,91 +361,92 @@ private fun ColumnScope.ExploreSection(
 @Composable
 private fun ColumnScope.ModuleRow(
     modules: List<HomeModule>,
-    s: Float,
-    gap: Dp,
+    k: Float,
     emptyHint: String,
     onOpen: (HomeModule) -> Unit,
     onQuickStart: ((TodayTask) -> Unit)?,
 ) {
-    Box(Modifier.fillMaxWidth().weight(1f)) {
-        if (modules.isEmpty()) {
-            Surface(
-                shape = RoundedCornerShape((22 * s).dp),
-                color = Color.White,
-                modifier = Modifier.fillMaxWidth().align(Alignment.Center),
-            ) {
+    val cardW = (242.5f * k).dp
+    val cardH = (217.5f * k).dp
+    if (modules.isEmpty()) {
+        Surface(
+            shape = RoundedCornerShape((19 * k).dp),
+            color = Color.White,
+            modifier = Modifier.fillMaxWidth().height(cardH),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
                 Text(
                     emptyHint,
-                    fontSize = (14 * s).sp,
+                    fontSize = (14 * k).sp,
                     color = SoftText,
-                    modifier = Modifier.padding((22 * s).dp),
+                    modifier = Modifier.padding((20 * k).dp),
                 )
             }
-            return@Box
         }
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            // 设计稿卡宽:卡高 ≈ 1.11:1，一屏露出约 3.45 张。
-            val byWidth = (maxWidth - gap * 3) / 3.45f
-            val byHeight = maxHeight / 1.11f
-            val cardW = if (byWidth < byHeight) byWidth else byHeight
-            val cardH = cardW / 1.11f
-            Row(
-                Modifier.fillMaxSize().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(gap),
-                verticalAlignment = Alignment.Top,
-            ) {
-                modules.forEach { m ->
-                    ModuleCard3D(
-                        module = m,
-                        s = s,
-                        modifier = Modifier.width(cardW).height(cardH),
-                        onOpen = { onOpen(m) },
-                        onQuickStart = onQuickStart?.let { cb -> { m.nextTask?.let { cb(it) } } },
-                    )
-                }
-            }
+        return
+    }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy((12 * k).dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        modules.forEach { m ->
+            ModuleCard3D(
+                module = m,
+                k = k,
+                modifier = Modifier.width(cardW).height(cardH),
+                onOpen = { onOpen(m) },
+                onQuickStart = onQuickStart?.let { cb -> { m.nextTask?.let { cb(it) } } },
+            )
         }
     }
 }
 
-// ---------------------------------------------------------------- 3D 卡片
+// ---------------------------------------------------------------- 3D 卡片（485×435 → 242.5×217.5）
 
 @Composable
 private fun ModuleCard3D(
     module: HomeModule,
-    s: Float,
+    k: Float,
     modifier: Modifier,
     onOpen: () -> Unit,
     onQuickStart: (() -> Unit)?,
 ) {
-    BoxWithConstraints(modifier.clickable(onClick = onOpen)) {
-        // 卡内一切尺寸按卡宽换算（设计稿卡宽 ≈300dp 为基准），换屏幕不变形。
-        val cs = (maxWidth.value / 300f).coerceIn(0.62f, 1.9f)
-        val shape = RoundedCornerShape((20 * cs).dp)
-        val depth = (9 * cs).dp
-        // 底层：深一档同色，露出底边形成 3D 厚度
-        Box(Modifier.matchParentSize().clip(shape).background(module.accent.edgeColor()))
+    val shape = RoundedCornerShape((19 * k).dp)
+    val depth = (6 * k).dp
+    Box(modifier.clickable(onClick = onOpen)) {
+        // 底层：深一档同色，只露底部一条，形成厚度
+        Box(
+            Modifier.matchParentSize().padding(top = depth).clip(shape).background(module.accent.edgeColor())
+        )
         Column(
-            Modifier.fillMaxWidth().fillMaxHeight().padding(bottom = depth).clip(shape)
+            Modifier.fillMaxSize().padding(bottom = depth).clip(shape)
                 .background(module.accent)
-                .padding(horizontal = (14 * cs).dp, vertical = (12 * cs).dp),
-            verticalArrangement = Arrangement.spacedBy((7 * cs).dp),
+                .padding(horizontal = (20 * k).dp, vertical = (16.75f * k).dp),
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // 标题行 23.5
+            Row(
+                Modifier.fillMaxWidth().height((23.5f * k).dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     module.name,
-                    fontSize = (20 * cs).sp,
+                    fontSize = (19.5f * k).sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text("›", fontSize = (24 * cs).sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Spacer(Modifier.width((6 * k).dp))
+                Text("›", fontSize = (16 * k).sp, fontWeight = FontWeight.Bold, color = Color.White)
             }
+            Spacer(Modifier.height((12.25f * k).dp))
 
+            // 图 202.5×99（= 卡内宽度 × 99）
             Box(
-                Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape((14 * cs).dp))
-                    .background(Color.White.copy(alpha = 0.16f)),
+                Modifier.fillMaxWidth().height((99 * k).dp).clip(RoundedCornerShape((12 * k).dp))
+                    .background(Color.White.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center,
             ) {
                 val cover = module.cover
@@ -443,35 +458,42 @@ private fun ModuleCard3D(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    Text(module.badge, fontSize = (46 * cs).sp)
+                    Text(module.badge, fontSize = (36 * k).sp)
                 }
             }
+            Spacer(Modifier.height((12.25f * k).dp))
 
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((1 * cs).dp)) {
+            // 信息区 37：左文案 + 右圆钮 26
+            Row(
+                Modifier.fillMaxWidth().height((37 * k).dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((2 * k).dp)) {
                     Text(
                         module.primary,
-                        fontSize = (16 * cs).sp,
+                        fontSize = (14.5f * k).sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         module.secondary,
-                        fontSize = (12 * cs).sp,
-                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = (13 * k).sp,
+                        color = Color.White.copy(alpha = 0.88f),
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.width((6 * cs).dp))
+                Spacer(Modifier.width((6 * k).dp))
                 Surface(
                     onClick = { onQuickStart?.invoke() ?: onOpen() },
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.26f),
-                    modifier = Modifier.size((40 * cs).dp),
+                    color = Color.White.copy(alpha = 0.3f),
+                    modifier = Modifier.size((26 * k).dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(module.badge, fontSize = (18 * cs).sp)
+                        Text(module.badge, fontSize = (13 * k).sp)
                     }
                 }
             }
@@ -479,41 +501,41 @@ private fun ModuleCard3D(
     }
 }
 
-// ---------------------------------------------------------------- 模块详情
+// ---------------------------------------------------------------- 模块详情（横排项卡）
 
 @Composable
 private fun ModuleDetail(
     module: HomeModule,
-    s: Float,
-    gap: Dp,
+    k: Float,
     onBack: () -> Unit,
     onTaskClick: (TodayTask) -> Unit,
     onFreePlay: (DiscoverActivity) -> Unit,
 ) {
     Column(
-        Modifier.fillMaxSize().padding(horizontal = (24 * s).dp, vertical = (12 * s).dp),
-        verticalArrangement = Arrangement.spacedBy((10 * s).dp),
+        Modifier.fillMaxSize()
+            .padding(start = (59 * k).dp, end = (62 * k).dp, top = (26 * k).dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height((48.5f * k).dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 onClick = onBack,
                 shape = CircleShape,
                 color = Color.White,
-                shadowElevation = (2 * s).dp,
-                modifier = Modifier.size((38 * s).dp),
+                shadowElevation = (2 * k).dp,
+                modifier = Modifier.size((45 * k).dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("←", fontSize = (18 * s).sp, fontWeight = FontWeight.Bold, color = Brown)
+                    Text("←", fontSize = (18 * k).sp, fontWeight = FontWeight.Bold, color = Brown)
                 }
             }
-            Spacer(Modifier.width((10 * s).dp))
+            Spacer(Modifier.width((12 * k).dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     module.name,
-                    fontSize = (22 * s).sp,
+                    fontSize = (17 * k).sp,
                     fontWeight = FontWeight.Black,
                     color = Brown,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     if (module.tasks.isNotEmpty()) {
@@ -521,72 +543,69 @@ private fun ModuleDetail(
                     } else {
                         "${module.activities.size} 个活动 · 随便玩，不计成绩"
                     },
-                    fontSize = (11 * s).sp,
+                    fontSize = (12 * k).sp,
                     color = SoftText,
+                    maxLines = 1,
                 )
             }
-            Text(module.badge, fontSize = (20 * s).sp)
+            Text(module.badge, fontSize = (20 * k).sp)
         }
 
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            if (module.itemCount == 0) {
-                Surface(
-                    shape = RoundedCornerShape((20 * s).dp),
-                    color = Color.White,
-                    modifier = Modifier.fillMaxWidth().align(Alignment.Center),
-                ) {
+        Spacer(Modifier.height((30 * k).dp))
+        if (module.itemCount == 0) {
+            Surface(
+                shape = RoundedCornerShape((19 * k).dp),
+                color = Color.White,
+                modifier = Modifier.fillMaxWidth().height((217.5f * k).dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Text(
                         "这个模块还没有可玩的内容。",
-                        fontSize = (14 * s).sp,
+                        fontSize = (14 * k).sp,
                         color = SoftText,
-                        modifier = Modifier.padding((20 * s).dp),
+                        modifier = Modifier.padding((20 * k).dp),
                     )
                 }
-            } else {
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                    // 详情项卡：宽:高 ≈ 1:1.22，一屏约 4.2 张
-                    val byWidth = (maxWidth - gap * 3) / 4.2f
-                    val byHeight = maxHeight / 1.22f
-                    val cardW = if (byWidth < byHeight) byWidth else byHeight
-                    val cardH = cardW * 1.22f
-                    Row(
-                        Modifier.fillMaxSize().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(gap),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        if (module.tasks.isNotEmpty()) {
-                            module.tasks.forEach { t ->
-                                ItemCard3D(
-                                    title = t.title,
-                                    typeLabel = ActivityStyles.labelOf(t.activityType),
-                                    emoji = ActivityStyles.emojiOf(t.activityType),
-                                    accent = ActivityStyles.of(t.activityType).accent,
-                                    cover = t.coverPath,
-                                    statusLabel = when {
-                                        t.status == "COMPLETED" -> "已完成 ✓"
-                                        t.locked -> "未解锁 🔒"
-                                        else -> "开始 ▶"
-                                    },
-                                    s = s,
-                                    modifier = Modifier.width(cardW).height(cardH),
-                                    onClick = { if (!t.locked) onTaskClick(t) },
-                                )
-                            }
-                        } else {
-                            module.activities.forEach { a ->
-                                ItemCard3D(
-                                    title = a.title,
-                                    typeLabel = a.typeLabel,
-                                    emoji = a.emoji,
-                                    accent = ActivityStyles.of(a.activityType).accent,
-                                    cover = a.coverPath,
-                                    statusLabel = "试玩 ▶",
-                                    s = s,
-                                    modifier = Modifier.width(cardW).height(cardH),
-                                    onClick = { onFreePlay(a) },
-                                )
-                            }
-                        }
+            }
+        } else {
+            val cardW = (190 * k).dp
+            val cardH = (232 * k).dp
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy((12 * k).dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                if (module.tasks.isNotEmpty()) {
+                    module.tasks.forEach { t ->
+                        ItemCard3D(
+                            title = t.title,
+                            typeLabel = ActivityStyles.labelOf(t.activityType),
+                            emoji = ActivityStyles.emojiOf(t.activityType),
+                            accent = ActivityStyles.of(t.activityType).accent,
+                            cover = t.coverPath,
+                            statusLabel = when {
+                                t.status == "COMPLETED" -> "已完成 ✓"
+                                t.locked -> "未解锁 🔒"
+                                else -> "开始 ▶"
+                            },
+                            k = k,
+                            modifier = Modifier.width(cardW).height(cardH),
+                            onClick = { if (!t.locked) onTaskClick(t) },
+                        )
+                    }
+                } else {
+                    module.activities.forEach { a ->
+                        ItemCard3D(
+                            title = a.title,
+                            typeLabel = a.typeLabel,
+                            emoji = a.emoji,
+                            accent = ActivityStyles.of(a.activityType).accent,
+                            cover = a.coverPath,
+                            statusLabel = "试玩 ▶",
+                            k = k,
+                            modifier = Modifier.width(cardW).height(cardH),
+                            onClick = { onFreePlay(a) },
+                        )
                     }
                 }
             }
@@ -602,25 +621,22 @@ private fun ItemCard3D(
     accent: Color,
     cover: String?,
     statusLabel: String,
-    s: Float,
+    k: Float,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    BoxWithConstraints(modifier.clickable(onClick = onClick)) {
-        // 项卡内部也按卡宽换算（基准 190dp），保证任何屏幕上图文比例一致。
-        val cs = (maxWidth.value / 190f).coerceIn(0.6f, 2.0f)
-        val shape = RoundedCornerShape((18 * cs).dp)
-        val depth = (7 * cs).dp
-        Box(Modifier.matchParentSize().clip(shape).background(accent.edgeColor()))
+    val shape = RoundedCornerShape((16 * k).dp)
+    val depth = (5 * k).dp
+    Box(modifier.clickable(onClick = onClick)) {
+        Box(Modifier.matchParentSize().padding(top = depth).clip(shape).background(accent.edgeColor()))
         Column(
-            Modifier.fillMaxWidth().fillMaxHeight().padding(bottom = depth).clip(shape)
+            Modifier.fillMaxSize().padding(bottom = depth).clip(shape)
                 .background(Color.White)
-                .padding((11 * cs).dp),
-            verticalArrangement = Arrangement.spacedBy((7 * cs).dp),
+                .padding((13 * k).dp),
         ) {
             Box(
-                Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape((13 * cs).dp))
-                    .background(accent.copy(alpha = 0.14f)),
+                Modifier.fillMaxWidth().height((132 * k).dp).clip(RoundedCornerShape((11 * k).dp))
+                    .background(accent.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
                 if (cover != null) {
@@ -631,27 +647,38 @@ private fun ItemCard3D(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    Text(emoji, fontSize = (34 * cs).sp)
+                    Text(emoji, fontSize = (38 * k).sp)
                 }
             }
+            Spacer(Modifier.height((9 * k).dp))
             Text(
                 title,
-                fontSize = (13 * cs).sp,
+                fontSize = (13.5f * k).sp,
                 fontWeight = FontWeight.Bold,
                 color = Brown,
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = (17 * k).sp,
             )
+            Spacer(Modifier.height((5 * k).dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("$emoji $typeLabel", fontSize = (10 * cs).sp, color = SoftText, maxLines = 1)
-                Spacer(Modifier.weight(1f))
-                Surface(shape = CircleShape, color = accent.copy(alpha = 0.14f)) {
+                Text(
+                    "$emoji $typeLabel",
+                    fontSize = (10.5f * k).sp,
+                    color = SoftText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width((4 * k).dp))
+                Surface(shape = CircleShape, color = accent.copy(alpha = 0.16f)) {
                     Text(
                         statusLabel,
-                        fontSize = (10 * cs).sp,
+                        fontSize = (10 * k).sp,
                         fontWeight = FontWeight.Bold,
                         color = accent,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = (7 * cs).dp, vertical = (2 * cs).dp),
+                        modifier = Modifier.padding(horizontal = (7 * k).dp, vertical = (2.5f * k).dp),
                     )
                 }
             }
@@ -662,11 +689,11 @@ private fun ItemCard3D(
 // ---------------------------------------------------------------- 头像
 
 @Composable
-private fun AvatarBadge(avatarKey: String?, size: Dp) {
+private fun AvatarBadge(avatarKey: String?, size: Dp, corner: Dp) {
     Surface(
-        shape = CircleShape,
+        shape = RoundedCornerShape(corner),
         color = Color.White,
-        border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFFE8DFC8)),
+        border = BorderStroke(1.5.dp, Color(0xFFE8DFC8)),
         modifier = Modifier.size(size),
     ) {
         val res = avatarRes(avatarKey)
@@ -674,7 +701,8 @@ private fun AvatarBadge(avatarKey: String?, size: Dp) {
             Image(
                 painter = painterResource(res),
                 contentDescription = "头像",
-                modifier = Modifier.padding(4.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.padding(3.dp).clip(RoundedCornerShape(corner)).fillMaxSize(),
             )
         } else {
             Box(contentAlignment = Alignment.Center) { Text("🌱", fontSize = 20.sp) }
