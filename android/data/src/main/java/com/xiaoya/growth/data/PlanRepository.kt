@@ -98,4 +98,31 @@ class PlanRepository(
         }
         return created
     }
+
+    /**
+     * carry_over：把过去未完成的任务顺延到今天。
+     * 正常每天 2 条新任务，[maxTasksPerDay] 取 3 意味着最多再顺延 1 条欠账，避免负担过重；
+     * 同一 task_definition 当天已在列的不重复带，避免同一天出现两条相同任务。
+     */
+    suspend fun carryOverUnfinished(
+        profileId: String,
+        date: LocalDate,
+        maxTasksPerDay: Int = 3,
+        now: Long = System.currentTimeMillis(),
+    ): Int {
+        val today = date.toString()
+        val todays = db.learningDao().listInstancesForDate(profileId, today)
+        var room = maxTasksPerDay - todays.size
+        if (room <= 0) return 0
+        val todayDefs = todays.map { it.taskDefinitionId }.toMutableSet()
+        var carried = 0
+        db.learningDao().listUnfinishedBefore(profileId, today).forEach { inst ->
+            if (room <= 0) return@forEach
+            if (!todayDefs.add(inst.taskDefinitionId)) return@forEach
+            db.learningDao().updateTaskInstance(inst.copy(scheduledDate = today, updatedAt = now))
+            carried += 1
+            room -= 1
+        }
+        return carried
+    }
 }

@@ -35,6 +35,13 @@ interface LearningDao {
     @Query("SELECT * FROM task_instances WHERE profile_id = :profileId AND scheduled_date = :date ORDER BY created_at")
     suspend fun listInstancesForDate(profileId: String, date: String): List<TaskInstance>
 
+    /** 结转候选：过去日期仍未被完成的任务实例。 */
+    @Query(
+        "SELECT * FROM task_instances WHERE profile_id = :profileId AND scheduled_date < :date " +
+            "AND status IN ('AVAILABLE', 'IN_PROGRESS') ORDER BY scheduled_date ASC, created_at ASC"
+    )
+    suspend fun listUnfinishedBefore(profileId: String, date: String): List<TaskInstance>
+
     @Query("SELECT * FROM task_instances WHERE task_instance_id = :id")
     suspend fun getTaskInstance(id: String): TaskInstance?
 
