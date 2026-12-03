@@ -13,8 +13,11 @@ import androidx.compose.runtime.setValue
 import com.xiaoya.growth.activitycomponents.VocabItem
 import com.xiaoya.growth.activitycomponents.VocabularyCardActivity
 import com.xiaoya.growth.core.database.XiaoyaDatabase
+import com.xiaoya.growth.core.database.entity.AppSetting
 import com.xiaoya.growth.data.DemoSeeder
 import com.xiaoya.growth.data.PackageInstaller
+import com.xiaoya.growth.engine.schedule.ScheduleConfig
+import com.xiaoya.growth.feature.parent.ParentChildUi
 import com.xiaoya.growth.feature.parent.ParentHome
 import com.xiaoya.growth.feature.parent.ParentPackageUi
 import com.xiaoya.growth.feature.parent.ParentGate
@@ -41,11 +44,14 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var db: XiaoyaDatabase
     @Inject lateinit var installer: PackageInstaller
     @Inject lateinit var progressRecorder: com.xiaoya.growth.data.ProgressRecorder
+    @Inject lateinit var childRepo: com.xiaoya.growth.data.ChildRepository
+    @Inject lateinit var planRepo: com.xiaoya.growth.data.PlanRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var profileId by mutableStateOf<String?>(null)
     private var tasks by mutableStateOf<List<TodayTask>>(emptyList())
     private var packages by mutableStateOf<List<ParentPackageUi>>(emptyList())
+    private var children by mutableStateOf<List<ParentChildUi>>(emptyList())
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
     private var importing by mutableStateOf(false)
@@ -73,9 +79,13 @@ class MainActivity : ComponentActivity() {
                 r != null -> VocabularyCardActivity(items = r.items, onPlayAudio = { play(it) }, onComplete = { finishRunning() })
                 parentMode -> ParentHome(
                     packages = packages,
+                    children = children,
+                    activeProfileId = profileId,
                     importing = importing,
                     message = message,
                     onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                    onCreateChild = { createChild(it) },
+                    onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
                     onExit = { parentMode = false },
                 )
                 else -> ChildHome(
@@ -91,9 +101,11 @@ class MainActivity : ComponentActivity() {
         }
 
         scope.launch {
-            profileId = seeder.seedIfNeeded()
+            val saved = db.householdDao().getSetting(KEY_SELECTED_PROFILE)?.settingValue
+            profileId = if (saved != null && db.householdDao().getProfile(saved) != null) saved else seeder.seedIfNeeded()
             refreshToday()
             refreshPackages()
+            refreshChildren()
         }
     }
 
@@ -111,6 +123,37 @@ class MainActivity : ComponentActivity() {
     private suspend fun refreshPackages() {
         packages = db.packageDao().listActiveInstallations().map {
             ParentPackageUi(it.packageCode, it.packageName, it.version, it.installedAt)
+        }
+    }
+
+    private suspend fun refreshChildren() {
+        val pid = profileId ?: return
+        val householdId = db.householdDao().getProfile(pid)?.householdId ?: return
+        children = db.householdDao().listActiveChildren(householdId).mapNotNull { c ->
+            db.householdDao().getActiveProfile(c.childId)?.let { ParentChildUi(c.childId, it.profileId, c.displayName) }
+        }
+    }
+
+    private suspend fun selectProfile(pid: String) {
+        profileId = pid
+        db.householdDao().upsertSetting(AppSetting(KEY_SELECTED_PROFILE, pid, updatedAt = System.currentTimeMillis()))
+        refreshToday()
+        refreshChildren()
+    }
+
+    private fun createChild(name: String) {
+        scope.launch {
+            val pid = profileId ?: return@launch
+            val householdId = db.householdDao().getProfile(pid)?.householdId ?: return@launch
+            val ref = childRepo.createChildIn(householdId, name)
+            db.curriculumDao().latestActiveRelease()?.let { rel ->
+                planRepo.createPlan(
+                    ref.profileId, rel.productId, rel.curriculumReleaseId,
+                    "$name 的学习计划", ScheduleConfig(tasksPerDay = 2, daysPerWeek = 7), LocalDate.now(),
+                )
+            }
+            selectProfile(ref.profileId)
+            message = "已添加孩子：$name"
         }
     }
 
@@ -178,3 +221,5 @@ class MainActivity : ComponentActivity() {
 }
 
 private data class RunningActivity(val taskInstanceId: String, val items: List<VocabItem>)
+
+private const val KEY_SELECTED_PROFILE = "selected_profile_id"

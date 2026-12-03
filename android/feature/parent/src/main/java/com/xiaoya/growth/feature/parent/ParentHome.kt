@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,16 +46,26 @@ data class ParentPackageUi(
     val installedAt: Long?,
 )
 
+data class ParentChildUi(
+    val childId: String,
+    val profileId: String,
+    val name: String,
+)
+
 /**
- * 家长模式首页（轻量）：资源管理 / 孩子管理 / 数据备份 / 关于。
- * 宽屏左侧导航，窄屏顶部标签；资源管理为核心，支持导入 zip 与查看已安装包。
+ * 家长模式（轻量）：资源管理 / 孩子管理 / 数据备份 / 关于。
+ * 宽屏左侧导航，窄屏顶部标签。
  */
 @Composable
 fun ParentHome(
     packages: List<ParentPackageUi>,
+    children: List<ParentChildUi>,
+    activeProfileId: String?,
     importing: Boolean,
     message: String?,
     onImportClick: () -> Unit,
+    onCreateChild: (String) -> Unit,
+    onSelectChild: (String) -> Unit,
     onExit: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(0) }
@@ -66,23 +77,29 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, importing, message, onImportClick)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, onImportClick, onCreateChild, onSelectChild)
                 }
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     tabs.forEachIndexed { i, label ->
                         TextButton(onClick = { tab = i }) {
-                            Text(label, fontSize = 13.sp, color = if (tab == i) DeepGreen else Color(0xFF8D8D8D), fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal)
+                            Text(
+                                label, fontSize = 13.sp,
+                                color = if (tab == i) DeepGreen else Color(0xFF8D8D8D),
+                                fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal,
+                            )
                         }
                     }
                 }
-                Box(Modifier.weight(1f)) { TabContent(tab, packages, importing, message, onImportClick) }
+                Box(Modifier.weight(1f)) {
+                    TabContent(tab, packages, children, activeProfileId, importing, message, onImportClick, onCreateChild, onSelectChild)
+                }
             }
         }
     }
@@ -103,8 +120,7 @@ private fun SideNav(tabs: List<String>, current: Int, onSelect: (Int) -> Unit, o
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        label,
-                        fontSize = 15.sp,
+                        label, fontSize = 15.sp,
                         color = if (current == i) DeepGreen else Color(0xFF6D6D6D),
                         fontWeight = if (current == i) FontWeight.Bold else FontWeight.Normal,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -121,9 +137,13 @@ private fun SideNav(tabs: List<String>, current: Int, onSelect: (Int) -> Unit, o
 private fun TabContent(
     tab: Int,
     packages: List<ParentPackageUi>,
+    children: List<ParentChildUi>,
+    activeProfileId: String?,
     importing: Boolean,
     message: String?,
     onImportClick: () -> Unit,
+    onCreateChild: (String) -> Unit,
+    onSelectChild: (String) -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
@@ -131,6 +151,7 @@ private fun TabContent(
     ) {
         when (tab) {
             0 -> ResourceTab(packages, importing, message, onImportClick)
+            1 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
             else -> {
                 val title = listOf("资源管理", "孩子管理", "数据备份", "关于")[tab]
                 Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
@@ -158,11 +179,8 @@ private fun ResourceTab(
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Sprout),
         ) {
-            if (importing) {
-                CircularProgressIndicator(Modifier.width(18.dp), color = Color.White, strokeWidth = 2.dp)
-            } else {
-                Text("导入资源包")
-            }
+            if (importing) CircularProgressIndicator(Modifier.width(18.dp), color = Color.White, strokeWidth = 2.dp)
+            else Text("导入资源包")
         }
     }
 
@@ -184,6 +202,51 @@ private fun ResourceTab(
                     }
                     Text(p.installedAt?.let { formatDate(it) } ?: "", fontSize = 12.sp, color = Color(0xFF9E9E9E))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChildrenTab(
+    children: List<ParentChildUi>,
+    activeProfileId: String?,
+    onCreateChild: (String) -> Unit,
+    onSelectChild: (String) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+
+    Text("孩子管理", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+    Text("为每个孩子建立独立的学习档案", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { if (it.length <= 12) name = it },
+            label = { Text("孩子昵称") },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        Button(
+            onClick = { val n = name.trim(); if (n.isNotEmpty()) { onCreateChild(n); name = "" } },
+            enabled = name.isNotBlank(),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Sprout),
+        ) { Text("添加") }
+    }
+
+    children.forEach { c ->
+        val active = c.profileId == activeProfileId
+        Surface(
+            onClick = { onSelectChild(c.profileId) },
+            shape = RoundedCornerShape(16.dp),
+            color = if (active) Color(0xFFF1F8E9) else Color.White,
+            shadowElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(c.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                Text(if (active) "当前使用" else "切换", fontSize = 13.sp, color = if (active) DeepGreen else Color(0xFF9E9E9E))
             }
         }
     }

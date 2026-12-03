@@ -33,4 +33,7 @@ interface HouseholdDao {
 
     @Query("SELECT * FROM learning_profiles WHERE child_id = :childId AND status = 'ACTIVE' LIMIT 1")
     suspend fun getActiveProfile(childId: String): LearningProfile?
+
+    @Query("SELECT * FROM learning_profiles WHERE profile_id = :id")
+    suspend fun getProfile(id: String): LearningProfile?
 }
