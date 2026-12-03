@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private var tasks by mutableStateOf<List<TodayTask>>(emptyList())
     private var packages by mutableStateOf<List<ParentPackageUi>>(emptyList())
     private var children by mutableStateOf<List<ParentChildUi>>(emptyList())
+    private var today by mutableStateOf<com.xiaoya.growth.feature.parent.ParentTodayUi?>(null)
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
     private var importing by mutableStateOf(false)
@@ -117,6 +118,7 @@ class MainActivity : ComponentActivity() {
                     activeProfileId = profileId,
                     importing = importing,
                     message = message,
+                    today = today,
                     onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                     onCreateChild = { createChild(it) },
                     onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
@@ -154,6 +156,12 @@ class MainActivity : ComponentActivity() {
                 it.progressValue, it.completedRequiredCount, it.totalRequiredCount,
             )
         }
+        val date = LocalDate.now().toString()
+        today = com.xiaoya.growth.feature.parent.ParentTodayUi(
+            total = rows.size,
+            completed = rows.count { it.status == "COMPLETED" },
+            rate = progressRecorder.todayCompletionRate(pid, date),
+        )
     }
 
     private suspend fun refreshPackages() {

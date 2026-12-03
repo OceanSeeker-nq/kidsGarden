@@ -52,6 +52,13 @@ data class ParentChildUi(
     val name: String,
 )
 
+/** 家长端只读今日概览。 */
+data class ParentTodayUi(
+    val total: Int,
+    val completed: Int,
+    val rate: Double,
+)
+
 /**
  * 家长模式（轻量）：资源管理 / 孩子管理 / 数据备份 / 关于。
  * 宽屏左侧导航，窄屏顶部标签。
@@ -63,6 +70,7 @@ fun ParentHome(
     activeProfileId: String?,
     importing: Boolean,
     message: String?,
+    today: ParentTodayUi? = null,
     onImportClick: () -> Unit,
     onCreateChild: (String) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -79,7 +87,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         } else {
@@ -100,7 +108,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         }
@@ -143,6 +151,7 @@ private fun TabContent(
     activeProfileId: String?,
     importing: Boolean,
     message: String?,
+    today: ParentTodayUi?,
     onImportClick: () -> Unit,
     onCreateChild: (String) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -153,6 +162,15 @@ private fun TabContent(
         Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        if (today != null) {
+            Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFF1F8E9), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("今日概览", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                    Text("任务 ${today.completed}/${today.total}", fontSize = 14.sp, color = Color(0xFF6D6D6D))
+                    Text("完成率 ${(today.rate * 100).toInt()}%", fontSize = 14.sp, color = Color(0xFF6D6D6D))
+                }
+            }
+        }
         when (tab) {
             0 -> ResourceTab(packages, importing, message, onImportClick)
             1 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
