@@ -77,6 +77,10 @@ class MainActivity : ComponentActivity() {
     private var studyMinutes by mutableStateOf(0)
     private var packageProgress by mutableStateOf<List<ParentPackUi>>(emptyList())
     private var tomorrowCount by mutableStateOf(0)
+    private var childName by mutableStateOf("小朋友")
+    private var avatarKey by mutableStateOf<String?>(null)
+    private var stageLabel by mutableStateOf("")
+    private var discoverPacks by mutableStateOf<List<com.xiaoya.growth.feature.tablet.DiscoverPack>>(emptyList())
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
     private var importing by mutableStateOf(false)
@@ -212,6 +216,10 @@ class MainActivity : ComponentActivity() {
                     },
                     allDone = tasks.isNotEmpty() && tasks.all { it.status == "COMPLETED" },
                     tomorrowCount = tomorrowCount,
+                    childName = childName,
+                    avatarKey = avatarKey,
+                    stageLabel = stageLabel,
+                    packs = discoverPacks,
                 )
             }
 
@@ -243,8 +251,16 @@ class MainActivity : ComponentActivity() {
                 it.progressValue, it.completedRequiredCount, it.totalRequiredCount,
                 retryable = it.status == "COMPLETED" && (scores[it.taskInstanceId] ?: 1.0) < 0.999,
                 locked = it.status == "LOCKED",
+                coverPath = coverOf(it.configJson),
             )
         }
+        childName = db.householdDao().getChildByProfile(pid)?.displayName ?: "小朋友"
+        avatarKey = db.householdDao().getChildByProfile(pid)?.avatarPath
+        stageLabel = buildString {
+            val names = db.packageDao().listActiveInstallations().map { it.packageName }.distinct()
+            if (names.isNotEmpty()) append(names.joinToString(" + "))
+            if (rows.isNotEmpty()) append(" · 共 ${rows.size} 个任务")
+        }.trim(' ', '·')
         today = com.xiaoya.growth.feature.parent.ParentTodayUi(
             total = rows.size,
             completed = rows.count { it.status == "COMPLETED" },
@@ -287,6 +303,31 @@ class MainActivity : ComponentActivity() {
         packages = db.packageDao().listActiveInstallations().map {
             ParentPackageUi(it.packageCode, it.packageName, it.version, it.installedAt)
         }
+        discoverPacks = packages.map {
+            com.xiaoya.growth.feature.tablet.DiscoverPack(
+                packageName = it.packageName,
+                packageCode = it.packageCode,
+                version = it.version,
+                coverPath = runCatching { seeder.resolveResource("resources/images/cover.jpg") }.getOrNull(),
+            )
+        }
+    }
+
+    /** 卡位插画：从活动 config 里找第一张图（poster / cover / image，含 items[].image、questions[].image）。 */
+    private fun coverOf(configJson: String?): String? {
+        val root = runCatching { Json.parseToJsonElement(configJson ?: "{}") }.getOrNull() ?: return null
+        return findCover(root)
+    }
+
+    private fun findCover(el: kotlinx.serialization.json.JsonElement): String? = when (el) {
+        is kotlinx.serialization.json.JsonObject -> {
+            listOf("poster", "cover", "image").firstNotNullOfOrNull { key ->
+                (el[key] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content
+            }?.let { seeder.resolveResource(it) }
+                ?: el.values.firstNotNullOfOrNull { findCover(it) }
+        }
+        is kotlinx.serialization.json.JsonArray -> el.firstNotNullOfOrNull { findCover(it) }
+        else -> null
     }
 
     private suspend fun refreshChildren() {
