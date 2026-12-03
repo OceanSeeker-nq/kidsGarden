@@ -42,4 +42,31 @@ interface CurriculumDao {
 
     @Query("SELECT * FROM curriculum_releases ORDER BY created_at DESC LIMIT 1")
     suspend fun latestActiveRelease(): CurriculumRelease?
+
+    /**
+     * 发现页用：某个已装内容包里的全部活动（平台不关心它是什么内容，只按 activity_type 渲染）。
+     * 一个活动可能被多个任务引用，调用方按 activityCode 去重即可。
+     */
+    @Query(
+        "SELECT ad.activity_code AS activityCode, ad.activity_type AS activityType, " +
+            "ad.config_json AS configJson, td.title AS title, td.sort_order AS sortOrder " +
+            "FROM activity_definitions ad " +
+            "JOIN task_activity_bindings tab ON tab.activity_definition_id = ad.activity_definition_id " +
+            "JOIN task_definitions td ON td.task_definition_id = tab.task_definition_id " +
+            "JOIN curriculum_releases cr ON cr.curriculum_release_id = td.curriculum_release_id " +
+            "JOIN package_releases pr ON pr.release_id = cr.package_release_id " +
+            "JOIN packages p ON p.package_id = pr.package_id " +
+            "WHERE p.package_code = :packageCode " +
+            "ORDER BY td.sort_order, tab.sort_order"
+    )
+    suspend fun listActivitiesForPackage(packageCode: String): List<DiscoverActivityRow>
 }
+
+/** 发现页活动投影。 */
+data class DiscoverActivityRow(
+    val activityCode: String,
+    val activityType: String,
+    val configJson: String,
+    val title: String,
+    val sortOrder: Int,
+)

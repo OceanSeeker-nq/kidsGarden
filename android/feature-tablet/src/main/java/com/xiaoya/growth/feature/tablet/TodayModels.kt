@@ -50,7 +50,23 @@ data class DiscoverPack(
     val version: String,
     val coverPath: String?,
     val taskCount: Int = 0,
-)
+    /** 包内活动：点开即可试玩，不依赖排课。 */
+    val activities: List<DiscoverActivity> = emptyList(),
+) {
+    val cover: String? get() = coverPath ?: activities.firstNotNullOfOrNull { it.coverPath }
+}
+
+/** 包内一个可试玩的活动（平台只管按类型渲染，内容全在 configJson 里）。 */
+data class DiscoverActivity(
+    val code: String,
+    val activityType: String,
+    val title: String,
+    val configJson: String,
+    val coverPath: String? = null,
+) {
+    val emoji: String get() = ActivityStyles.emojiOf(activityType)
+    val typeLabel: String get() = ActivityStyles.labelOf(activityType)
+}
 
 /** 平台固定卡位顺序与配色（固定，内容不可改）。 */
 object ActivityStyles {

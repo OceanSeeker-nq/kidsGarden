@@ -2,6 +2,7 @@ package com.xiaoya.growth.feature.tablet
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -68,6 +69,7 @@ fun ChildHome(
     avatarKey: String? = null,
     stageLabel: String = "",
     packs: List<DiscoverPack> = emptyList(),
+    onFreePlay: (DiscoverActivity) -> Unit = {},
 ) {
     var tab by remember { mutableStateOf(0) }
 
@@ -94,7 +96,7 @@ fun ChildHome(
                     onTaskClick = onTaskClick,
                     onParentEntry = onParentEntry,
                 )
-                else -> DiscoverContent(packs, compact)
+                else -> DiscoverContent(packs, compact, onFreePlay)
             }
         }
 
@@ -345,7 +347,17 @@ private fun GroupCard(
 
 /** 发现页：把已装资源包平铺出来，内容由包决定，平台只排版。 */
 @Composable
-private fun DiscoverContent(packs: List<DiscoverPack>, compact: Boolean) {
+private fun DiscoverContent(
+    packs: List<DiscoverPack>,
+    compact: Boolean,
+    onFreePlay: (DiscoverActivity) -> Unit = {},
+) {
+    var openedCode by remember { mutableStateOf<String?>(null) }
+    val opened = packs.firstOrNull { it.packageCode == openedCode }
+    if (opened != null) {
+        PackDetail(opened, compact, onFreePlay) { openedCode = null }
+        return
+    }
     val pad = if (compact) 20.dp else 32.dp
     Column(
         Modifier.fillMaxSize().padding(horizontal = pad, vertical = if (compact) 16.dp else 24.dp)
@@ -376,7 +388,7 @@ private fun DiscoverContent(packs: List<DiscoverPack>, compact: Boolean) {
                     Surface(
                         shape = RoundedCornerShape(22.dp),
                         color = Color.White,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).clickable { openedCode = p.packageCode },
                     ) {
                         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Box(
@@ -385,7 +397,7 @@ private fun DiscoverContent(packs: List<DiscoverPack>, compact: Boolean) {
                                     .background(Color(0xFFF1F8E9)),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                val cover = p.coverPath
+                                val cover = p.cover
                                 if (cover != null) {
                                     AsyncImage(
                                         model = File(cover),
@@ -407,7 +419,7 @@ private fun DiscoverContent(packs: List<DiscoverPack>, compact: Boolean) {
                                 )
                                 Text("v${p.version}", fontSize = 11.sp, color = SoftText)
                                 Text(
-                                    if (p.taskCount > 0) "${p.taskCount} 个任务" else "内容包",
+                                    if (p.taskCount > 0) "${p.taskCount} 个活动 · 点开试玩" else "内容包",
                                     fontSize = 11.sp,
                                     color = Sprout,
                                     fontWeight = FontWeight.Bold,
@@ -417,6 +429,126 @@ private fun DiscoverContent(packs: List<DiscoverPack>, compact: Boolean) {
                     }
                 }
                 repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** 包内活动列表：点一张卡就能玩，不占今日任务、不计成绩（平台只提供播放/作答能力）。 */
+@Composable
+private fun PackDetail(
+    pack: DiscoverPack,
+    compact: Boolean,
+    onFreePlay: (DiscoverActivity) -> Unit,
+    onBack: () -> Unit,
+) {
+    val pad = if (compact) 20.dp else 32.dp
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = pad, vertical = if (compact) 16.dp else 24.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 18.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                onClick = onBack,
+                shape = CircleShape,
+                color = Color.White,
+                modifier = Modifier.size(if (compact) 40.dp else 46.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("←", fontSize = 20.sp, color = Brown, fontWeight = FontWeight.Bold)
+                }
+            }
+            Column {
+                Text(
+                    pack.packageName,
+                    fontSize = if (compact) 22.sp else 30.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Brown,
+                    maxLines = 1,
+                )
+                Text(
+                    "v${pack.version} · ${pack.activities.size} 个活动 · 随便玩，不计成绩",
+                    fontSize = 12.sp,
+                    color = SoftText,
+                )
+            }
+        }
+        if (pack.activities.isEmpty()) {
+            Surface(shape = RoundedCornerShape(20.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    "这个包还没有可玩的活动。",
+                    fontSize = 14.sp,
+                    color = SoftText,
+                    modifier = Modifier.padding(20.dp),
+                )
+            }
+            return
+        }
+        val perRow = if (compact) 2 else 3
+        pack.activities.chunked(perRow).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
+                row.forEach { a ->
+                    ActivityCard(a, compact, Modifier.weight(1f)) { onFreePlay(a) }
+                }
+                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityCard(
+    a: DiscoverActivity,
+    compact: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val style = ActivityStyles.of(a.activityType)
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = style.surface,
+        modifier = modifier.clickable(onClick = onClick),
+    ) {
+        Column(
+            Modifier.padding(if (compact) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                Modifier.fillMaxWidth().height(if (compact) 84.dp else 118.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.72f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                val cover = a.coverPath
+                if (cover != null) {
+                    AsyncImage(
+                        model = File(cover),
+                        contentDescription = a.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Text(a.emoji, fontSize = if (compact) 30.sp else 38.sp)
+                }
+            }
+            Text(
+                a.title,
+                fontSize = if (compact) 13.sp else 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = style.accent,
+                maxLines = 2,
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("${a.emoji} ${a.typeLabel}", fontSize = 11.sp, color = SoftText)
+                Text("试玩 ▶", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = style.accent)
             }
         }
     }

@@ -241,6 +241,7 @@ class MainActivity : ComponentActivity() {
                     avatarKey = avatarKey,
                     stageLabel = stageLabel,
                     packs = discoverPacks,
+                    onFreePlay = { openFreePlay(it) },
                 )
             }
 
@@ -340,12 +341,25 @@ class MainActivity : ComponentActivity() {
         packages = db.packageDao().listActiveInstallations().map {
             ParentPackageUi(it.packageCode, it.packageName, it.version, it.installedAt)
         }
-        discoverPacks = packages.map {
+        discoverPacks = packages.map { p ->
+            val acts = db.curriculumDao().listActivitiesForPackage(p.packageCode)
+                .distinctBy { it.activityCode }
+                .map {
+                    com.xiaoya.growth.feature.tablet.DiscoverActivity(
+                        code = it.activityCode,
+                        activityType = it.activityType,
+                        title = it.title,
+                        configJson = it.configJson,
+                        coverPath = coverOf(it.configJson),
+                    )
+                }
             com.xiaoya.growth.feature.tablet.DiscoverPack(
-                packageName = it.packageName,
-                packageCode = it.packageCode,
-                version = it.version,
+                packageName = p.packageName,
+                packageCode = p.packageCode,
+                version = p.version,
                 coverPath = runCatching { seeder.resolveResource("resources/images/cover.jpg") }.getOrNull(),
+                taskCount = acts.size,
+                activities = acts,
             )
         }
     }
@@ -427,8 +441,28 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openTask(t: TodayTask) {
-        val cfg = runCatching { Json.parseToJsonElement(t.configJson ?: "{}").jsonObject }.getOrNull()
         val type = t.activityType ?: "vocabulary_card"
+        running = buildRunning(t.id, type, t.configJson)
+        scope.launch {
+            progressRecorder.recordStart(t.id)
+            val session = activityRecorder.start(t.id)
+            running = running?.copy(session = session)
+        }
+    }
+
+    /** 发现页试玩：只跑活动本身，不建任务实例、不记成绩、不影响解锁。 */
+    private fun openFreePlay(a: com.xiaoya.growth.feature.tablet.DiscoverActivity) {
+        running = buildRunning("", a.activityType, a.configJson, freePlay = true)
+    }
+
+    /** 把活动 config 解析成可渲染的活动状态；排课任务与发现页试玩共用这一套。 */
+    private fun buildRunning(
+        instanceId: String,
+        type: String,
+        configJson: String?,
+        freePlay: Boolean = false,
+    ): RunningActivity {
+        val cfg = runCatching { Json.parseToJsonElement(configJson ?: "{}").jsonObject }.getOrNull()
         if (type == "audio_recognition" || type == "image_choice") {
             val rounds = cfg?.get("rounds")?.jsonArray?.mapNotNull { el ->
                 val o = el.jsonObject
@@ -450,8 +484,9 @@ class MainActivity : ComponentActivity() {
                     promptText = o["prompt_text"]?.jsonPrimitive?.content,
                 )
             } ?: emptyList()
-            running = RunningActivity(t.id, activityType = type, rounds = rounds)
-        } else if (type == "quiz") {
+            return RunningActivity(instanceId, activityType = type, rounds = rounds, freePlay = freePlay)
+        }
+        if (type == "quiz") {
             val questions = cfg?.get("questions")?.jsonArray?.mapNotNull { el ->
                 val o = el.jsonObject
                 val id = o["question_id"]?.jsonPrimitive?.content ?: return@mapNotNull null
@@ -473,39 +508,45 @@ class MainActivity : ComponentActivity() {
                     correctOptionId = correct,
                 )
             } ?: emptyList()
-            running = RunningActivity(t.id, activityType = type, questions = questions)
-        } else if (type == "video_lesson") {
+            return RunningActivity(instanceId, activityType = type, questions = questions, freePlay = freePlay)
+        }
+        if (type == "video_lesson") {
             val video = cfg?.get("video")?.jsonPrimitive?.content?.let { seeder.resolveResource(it) }
             val title = cfg?.get("title")?.jsonPrimitive?.content
             val subtitle = cfg?.get("subtitle")?.jsonPrimitive?.content?.let { seeder.resolveResource(it) }
-            running = RunningActivity(t.id, activityType = type, video = video, videoTitle = title, subtitle = subtitle)
-        } else {
-            val items = cfg?.get("items")?.jsonArray?.map { el ->
-                val o = el.jsonObject
-                VocabItem(
-                    itemId = o["item_id"]?.jsonPrimitive?.content ?: "",
-                    word = o["word"]?.jsonPrimitive?.content ?: "",
-                    image = o["image"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
-                    audio = o["audio"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
-                )
-            } ?: emptyList()
-            running = RunningActivity(t.id, activityType = type, items = items)
+            return RunningActivity(
+                instanceId, activityType = type, video = video, videoTitle = title,
+                subtitle = subtitle, freePlay = freePlay,
+            )
         }
-        scope.launch {
-            progressRecorder.recordStart(t.id)
-            val session = activityRecorder.start(t.id)
-            running = running?.copy(session = session)
-        }
+        val items = cfg?.get("items")?.jsonArray?.map { el ->
+            val o = el.jsonObject
+            VocabItem(
+                itemId = o["item_id"]?.jsonPrimitive?.content ?: "",
+                word = o["word"]?.jsonPrimitive?.content ?: "",
+                image = o["image"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
+                audio = o["audio"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
+            )
+        } ?: emptyList()
+        return RunningActivity(instanceId, activityType = type, items = items, freePlay = freePlay)
     }
 
     private fun exitRunning() {
-        running?.session?.let { s -> scope.launch { activityRecorder.abort(s) } }
+        val r = running
+        if (r != null && !r.freePlay) {
+            r.session?.let { s -> scope.launch { activityRecorder.abort(s) } }
+        }
         running = null
-        scope.launch { refreshToday() }
+        if (r == null || !r.freePlay) scope.launch { refreshToday() }
     }
 
     private fun finishRunning(accuracy: Double = 1.0, correct: Int = 0, total: Int = 0) {
         val r = running ?: return
+        if (r.freePlay) {
+            // 试玩只回首页，不写进度、不写结果。
+            running = null
+            return
+        }
         val totalCount = if (total > 0) total else r.items.size
         val correctCount = if (total > 0) correct else r.items.size
         scope.launch {
@@ -539,6 +580,8 @@ private data class RunningActivity(
     val videoTitle: String? = null,
     val subtitle: String? = null,
     val session: com.xiaoya.growth.data.ActiveSession? = null,
+    /** 发现页试玩：不落库、不记成绩。 */
+    val freePlay: Boolean = false,
 )
 
 private const val KEY_SELECTED_PROFILE = "selected_profile_id"
