@@ -4,6 +4,9 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application
         android:name=".TvApplication"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner"
         android:label="小芽成长"
         android:supportsRtl="true"
         android:theme="@style/Theme.XiaoyaTv">
