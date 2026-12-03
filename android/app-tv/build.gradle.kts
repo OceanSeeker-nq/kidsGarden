@@ -57,6 +57,7 @@ dependencies {
     implementation(project(":engine:report"))
     implementation(project(":backup"))
     implementation(project(":activity-components"))
+    implementation(project(":media"))
     implementation(project(":core:common"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

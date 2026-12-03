@@ -1,6 +1,5 @@
 package com.xiaoya.growth.tv
 
-import android.media.MediaPlayer
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -113,6 +112,7 @@ class MainActivity : ComponentActivity() {
                             )
                             "video_lesson" -> com.xiaoya.growth.activitycomponents.VideoLessonActivity(
                                 videoPath = r.video.orEmpty(),
+                                subtitlePath = r.subtitle,
                                 title = r.videoTitle,
                                 onFinished = { ratio -> finishRunning(ratio, 1, 1) },
                             )
@@ -258,7 +258,8 @@ class MainActivity : ComponentActivity() {
         } else if (type == "video_lesson") {
             val video = cfg?.get("video")?.jsonPrimitive?.content?.let { seeder.resolveResource(it) }
             val title = cfg?.get("title")?.jsonPrimitive?.content
-            running = RunningTvActivity(t.id, activityType = type, video = video, videoTitle = title)
+            val subtitle = cfg?.get("subtitle")?.jsonPrimitive?.content?.let { seeder.resolveResource(it) }
+            running = RunningTvActivity(t.id, activityType = type, video = video, videoTitle = title, subtitle = subtitle)
         } else {
             val items = cfg?.get("items")?.jsonArray?.map { el ->
                 val o = el.jsonObject
@@ -290,18 +291,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val audioPlayer = com.xiaoya.growth.media.AudioPlayer()
+
     private fun play(path: String) {
-        runCatching {
-            MediaPlayer().apply {
-                setDataSource(path)
-                prepare()
-                start()
-                setOnCompletionListener { it.release() }
-            }
-        }
+        audioPlayer.play(path)
     }
 
     override fun onDestroy() {
+        audioPlayer.release()
         scope.cancel()
         super.onDestroy()
     }
@@ -315,5 +312,6 @@ private data class RunningTvActivity(
     val questions: List<QuizQuestion> = emptyList(),
     val video: String? = null,
     val videoTitle: String? = null,
+    val subtitle: String? = null,
     val session: com.xiaoya.growth.data.ActiveSession? = null,
 )

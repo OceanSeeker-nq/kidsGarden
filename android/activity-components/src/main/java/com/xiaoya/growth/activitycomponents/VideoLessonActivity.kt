@@ -1,17 +1,15 @@
 package com.xiaoya.growth.activitycomponents
 
-import android.widget.MediaController
-import android.widget.VideoView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,35 +23,61 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import com.xiaoya.growth.media.VideoSources
 import kotlinx.coroutines.delay
 
 /**
- * video_lesson 活动组件（手机/平板/TV 通用，基于系统 VideoView，不引入额外播放器依赖）。
- * 完成规则对应契约 WATCH_RATIO：观看比例达到 [watchRatio]（默认 0.9）才允许完成。
+ * video_lesson 活动组件（手机/平板/TV 通用）。
+ *
+ * 平台基础服务：ExoPlayer 播放 + 字幕（srt/vtt/ass，默认开启）+ 播放进度上报。
+ * 内容侧只需给 `video` 与可选 `subtitle`，完成规则 WATCH_RATIO 由平台判定。
  */
 @Composable
 fun VideoLessonActivity(
     videoPath: String,
+    subtitlePath: String? = null,
     title: String? = null,
     watchRatio: Double = 0.9,
     onFinished: (watchedRatio: Double) -> Unit = {},
 ) {
     val context = LocalContext.current
-    var player by remember(videoPath) { mutableStateOf<VideoView?>(null) }
     var watched by remember(videoPath) { mutableStateOf(0.0) }
     var error by remember(videoPath) { mutableStateOf<String?>(null) }
     val reached = watched >= watchRatio
 
-    LaunchedEffect(videoPath) {
+    val exoPlayer = remember(videoPath, subtitlePath) {
+        ExoPlayer.Builder(context).build().apply {
+            repeatMode = Player.REPEAT_MODE_OFF
+            setMediaItem(VideoSources.mediaItem(videoPath, subtitlePath))
+            prepare()
+            playWhenReady = true
+        }
+    }
+
+    DisposableEffect(exoPlayer) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(e: PlaybackException) {
+                error = "视频无法播放"
+            }
+        }
+        exoPlayer.addListener(listener)
+        onDispose {
+            exoPlayer.removeListener(listener)
+            exoPlayer.release()
+        }
+    }
+
+    LaunchedEffect(exoPlayer) {
         while (true) {
-            val vv = player
-            if (vv != null) {
-                val duration = runCatching { vv.duration }.getOrDefault(0)
-                val position = runCatching { vv.currentPosition }.getOrDefault(0)
-                if (duration > 0) {
-                    val r = (position.toDouble() / duration).coerceIn(0.0, 1.0)
-                    if (r > watched) watched = r
-                }
+            val duration = exoPlayer.duration
+            if (duration > 0) {
+                val r = (exoPlayer.currentPosition.toDouble() / duration).coerceIn(0.0, 1.0)
+                if (r > watched) watched = r
             }
             delay(500)
         }
@@ -70,25 +94,13 @@ fun VideoLessonActivity(
         )
 
         AndroidView(
-            modifier = Modifier.fillMaxWidth().height(360.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f),
             factory = { ctx ->
-                VideoView(ctx).apply {
-                    setMediaController(MediaController(ctx).also { it.setAnchorView(this) })
-                    val uri = if (videoPath.contains("://")) {
-                        android.net.Uri.parse(videoPath)
-                    } else {
-                        android.net.Uri.fromFile(java.io.File(videoPath))
-                    }
-                    setVideoURI(uri)
-                    setOnPreparedListener { mp ->
-                        mp.isLooping = false
-                        start()
-                    }
-                    setOnErrorListener { _, _, _ ->
-                        error = "视频无法播放"
-                        true
-                    }
-                    player = this
+                PlayerView(ctx).apply {
+                    player = exoPlayer
+                    useController = true
+                    setShowSubtitleButton(false)
+                    subtitleView?.setFractionalTextSize(0.06f)
                 }
             },
         )
@@ -114,3 +126,7 @@ fun VideoLessonActivity(
         ) { Text(if (reached) "完成" else "看够 ${(watchRatio * 100).toInt()}% 才能完成", fontSize = 16.sp) }
     }
 }
+
+/** 供宿主解析配置：内容包给相对路径，平台负责转绝对路径。 */
+@Suppress("unused")
+internal fun mediaItemOf(video: String, subtitle: String?): MediaItem = VideoSources.mediaItem(video, subtitle)
