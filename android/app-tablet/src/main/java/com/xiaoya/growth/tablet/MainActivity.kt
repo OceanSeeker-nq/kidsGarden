@@ -131,6 +131,29 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // 学习报告：CSV + UTF-8 BOM（Excel/WPS 直接双击不乱码），走系统「另存为」不用任何权限
+        val exportReport = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    try {
+                        val rows = recordsSnapshot()
+                        kotlinx.coroutines.withContext(Dispatchers.IO) {
+                            contentResolver.openOutputStream(uri)?.use { out ->
+                                val sb = StringBuilder()
+                                sb.append('\uFEFF')
+                                sb.append("孩子,日期,任务,类型,得分,时间\r\n")
+                                rows.forEach { sb.append(it).append("\r\n") }
+                                out.write(sb.toString().toByteArray(Charsets.UTF_8))
+                            } ?: throw IllegalStateException("无法写入所选位置")
+                        }
+                        message = "学习报告已导出（${rows.size} 条）"
+                    } catch (e: Exception) {
+                        message = "导出失败：${e.message ?: "未知错误"}"
+                    }
+                }
+            }
+        }
+
         setContent {
             // 方向由 manifest 锁 sensorLandscape，运行期不改方向：
             // 改 requestedOrientation 会触发 Activity 重建，把 showGate/parentMode 这些界面状态
@@ -259,6 +282,7 @@ class MainActivity : ComponentActivity() {
                             onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
                             onExportBackup = { exportBackup.launch("kidsgarden-backup-${LocalDate.now()}.db") },
                             onRestoreBackup = { restoreBackup.launch(arrayOf("application/octet-stream", "*/*")) },
+                            onExportReport = { exportReport.launch("学习报告-${LocalDate.now()}.csv") },
                             onExit = { parentMode = false },
                         )
                     }
@@ -280,6 +304,9 @@ class MainActivity : ComponentActivity() {
                     stageLabel = stageLabel,
                     packs = discoverPacks,
                     onFreePlay = { openFreePlay(it) },
+                    children = children.map { com.xiaoya.growth.feature.tablet.ChildOption(it.profileId, it.displayName) },
+                    currentProfileId = profileId,
+                    onSwitchChild = { pid -> scope.launch { selectProfile(pid) } },
                 )
             }
 
@@ -367,6 +394,28 @@ class MainActivity : ComponentActivity() {
                 scoreLabel = if (all > 0) "$done/$all" else "已完成",
                 timeLabel = fmt.format(Date(r.completedAt)),
             )
+        }
+    }
+
+    /** 学习报告：取全部完成记录（最多 2000 条），一行一条 CSV，字段做转义。 */
+    private suspend fun recordsSnapshot(): List<String> {
+        val pid = profileId ?: return emptyList()
+        val name = childName
+        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+        fun esc(s: String) = if (s.contains(',') || s.contains('"') || s.contains('\n')) {
+            "\"" + s.replace("\"", "\"\"") + "\""
+        } else s
+        return db.learningDao().recentResults(pid, 2000).map { r ->
+            val done = r.correctCount ?: 0
+            val all = r.totalCount ?: 0
+            listOf(
+                esc(name),
+                fmt.format(Date(r.completedAt)),
+                esc(activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: "")),
+                esc(r.activityType ?: ""),
+                if (all > 0) "$done/$all" else "已完成",
+                fmt.format(Date(r.completedAt)),
+            ).joinToString(",")
         }
     }
 

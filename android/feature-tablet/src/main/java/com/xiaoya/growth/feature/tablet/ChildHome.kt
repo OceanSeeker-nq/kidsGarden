@@ -98,6 +98,9 @@ private val CardPalette = listOf(
 /** 3D 卡片底边比卡面深一档，做出厚度（设计稿是柔和一层，别做太黑）。 */
 private fun Color.edgeColor(): Color = Color(red * 0.88f, green * 0.88f, blue * 0.88f, alpha)
 
+/** 儿童端可切换的孩子（首页头像点开）。 */
+data class ChildOption(val profileId: String, val name: String)
+
 /**
  * 儿童端首页（手机 / 平板通用，强制横屏沉浸，单屏到底，无纵向滚动）。
  */
@@ -114,9 +117,13 @@ fun ChildHome(
     stageLabel: String = "",
     packs: List<DiscoverPack> = emptyList(),
     onFreePlay: (DiscoverActivity) -> Unit = {},
+    children: List<ChildOption> = emptyList(),
+    currentProfileId: String? = null,
+    onSwitchChild: (String) -> Unit = {},
 ) {
     var tab by remember { mutableStateOf(0) }
     var openedCode by remember { mutableStateOf<String?>(null) }
+    var showSwitcher by remember { mutableStateOf(false) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Cream)) {
         val k = minOf(maxWidth.value / BASE_W, maxHeight.value / BASE_H).coerceIn(0.55f, 3f)
@@ -144,6 +151,7 @@ fun ChildHome(
                     tab = tab,
                     onTab = { tab = it },
                     onParentEntry = onParentEntry,
+                    onAvatarClick = { if (children.size > 1) showSwitcher = true },
                 )
                 Spacer(Modifier.height((32 * k).dp))
                 if (tab == 0) {
@@ -163,6 +171,16 @@ fun ChildHome(
                 }
             }
         }
+
+        if (showSwitcher) {
+            ChildSwitcher(
+                k = k,
+                children = children,
+                currentProfileId = currentProfileId,
+                onPick = { pid -> showSwitcher = false; onSwitchChild(pid) },
+                onDismiss = { showSwitcher = false },
+            )
+        }
     }
 }
 
@@ -176,9 +194,12 @@ private fun TopBar(
     tab: Int,
     onTab: (Int) -> Unit,
     onParentEntry: () -> Unit,
+    onAvatarClick: () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().height((48.5f * k).dp), verticalAlignment = Alignment.CenterVertically) {
-        AvatarBadge(avatarKey, (48.5f * k).dp, (16.5f * k).dp)
+        Box(Modifier.clickable(onClick = onAvatarClick)) {
+            AvatarBadge(avatarKey, (48.5f * k).dp, (16.5f * k).dp)
+        }
         Spacer(Modifier.width((11 * k).dp))
         Column(verticalArrangement = Arrangement.spacedBy((3.5f * k).dp)) {
             Text(
@@ -684,6 +705,83 @@ private fun ItemCard3D(
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = (7 * k).dp, vertical = (2.5f * k).dp),
                     )
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- 切换孩子
+
+/** 点头像弹出：谁在学？点一张卡就切档（数据、计划、进度全部按 profile 走）。 */
+@Composable
+private fun ChildSwitcher(
+    k: Float,
+    children: List<ChildOption>,
+    currentProfileId: String?,
+    onPick: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Box(
+        Modifier.fillMaxSize().background(Color(0x99000000))
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = RoundedCornerShape((24 * k).dp),
+            color = Cream,
+            shadowElevation = (14 * k).dp,
+            modifier = Modifier
+                .width((330 * k).dp)
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
+        ) {
+            Column(Modifier.padding((22 * k).dp), verticalArrangement = Arrangement.spacedBy((8 * k).dp)) {
+                Text("谁在学？", fontSize = (18 * k).sp, fontWeight = FontWeight.Black, color = Brown)
+                Text(
+                    "点名字切换，学习进度各自独立",
+                    fontSize = (12 * k).sp,
+                    color = Color(0xFF8D8D8D),
+                )
+                Spacer(Modifier.height((4 * k).dp))
+                children.forEach { c ->
+                    val active = c.profileId == currentProfileId
+                    Surface(
+                        onClick = { onPick(c.profileId) },
+                        shape = RoundedCornerShape((16 * k).dp),
+                        color = if (active) Color(0xFFE8F5D8) else Color.White,
+                        border = if (active) BorderStroke((2 * k).dp, LevelGreen) else null,
+                        modifier = Modifier.fillMaxWidth().height((60 * k).dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxSize().padding(horizontal = (14 * k).dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Surface(shape = CircleShape, color = LevelGreen.copy(alpha = 0.18f)) {
+                                Box(Modifier.size((40 * k).dp), contentAlignment = Alignment.Center) {
+                                    Text(c.name.take(1), fontSize = (18 * k).sp, fontWeight = FontWeight.Black, color = Brown)
+                                }
+                            }
+                            Spacer(Modifier.width((12 * k).dp))
+                            Text(
+                                c.name,
+                                fontSize = (16 * k).sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Brown,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (active) Text("✓", fontSize = (16 * k).sp, color = LevelGreen, fontWeight = FontWeight.Black)
+                        }
+                    }
                 }
             }
         }

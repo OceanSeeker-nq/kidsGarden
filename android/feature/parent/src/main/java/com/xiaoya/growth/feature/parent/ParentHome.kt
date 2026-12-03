@@ -148,6 +148,7 @@ fun ParentHome(
     onSelectChild: (String) -> Unit,
     onExportBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
+    onExportReport: () -> Unit = {},
     onExit: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(0) }
@@ -159,7 +160,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport)
                 }
             }
         } else {
@@ -180,7 +181,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport)
                 }
             }
         }
@@ -237,6 +238,7 @@ private fun TabContent(
     onSelectChild: (String) -> Unit,
     onExportBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
+    onExportReport: () -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().padding(20.dp),
@@ -257,7 +259,7 @@ private fun TabContent(
                 0 -> ResourceTab(packages, importing, message, onImportClick)
                 1 -> RecordsTab(records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan)
                 2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
-                3 -> BackupTab(message, onExportBackup, onRestoreBackup)
+                3 -> BackupTab(message, onExportBackup, onRestoreBackup, onExportReport)
                 else -> AboutTab(packages)
             }
         }
@@ -389,7 +391,12 @@ private fun RecordsTab(
 }
 
 @Composable
-private fun BackupTab(message: String?, onExport: () -> Unit, onRestore: () -> Unit) {
+private fun BackupTab(
+    message: String?,
+    onExport: () -> Unit,
+    onRestore: () -> Unit,
+    onExportReport: () -> Unit = {},
+) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Text("数据备份", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
     Text("把孩子档案、学习计划与进度完整备份为文件，换机或重装后可还原。", fontSize = 13.sp, color = Color(0xFF8D8D8D))
@@ -409,6 +416,19 @@ private fun BackupTab(message: String?, onExport: () -> Unit, onRestore: () -> U
         }
     }
     Text("导入后需重新打开 App 生效，当前数据将被备份内容覆盖。", fontSize = 12.sp, color = Color(0xFF9E9E9E))
+
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFEEEEEE)))
+    Text("学习报告", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+    Text("导出当前孩子的学习记录（任务、得分、时间），CSV 可直接用 Excel / WPS 打开。", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(
+            onClick = onExportReport,
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D4C41)),
+        ) {
+            Text("导出学习报告 CSV")
+        }
+    }
     }
 }
 
