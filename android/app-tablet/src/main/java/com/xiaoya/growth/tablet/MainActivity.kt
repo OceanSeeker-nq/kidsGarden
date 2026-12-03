@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -130,6 +131,26 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            // 儿童模式（首页 + 活动）强制横屏 + 沉浸式；家长模式恢复系统栏与自由方向。
+            val childMode = !parentMode && !showGate
+            LaunchedEffect(childMode) {
+                requestedOrientation = if (childMode) {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                } else {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+                androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, !childMode)
+                val controller = androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
+                if (childMode) {
+                    controller.systemBarsBehavior =
+                        androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                } else {
+                    controller.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                }
+            }
+
+            Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             BackHandler(enabled = running != null || parentMode || showGate) {
                 when {
                     running != null -> exitRunning()
@@ -151,19 +172,27 @@ class MainActivity : ComponentActivity() {
                         rounds = r.rounds,
                         onPlayAudio = { play(it) },
                         onFinished = { correct, total, accuracy, _ -> finishRunning(accuracy, correct, total) },
+                        onExit = { exitRunning() },
                     )
                     "quiz" -> QuizActivity(
                         questions = r.questions,
                         onPlayAudio = { play(it) },
                         onFinished = { correct, total, accuracy -> finishRunning(accuracy, correct, total) },
+                        onExit = { exitRunning() },
                     )
                     "video_lesson" -> com.xiaoya.growth.activitycomponents.VideoLessonActivity(
                         videoPath = r.video.orEmpty(),
                         subtitlePath = r.subtitle,
                         title = r.videoTitle,
                         onFinished = { ratio -> finishRunning(ratio, 1, 1) },
+                        onExit = { exitRunning() },
                     )
-                    else -> VocabularyCardActivity(items = r.items, onPlayAudio = { play(it) }, onComplete = { finishRunning() })
+                    else -> VocabularyCardActivity(
+                        items = r.items,
+                        onPlayAudio = { play(it) },
+                        onComplete = { finishRunning() },
+                        onExit = { exitRunning() },
+                    )
                 }
                 parentMode -> {
                     // 家长模式无操作 5 分钟自动返回儿童模式（规格 2.5 §4）
@@ -247,6 +276,7 @@ class MainActivity : ComponentActivity() {
 
             if (showGate) {
                 ParentGate(onPass = { showGate = false; parentMode = true }, onCancel = { showGate = false })
+            }
             }
         }
 

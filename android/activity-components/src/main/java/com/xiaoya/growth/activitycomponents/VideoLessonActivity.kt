@@ -1,10 +1,12 @@
 package com.xiaoya.growth.activitycomponents
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -44,6 +46,7 @@ fun VideoLessonActivity(
     title: String? = null,
     watchRatio: Double = 0.9,
     onFinished: (watchedRatio: Double) -> Unit = {},
+    onExit: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var watched by remember(videoPath) { mutableStateOf(0.0) }
@@ -83,47 +86,69 @@ fun VideoLessonActivity(
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxSize().background(ActivityChrome.Cream)
     ) {
-        Text(
-            title ?: "看视频，学一学",
-            fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF33691E),
-        )
-
-        AndroidView(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    player = exoPlayer
-                    useController = true
-                    setShowSubtitleButton(false)
-                    subtitleView?.setFractionalTextSize(0.06f)
+        val s = ActivityChrome.scaleOf(maxHeight.value)
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = (18 * s).dp, vertical = (8 * s).dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy((8 * s).dp),
+        ) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy((14 * s).dp),
+            ) {
+                androidx.compose.material3.Surface(
+                    onClick = onExit,
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    color = Color.White,
+                    shadowElevation = 3.dp,
+                    modifier = Modifier.size((46 * s).dp),
+                ) {
+                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                        Text("←", fontSize = (21 * s).sp, color = ActivityChrome.Brown, fontWeight = FontWeight.Bold)
+                    }
                 }
-            },
-        )
+                Text(
+                    title ?: "看视频，学一学",
+                    fontSize = (20 * s).sp, fontWeight = FontWeight.Bold, color = ActivityChrome.DeepGreen,
+                    modifier = Modifier.weight(1f), maxLines = 1,
+                )
+                Text("已观看 ${(watched * 100).toInt()}%", fontSize = (13 * s).sp, color = Color(0xFF8D8D8D))
+            }
 
-        LinearProgressIndicator(
-            progress = { watched.toFloat() },
-            modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF7CB342),
-            trackColor = Color(0xFFE8F5E9),
-        )
-        Text(
-            "已观看 ${(watched * 100).toInt()}%",
-            fontSize = 13.sp, color = Color(0xFF8D8D8D),
-        )
-        error?.let { Text(it, fontSize = 14.sp, color = Color(0xFFC62828)) }
+            AndroidView(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        player = exoPlayer
+                        useController = true
+                        setShowSubtitleButton(false)
+                        subtitleView?.setFractionalTextSize(0.06f)
+                    }
+                },
+            )
 
-        Button(
-            onClick = {
-                SfxPlayer.play(context, SfxPlayer.DONE)
-                onFinished(watched)
-            },
-            enabled = reached || error != null,
-        ) { Text(if (reached) "完成" else "看够 ${(watchRatio * 100).toInt()}% 才能完成", fontSize = 16.sp) }
+            LinearProgressIndicator(
+                progress = { watched.toFloat() },
+                modifier = Modifier.fillMaxWidth(),
+                color = ActivityChrome.Sprout,
+                trackColor = Color(0xFFE8F5E9),
+            )
+            error?.let { Text(it, fontSize = (13 * s).sp, color = Color(0xFFC62828)) }
+
+            Button(
+                onClick = {
+                    SfxPlayer.play(context, SfxPlayer.DONE)
+                    onFinished(watched)
+                },
+                enabled = reached || error != null,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = ActivityChrome.Sprout),
+            ) { Text(if (reached) "完成 ✓" else "看够 ${(watchRatio * 100).toInt()}% 才能完成", fontSize = (16 * s).sp) }
+        }
     }
 }
 

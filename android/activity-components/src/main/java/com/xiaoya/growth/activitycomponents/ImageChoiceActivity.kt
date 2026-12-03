@@ -12,9 +12,11 @@ fun ImageChoiceActivity(
     rounds: List<AudioRound>,
     onPlayAudio: (String) -> Unit,
     onFinished: (correct: Int, total: Int, accuracy: Double, wrongAttempts: Int) -> Unit = { _, _, _, _ -> },
+    onExit: () -> Unit = {},
 ) = AudioRecognitionActivity(
     rounds = rounds,
     onPlayAudio = onPlayAudio,
     onFinished = onFinished,
+    onExit = onExit,
     title = "读一读，选出正确的图片",
 )

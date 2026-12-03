@@ -22,6 +22,7 @@ dependencies {
     implementation(project(":feature:childselect"))
     implementation(project(":feature:parent"))
     implementation(project(":core:common"))
+    implementation(libs.coil.compose)
     implementation(libs.androidx.tv.foundation)
     implementation(libs.androidx.tv.material)
     implementation(platform(libs.androidx.compose.bom))

@@ -3,11 +3,13 @@ package com.xiaoya.growth.feature.parent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -237,24 +239,27 @@ private fun TabContent(
     onRestoreBackup: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (today != null) {
             Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFF1F8E9), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("今日概览", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
                     Text("任务 ${today.completed}/${today.total}", fontSize = 14.sp, color = Color(0xFF6D6D6D))
                     Text("完成率 ${(today.rate * 100).toInt()}%", fontSize = 14.sp, color = Color(0xFF6D6D6D))
                 }
             }
         }
-        when (tab) {
-            0 -> ResourceTab(packages, importing, message, onImportClick)
-            1 -> RecordsTab(records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan)
-            2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
-            3 -> BackupTab(message, onExportBackup, onRestoreBackup)
-            else -> AboutTab(packages)
+        // 内容区占满剩余高度：所有列表一律横向滚动，页面本身不纵向滚动。
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            when (tab) {
+                0 -> ResourceTab(packages, importing, message, onImportClick)
+                1 -> RecordsTab(records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan)
+                2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
+                3 -> BackupTab(message, onExportBackup, onRestoreBackup)
+                else -> AboutTab(packages)
+            }
         }
     }
 }
@@ -270,125 +275,114 @@ private fun RecordsTab(
     plans: List<ParentPlanUi> = emptyList(),
     onTogglePlan: (String, Boolean) -> Unit = { _, _ -> },
 ) {
-    Text("学习记录", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-    Text("最近完成的活动与得分（只读）", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("学习记录", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+            Text("只读 · 内容多时左右滑动", fontSize = 12.sp, color = Color(0xFF8D8D8D))
+        }
 
-    if (plans.isNotEmpty()) {
-        Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("学习计划", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-                plans.forEach { p ->
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(p.name, fontSize = 14.sp, color = Color(0xFF4E342E))
-                            Text(
-                                if (p.paused) "已暂停 · 不会安排新任务" else "进行中",
-                                fontSize = 12.sp,
-                                color = if (p.paused) Color(0xFFE08A3C) else Color(0xFF8D8D8D),
-                            )
+        Row(
+            Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.width(170.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatCard("连续学习", if (streakDays > 0) "$streakDays 天" else "今天还没开始")
+                StatCard("累计时长", if (studyMinutes >= 60) "${studyMinutes / 60} 时 ${studyMinutes % 60} 分" else "$studyMinutes 分钟")
+            }
+
+            if (plans.isNotEmpty()) {
+                Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.width(300.dp).fillMaxHeight()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("学习计划", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                        plans.forEach { p ->
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(p.name, fontSize = 14.sp, color = Color(0xFF4E342E), maxLines = 1)
+                                    Text(
+                                        if (p.paused) "已暂停 · 不安排新任务" else "进行中",
+                                        fontSize = 12.sp,
+                                        color = if (p.paused) Color(0xFFE08A3C) else Color(0xFF8D8D8D),
+                                    )
+                                }
+                                TextButton(onClick = { onTogglePlan(p.planId, !p.paused) }) {
+                                    Text(
+                                        if (p.paused) "恢复" else "暂停",
+                                        color = if (p.paused) Sprout else Color(0xFFE08A3C),
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
                         }
-                        TextButton(onClick = { onTogglePlan(p.planId, !p.paused) }) {
-                            Text(
-                                if (p.paused) "恢复" else "暂停",
-                                color = if (p.paused) Sprout else Color(0xFFE08A3C),
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
+                        Text(
+                            "出门、生病时可以暂停；恢复后从当天重新安排，之前的记录都保留。",
+                            fontSize = 11.sp,
+                            color = Color(0xFF9E9E9E),
+                        )
                     }
                 }
-                Text(
-                    "出门、生病时可以暂停；恢复后从当天重新安排，之前的记录都保留。",
-                    fontSize = 12.sp,
-                    color = Color(0xFF9E9E9E),
-                )
             }
-        }
-    }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatCard("连续学习", if (streakDays > 0) "$streakDays 天" else "今天还没开始")
-        StatCard("累计时长", if (studyMinutes >= 60) "${studyMinutes / 60} 时 ${studyMinutes % 60} 分" else "$studyMinutes 分钟")
-    }
-
-    if (todayTasks.isNotEmpty()) {
-        Text("今日任务", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-        Text("卡住的任务可以跳过，跳过后不影响后面的解锁。", fontSize = 12.sp, color = Color(0xFF9E9E9E))
-        todayTasks.forEach { t ->
-            Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(t.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color(0xFF4E342E), maxLines = 1)
+            todayTasks.forEach { t ->
+                Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.width(230.dp).fillMaxHeight()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("今日任务", fontSize = 11.sp, color = Color(0xFF9E9E9E))
+                        Text(t.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color(0xFF4E342E), maxLines = 2)
                         Text(
                             "${t.typeLabel} · ${statusText(t.status)}" + if (t.locked) " · 未解锁" else "",
                             fontSize = 12.sp, color = Color(0xFF9E9E9E),
                         )
-                    }
-                    if (t.status == "AVAILABLE" || t.status == "IN_PROGRESS") {
-                        TextButton(onClick = { onSkipTask(t.id) }) {
-                            Text("跳过", fontSize = 14.sp, color = Color(0xFF8D6E63))
+                        Spacer(Modifier.weight(1f))
+                        if (t.status == "AVAILABLE" || t.status == "IN_PROGRESS") {
+                            TextButton(onClick = { onSkipTask(t.id) }) {
+                                Text("跳过这个任务", fontSize = 13.sp, color = Color(0xFF8D6E63))
+                            }
                         }
                     }
                 }
             }
-        }
-    }
 
-    if (packageProgress.isNotEmpty()) {
-        Text("资源包进度", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-        packageProgress.forEach { p ->
-            Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(p.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color(0xFF4E342E))
+            packageProgress.forEach { p ->
+                Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.width(220.dp).fillMaxHeight()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("资源包进度", fontSize = 11.sp, color = Color(0xFF9E9E9E))
+                        Text(p.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color(0xFF4E342E), maxLines = 2)
                         Text(
                             if (p.total > 0) "${p.completed}/${p.total}" else "—",
-                            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepGreen,
+                            fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DeepGreen,
+                        )
+                        LinearProgressIndicator(
+                            progress = { if (p.total > 0) (p.completed.toFloat() / p.total).coerceIn(0f, 1f) else 0f },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Sprout,
+                            trackColor = Color(0xFFE8F5E9),
                         )
                     }
-                    LinearProgressIndicator(
-                        progress = { if (p.total > 0) (p.completed.toFloat() / p.total).coerceIn(0f, 1f) else 0f },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = Sprout,
-                        trackColor = Color(0xFFE8F5E9),
-                    )
                 }
             }
-        }
-    }
 
-    if (records.isEmpty()) {
-        Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFFFF8E1), modifier = Modifier.fillMaxWidth()) {
-            Text(
-                "还没有完成记录，完成一次活动后就会出现在这里。",
-                fontSize = 13.sp, color = Color(0xFF8D6E63), modifier = Modifier.padding(14.dp),
-            )
-        }
-        return
-    }
-
-    records.forEach { r ->
-        Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-            Row(
-                Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column {
-                    Text(r.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color(0xFF4E342E))
-                    Text(r.timeLabel, fontSize = 12.sp, color = Color(0xFF9E9E9E))
+            if (records.isEmpty()) {
+                Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFFFF8E1), modifier = Modifier.width(260.dp).fillMaxHeight()) {
+                    Text(
+                        "还没有完成记录，完成一次活动后就会出现在这里。",
+                        fontSize = 13.sp, color = Color(0xFF8D6E63), modifier = Modifier.padding(14.dp),
+                    )
                 }
-                Text(r.scoreLabel, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+            } else {
+                records.forEach { r ->
+                    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.width(210.dp).fillMaxHeight()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("完成记录", fontSize = 11.sp, color = Color(0xFF9E9E9E))
+                            Text(r.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFF4E342E), maxLines = 2)
+                            Text(r.timeLabel, fontSize = 12.sp, color = Color(0xFF9E9E9E))
+                            Spacer(Modifier.weight(1f))
+                            Text(r.scoreLabel, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                        }
+                    }
+                }
             }
         }
     }
@@ -396,6 +390,7 @@ private fun RecordsTab(
 
 @Composable
 private fun BackupTab(message: String?, onExport: () -> Unit, onRestore: () -> Unit) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Text("数据备份", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
     Text("把孩子档案、学习计划与进度完整备份为文件，换机或重装后可还原。", fontSize = 13.sp, color = Color(0xFF8D8D8D))
 
@@ -414,14 +409,17 @@ private fun BackupTab(message: String?, onExport: () -> Unit, onRestore: () -> U
         }
     }
     Text("导入后需重新打开 App 生效，当前数据将被备份内容覆盖。", fontSize = 12.sp, color = Color(0xFF9E9E9E))
+    }
 }
 
 @Composable
 private fun AboutTab(packages: List<ParentPackageUi>) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Text("关于", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
     Text("小芽成长 · 儿童教育平台（本地化，无后端）", fontSize = 14.sp, color = Color(0xFF6D6D6D))
     Text("资源与软件分离：教学内容来自可导入的资源包，全部离线运行。", fontSize = 13.sp, color = Color(0xFF8D8D8D))
     Text("已安装资源包 ${packages.size} 个", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+    }
 }
 
 @Composable
@@ -431,39 +429,51 @@ private fun ResourceTab(
     message: String?,
     onImportClick: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Column {
-            Text("资源管理", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-            Text("导入教学资源包（.zip），离线可用", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text("资源管理", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                Text("导入内容资源包（.zip），离线可用", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+            }
+            Button(
+                onClick = onImportClick,
+                enabled = !importing,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Sprout),
+            ) {
+                if (importing) CircularProgressIndicator(Modifier.width(18.dp), color = Color.White, strokeWidth = 2.dp)
+                else Text("导入资源包")
+            }
         }
-        Button(
-            onClick = onImportClick,
-            enabled = !importing,
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Sprout),
-        ) {
-            if (importing) CircularProgressIndicator(Modifier.width(18.dp), color = Color.White, strokeWidth = 2.dp)
-            else Text("导入资源包")
-        }
-    }
 
-    if (message != null) {
-        Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF1F8E9)) {
-            Text(message, fontSize = 13.sp, color = DeepGreen, modifier = Modifier.padding(12.dp))
+        if (message != null) {
+            Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF1F8E9)) {
+                Text(message, fontSize = 13.sp, color = DeepGreen, modifier = Modifier.padding(12.dp))
+            }
         }
-    }
 
-    if (packages.isEmpty()) {
-        Text("还没有安装任何资源包。", fontSize = 14.sp, color = Color(0xFF9E9E9E))
-    } else {
-        packages.forEach { p ->
-            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(p.packageName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-                        Text("${p.packageCode} · v${p.version}", fontSize = 12.sp, color = Color(0xFF9E9E9E))
+        if (packages.isEmpty()) {
+            Text("还没有安装任何资源包。", fontSize = 14.sp, color = Color(0xFF9E9E9E))
+        } else {
+            Row(
+                Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                packages.forEach { p ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.width(260.dp).fillMaxHeight(),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("📦", fontSize = 28.sp)
+                            Text(p.packageName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen, maxLines = 2)
+                            Text("${p.packageCode} · v${p.version}", fontSize = 12.sp, color = Color(0xFF9E9E9E))
+                            Spacer(Modifier.weight(1f))
+                            Text(p.installedAt?.let { formatDate(it) } ?: "", fontSize = 12.sp, color = Color(0xFF9E9E9E))
+                        }
                     }
-                    Text(p.installedAt?.let { formatDate(it) } ?: "", fontSize = 12.sp, color = Color(0xFF9E9E9E))
                 }
             }
         }
@@ -480,81 +490,91 @@ private fun ChildrenTab(
     var name by remember { mutableStateOf("") }
     var avatar by remember { mutableStateOf<String?>(AVATAR_KEYS.first()) }
 
-    Text("孩子管理", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-    Text("为每个孩子建立独立的学习档案", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("孩子管理", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+            Text("为每个孩子建立独立的学习档案", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+        }
 
-    Text("选个头像", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-    AVATAR_KEYS.chunked(4).forEach { line ->
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            line.forEach { key ->
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("选个头像", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+            AVATAR_KEYS.forEach { key ->
                 val selected = key == avatar
                 Surface(
                     onClick = { avatar = if (selected) null else key },
                     shape = CircleShape,
                     color = if (selected) Color(0xFFFFF6DA) else Color.White,
                     border = if (selected) BorderStroke(2.dp, Sprout) else BorderStroke(1.dp, Color(0xFFEDEDED)),
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     avatarRes(key)?.let {
-                        Image(
-                            painter = painterResource(it),
-                            contentDescription = key,
-                            modifier = Modifier.padding(5.dp),
-                        )
+                        Image(painter = painterResource(it), contentDescription = key, modifier = Modifier.padding(5.dp))
                     }
                 }
             }
         }
-    }
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { if (it.length <= 12) name = it },
-            label = { Text("孩子昵称") },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
-        Button(
-            onClick = {
-                val n = name.trim()
-                if (n.isNotEmpty()) {
-                    onCreateChild(n, avatar)
-                    name = ""
-                }
-            },
-            enabled = name.isNotBlank(),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Sprout),
-        ) { Text("添加") }
-    }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { if (it.length <= 12) name = it },
+                label = { Text("孩子昵称") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = {
+                    val n = name.trim()
+                    if (n.isNotEmpty()) {
+                        onCreateChild(n, avatar)
+                        name = ""
+                    }
+                },
+                enabled = name.isNotBlank(),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Sprout),
+            ) { Text("添加") }
+        }
 
-    children.forEach { c ->
-        val active = c.profileId == activeProfileId
-        Surface(
-            onClick = { onSelectChild(c.profileId) },
-            shape = RoundedCornerShape(16.dp),
-            color = if (active) Color(0xFFF1F8E9) else Color.White,
-            shadowElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth(),
+        Row(
+            Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                Modifier.padding(16.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val res = avatarRes(c.avatarKey)
-                    if (res != null) {
-                        Image(
-                            painter = painterResource(res),
-                            contentDescription = null,
-                            modifier = Modifier.size(36.dp).clip(CircleShape).padding(end = 6.dp),
+            children.forEach { c ->
+                val active = c.profileId == activeProfileId
+                Surface(
+                    onClick = { onSelectChild(c.profileId) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (active) Color(0xFFF1F8E9) else Color.White,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.width(190.dp).fillMaxHeight(),
+                ) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val res = avatarRes(c.avatarKey)
+                        if (res != null) {
+                            Image(
+                                painter = painterResource(res),
+                                contentDescription = null,
+                                modifier = Modifier.size(56.dp).clip(CircleShape),
+                            )
+                        }
+                        Text(c.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen, maxLines = 1)
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            if (active) "当前使用" else "点击切换",
+                            fontSize = 13.sp,
+                            color = if (active) DeepGreen else Color(0xFF9E9E9E),
                         )
                     }
-                    Text(c.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
                 }
-                Text(if (active) "当前使用" else "切换", fontSize = 13.sp, color = if (active) DeepGreen else Color(0xFF9E9E9E))
             }
         }
     }

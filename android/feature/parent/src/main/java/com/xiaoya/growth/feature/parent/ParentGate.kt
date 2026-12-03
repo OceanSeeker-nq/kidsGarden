@@ -70,30 +70,30 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFFF9EC)), contentAlignment = Alignment.Center) {
-        val compact = maxWidth < 600.dp
-        val keySize = if (compact) 60.dp else 72.dp
+        // 单屏弹窗：按可用高度整体缩放，任何屏幕都不出现纵向滚动。
+        val s = (maxHeight.value / 640f).coerceIn(0.5f, 1.15f)
+        val keySize = (66 * s).dp
         Surface(shape = RoundedCornerShape(28.dp), color = Color.White, shadowElevation = 6.dp) {
             Column(
                 Modifier
-                    .padding(if (compact) 20.dp else 32.dp)
-                    .fillMaxWidth(if (compact) 0.94f else 0.6f)
-                    .verticalScroll(rememberScrollState()),
+                    .padding((24 * s).dp)
+                    .fillMaxWidth(0.62f),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
+                verticalArrangement = Arrangement.spacedBy((10 * s).dp),
             ) {
-                Text("家长验证", fontSize = if (compact) 20.sp else 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF33691E))
-                Text("请算出下面这道题", fontSize = 13.sp, color = Color(0xFF8D8D8D))
-                Text("${CN[a - 1]} × ${CN[b - 1]} = ?", fontSize = if (compact) 30.sp else 40.sp, fontWeight = FontWeight.Bold, color = Color(0xFF33691E))
+                Text("家长验证", fontSize = (22 * s).sp, fontWeight = FontWeight.Bold, color = Color(0xFF33691E))
+                Text("请算出下面这道题", fontSize = (13 * s).sp, color = Color(0xFF8D8D8D))
+                Text("${CN[a - 1]} × ${CN[b - 1]} = ?", fontSize = (34 * s).sp, fontWeight = FontWeight.Bold, color = Color(0xFF33691E))
                 Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFF1F8E9)) {
-                    Box(Modifier.fillMaxWidth().padding(14.dp), contentAlignment = Alignment.Center) {
-                        Text(if (input.isEmpty()) "＿" else input, fontSize = if (compact) 26.sp else 32.sp, color = Color(0xFF33691E))
+                    Box(Modifier.fillMaxWidth().padding((10 * s).dp), contentAlignment = Alignment.Center) {
+                        Text(if (input.isEmpty()) "＿" else input, fontSize = (28 * s).sp, color = Color(0xFF33691E))
                     }
                 }
                 if (cooldown > 0) {
-                    Text("答错较多，请 $cooldown 秒后再试", color = Color(0xFFE57373), fontSize = 14.sp)
+                    Text("答错较多，请 $cooldown 秒后再试", color = Color(0xFFE57373), fontSize = (13 * s).sp)
                 }
                 Keypad(keySize = keySize, enabled = cooldown == 0, onDigit = { if (input.length < 3) input += it }, onDelete = { input = input.dropLast(1) }, onSubmit = { submit() })
-                TextButton(onClick = onCancel) { Text("返回儿童模式", color = Color(0xFF8D8D8D)) }
+                TextButton(onClick = onCancel) { Text("返回儿童模式", color = Color(0xFF8D8D8D), fontSize = (13 * s).sp) }
             }
         }
     }

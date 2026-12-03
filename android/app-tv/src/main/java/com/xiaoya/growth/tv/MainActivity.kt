@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
     private var parentMode by mutableStateOf(false)
     private var running by mutableStateOf<RunningTvActivity?>(null)
     private var tomorrowCount by mutableStateOf(0)
+    private var childName by mutableStateOf("小朋友")
     private var tvToday by mutableStateOf<com.xiaoya.growth.feature.tv.TvTodayUi?>(null)
     private var tvRecords by mutableStateOf<List<com.xiaoya.growth.feature.tv.TvRecordUi>>(emptyList())
 
@@ -105,19 +106,27 @@ class MainActivity : ComponentActivity() {
                                 rounds = r.rounds,
                                 onPlayAudio = { play(it) },
                                 onFinished = { correct, total, accuracy, _ -> finishRunning(accuracy, correct, total) },
+                                onExit = { exitRunning() },
                             )
                             "quiz" -> QuizActivity(
                                 questions = r.questions,
                                 onPlayAudio = { play(it) },
                                 onFinished = { correct, total, accuracy -> finishRunning(accuracy, correct, total) },
+                                onExit = { exitRunning() },
                             )
                             "video_lesson" -> com.xiaoya.growth.activitycomponents.VideoLessonActivity(
                                 videoPath = r.video.orEmpty(),
                                 subtitlePath = r.subtitle,
                                 title = r.videoTitle,
                                 onFinished = { ratio -> finishRunning(ratio, 1, 1) },
+                                onExit = { exitRunning() },
                             )
-                            else -> VocabularyCardActivity(items = r.items, onPlayAudio = { play(it) }, onComplete = { finishRunning() })
+                            else -> VocabularyCardActivity(
+                                items = r.items,
+                                onPlayAudio = { play(it) },
+                                onComplete = { finishRunning() },
+                                onExit = { exitRunning() },
+                            )
                         }
                     }
                     parentMode -> {
@@ -144,6 +153,7 @@ class MainActivity : ComponentActivity() {
                             onParentEntry = { showGate = true },
                             allDone = tasks.isNotEmpty() && tasks.all { it.status == "COMPLETED" },
                             tomorrowCount = tomorrowCount,
+                            childName = childName,
                         )
                     }
                 }
@@ -176,8 +186,10 @@ class MainActivity : ComponentActivity() {
                 it.taskInstanceId, it.title, it.status, it.activityType, it.configJson,
                 it.progressValue, it.completedRequiredCount, it.totalRequiredCount,
                 locked = it.status == "LOCKED",
+                coverPath = coverOf(it.configJson),
             )
         }
+        childName = db.householdDao().getChildByProfile(pid)?.displayName ?: "小朋友"
         tomorrowCount = db.learningDao()
             .listInstancesForDate(pid, LocalDate.now().plusDays(1).toString()).size
         tvToday = com.xiaoya.growth.feature.tv.TvTodayUi(
@@ -197,6 +209,25 @@ class MainActivity : ComponentActivity() {
                         .format(java.util.Date(r.completedAt)),
                 )
             }
+    }
+
+    /** 卡面插画：从活动 config 里找第一张图（poster / cover / image，含 items[].image）。 */
+    private fun coverOf(configJson: String?): String? {
+        val root = runCatching {
+            kotlinx.serialization.json.Json.parseToJsonElement(configJson ?: "{}")
+        }.getOrNull() ?: return null
+        return findCover(root)
+    }
+
+    private fun findCover(el: kotlinx.serialization.json.JsonElement): String? = when (el) {
+        is kotlinx.serialization.json.JsonObject -> {
+            listOf("poster", "cover", "image").firstNotNullOfOrNull { key ->
+                (el[key] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content
+            }?.let { seeder.resolveResource(it) }
+                ?: el.values.firstNotNullOfOrNull { findCover(it) }
+        }
+        is kotlinx.serialization.json.JsonArray -> el.firstNotNullOfOrNull { findCover(it) }
+        else -> null
     }
 
     private fun activityLabel(type: String?): String = when (type) {

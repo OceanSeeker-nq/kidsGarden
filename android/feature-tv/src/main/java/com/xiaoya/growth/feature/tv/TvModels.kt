@@ -12,4 +12,35 @@ data class TvTask(
     val totalRequiredCount: Int = 0,
     /** 顺序推进：前面的学习日还没完成，本任务暂未解锁。 */
     val locked: Boolean = false,
+    /** 卡面插画：由 app 层从活动 config 里解析出的第一张图。 */
+    val coverPath: String? = null,
 )
+
+/** TV 卡位：一种活动形态一张卡，配色与图标由平台固定，内容只填数据。 */
+data class TvGroup(
+    val type: String,
+    val label: String,
+    val desc: String,
+    val emoji: String,
+    val tasks: List<TvTask>,
+    val coverPath: String?,
+) {
+    val total: Int get() = tasks.size
+    val allDone: Boolean get() = total > 0 && tasks.all { it.status == "COMPLETED" }
+    val locked: Boolean get() = tasks.isNotEmpty() && tasks.all { it.locked }
+    val next: TvTask? get() = tasks.firstOrNull { !it.locked && it.status != "COMPLETED" }
+}
+
+object TvStyles {
+    private val all = listOf(
+        TvGroup("video_lesson", "看动画", "有趣的动画，开启今天的学习", "🎬", emptyList(), null),
+        TvGroup("audio_recognition", "磨耳朵", "听一听，磨出好语感", "🎧", emptyList(), null),
+        TvGroup("vocabulary_card", "认一认", "看图认词，积累更多词汇", "🍎", emptyList(), null),
+        TvGroup("image_choice", "找一找", "看清题目，找到正确答案", "🔍", emptyList(), null),
+        TvGroup("quiz", "小测验", "来挑战一下，看看学会了多少", "⭐", emptyList(), null),
+    )
+
+    val order: List<String> = all.map { it.type }
+
+    fun of(type: String?): TvGroup = all.firstOrNull { it.type == type } ?: all[2]
+}
