@@ -84,12 +84,12 @@ class PlanRepository(
             }
             val scheduleId = UUID.randomUUID().toString()
             db.learningDao().insertSchedules(
-                listOf(Schedule(scheduleId, plan.planId, day.date.toString(), null, "ACTIVE", index, now))
+                listOf(Schedule(scheduleId, plan.learningPlanId, day.date.toString(), null, "ACTIVE", index, now))
             )
             val instances = day.taskCodes.mapNotNull { code ->
                 val td = taskDefByCode[code] ?: return@mapNotNull null
                 TaskInstance(
-                    UUID.randomUUID().toString(), profileId, plan.planId, plan.curriculumReleaseId,
+                    UUID.randomUUID().toString(), profileId, plan.learningPlanId, plan.curriculumReleaseId,
                     td.taskDefinitionId, scheduleId, null, day.date.toString(), "AVAILABLE", null, null, now, now,
                 )
             }
