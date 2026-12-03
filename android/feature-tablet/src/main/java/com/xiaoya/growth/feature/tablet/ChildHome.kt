@@ -88,7 +88,6 @@ fun ChildHome(
                         tasks = tasks,
                         s = s,
                         gap = gap,
-                        availableWidth = maxWidth - pad * 2,
                         allDone = allDone,
                         tomorrowCount = tomorrowCount,
                         childName = childName,
@@ -98,7 +97,7 @@ fun ChildHome(
                         onParentEntry = onParentEntry,
                     )
                 } else {
-                    DiscoverContent(packs, s, gap, maxWidth - pad * 2, onFreePlay)
+                    DiscoverContent(packs, s, gap, onFreePlay)
                 }
             }
             BottomTabs(current = tab, onSelect = { tab = it }, s = s)
@@ -111,7 +110,6 @@ private fun TodayContent(
     tasks: List<TodayTask>,
     s: Float,
     gap: Dp,
-    availableWidth: Dp,
     allDone: Boolean,
     tomorrowCount: Int,
     childName: String,
@@ -345,7 +343,6 @@ private fun DiscoverContent(
     packs: List<DiscoverPack>,
     s: Float,
     gap: Dp,
-    availableWidth: Dp,
     onFreePlay: (DiscoverActivity) -> Unit,
 ) {
     var openedCode by remember { mutableStateOf<String?>(null) }
