@@ -59,6 +59,13 @@ data class ParentTodayUi(
     val rate: Double,
 )
 
+/** 家长端学习记录条目。 */
+data class ParentRecordUi(
+    val title: String,
+    val scoreLabel: String,
+    val timeLabel: String,
+)
+
 /**
  * 家长模式（轻量）：资源管理 / 孩子管理 / 数据备份 / 关于。
  * 宽屏左侧导航，窄屏顶部标签。
@@ -71,6 +78,7 @@ fun ParentHome(
     importing: Boolean,
     message: String?,
     today: ParentTodayUi? = null,
+    records: List<ParentRecordUi> = emptyList(),
     onImportClick: () -> Unit,
     onCreateChild: (String) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -79,7 +87,7 @@ fun ParentHome(
     onExit: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(0) }
-    val tabs = listOf("资源管理", "孩子管理", "数据备份", "关于")
+    val tabs = listOf("资源管理", "学习记录", "孩子管理", "数据备份", "关于")
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFFFAFAFA))) {
         val wide = maxWidth >= 600.dp
@@ -87,7 +95,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         } else {
@@ -108,7 +116,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         }
@@ -152,6 +160,7 @@ private fun TabContent(
     importing: Boolean,
     message: String?,
     today: ParentTodayUi?,
+    records: List<ParentRecordUi>,
     onImportClick: () -> Unit,
     onCreateChild: (String) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -173,9 +182,42 @@ private fun TabContent(
         }
         when (tab) {
             0 -> ResourceTab(packages, importing, message, onImportClick)
-            1 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
-            2 -> BackupTab(message, onExportBackup, onRestoreBackup)
+            1 -> RecordsTab(records)
+            2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
+            3 -> BackupTab(message, onExportBackup, onRestoreBackup)
             else -> AboutTab(packages)
+        }
+    }
+}
+
+@Composable
+private fun RecordsTab(records: List<ParentRecordUi>) {
+    Text("学习记录", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+    Text("最近完成的活动与得分（只读）", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+
+    if (records.isEmpty()) {
+        Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFFFF8E1), modifier = Modifier.fillMaxWidth()) {
+            Text(
+                "还没有完成记录，完成一次活动后就会出现在这里。",
+                fontSize = 13.sp, color = Color(0xFF8D6E63), modifier = Modifier.padding(14.dp),
+            )
+        }
+        return
+    }
+
+    records.forEach { r ->
+        Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text(r.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color(0xFF4E342E))
+                    Text(r.timeLabel, fontSize = 12.sp, color = Color(0xFF9E9E9E))
+                }
+                Text(r.scoreLabel, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+            }
         }
     }
 }

@@ -26,6 +26,7 @@ import com.xiaoya.growth.engine.schedule.ScheduleConfig
 import com.xiaoya.growth.feature.parent.ParentChildUi
 import com.xiaoya.growth.feature.parent.ParentHome
 import com.xiaoya.growth.feature.parent.ParentPackageUi
+import com.xiaoya.growth.feature.parent.ParentRecordUi
 import com.xiaoya.growth.feature.parent.ParentGate
 import com.xiaoya.growth.feature.tablet.ChildHome
 import com.xiaoya.growth.feature.tablet.TodayTask
@@ -40,7 +41,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.text.SimpleDateFormat
 import java.time.LocalDate
+import java.util.Date
+import java.util.Locale
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -61,6 +65,7 @@ class MainActivity : ComponentActivity() {
     private var packages by mutableStateOf<List<ParentPackageUi>>(emptyList())
     private var children by mutableStateOf<List<ParentChildUi>>(emptyList())
     private var today by mutableStateOf<com.xiaoya.growth.feature.parent.ParentTodayUi?>(null)
+    private var records by mutableStateOf<List<ParentRecordUi>>(emptyList())
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
     private var importing by mutableStateOf(false)
@@ -142,6 +147,7 @@ class MainActivity : ComponentActivity() {
                     importing = importing,
                     message = message,
                     today = today,
+                    records = records,
                     onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                     onCreateChild = { createChild(it) },
                     onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
@@ -185,6 +191,30 @@ class MainActivity : ComponentActivity() {
             completed = rows.count { it.status == "COMPLETED" },
             rate = progressRecorder.todayCompletionRate(pid, date),
         )
+        refreshRecords()
+    }
+
+    private suspend fun refreshRecords() {
+        val pid = profileId ?: return
+        val fmt = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
+        records = db.learningDao().recentResults(pid, 20).map { r ->
+            val done = r.correctCount ?: 0
+            val all = r.totalCount ?: 0
+            ParentRecordUi(
+                title = activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: ""),
+                scoreLabel = if (all > 0) "$done/$all" else "已完成",
+                timeLabel = fmt.format(Date(r.completedAt)),
+            )
+        }
+    }
+
+    private fun activityLabel(type: String?): String = when (type) {
+        "vocabulary_card" -> "单词卡"
+        "audio_recognition" -> "听音选图"
+        "image_choice" -> "看图选图"
+        "quiz" -> "小测验"
+        "video_lesson" -> "视频课"
+        else -> "学习活动"
     }
 
     private suspend fun refreshPackages() {

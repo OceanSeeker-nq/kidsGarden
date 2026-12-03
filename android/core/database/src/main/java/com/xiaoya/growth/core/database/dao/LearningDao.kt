@@ -68,7 +68,33 @@ interface LearningDao {
             "ORDER BY td.sort_order, tab.sort_order"
     )
     suspend fun todayRows(profileId: String, date: String): List<TodayTaskRow>
+
+    /** 家长端学习记录：某孩子最近的活动作答结果（按完成时间倒序）。 */
+    @Query(
+        "SELECT ar.result_id AS resultId, ar.task_instance_id AS taskInstanceId, " +
+            "ad.activity_code AS activityCode, ad.activity_type AS activityType, " +
+            "ar.score AS score, ar.correct_count AS correctCount, ar.total_count AS totalCount, " +
+            "ar.completed_at AS completedAt " +
+            "FROM activity_results ar " +
+            "JOIN task_instances ti ON ti.task_instance_id = ar.task_instance_id " +
+            "LEFT JOIN activity_definitions ad ON ad.activity_definition_id = ar.activity_definition_id " +
+            "WHERE ti.profile_id = :profileId " +
+            "ORDER BY ar.completed_at DESC LIMIT :limit"
+    )
+    suspend fun recentResults(profileId: String, limit: Int = 20): List<RecentResultRow>
 }
+
+/** 学习记录投影。 */
+data class RecentResultRow(
+    val resultId: String,
+    val taskInstanceId: String,
+    val activityCode: String?,
+    val activityType: String?,
+    val score: Double?,
+    val correctCount: Int?,
+    val totalCount: Int?,
+    val completedAt: Long,
+)
 
 /** Today 数据驱动投影：任务实例 + 标题 + 绑定活动配置 + 进度。 */
 data class TodayTaskRow(
