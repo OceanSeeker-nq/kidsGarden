@@ -39,6 +39,7 @@ fun AudioRecognitionActivity(
     rounds: List<AudioRound>,
     onPlayAudio: (String) -> Unit,
     onFinished: (correct: Int, total: Int, accuracy: Double, wrongAttempts: Int) -> Unit = { _, _, _, _ -> },
+    title: String = "听一听，选出正确的图片",
 ) {
     val engine = remember(rounds) { AudioRecognitionEngine(rounds) }
     var idx by remember(rounds) { mutableIntStateOf(0) }
@@ -68,16 +69,20 @@ fun AudioRecognitionActivity(
 
             round != null -> {
                 Text(
-                    "听一听，选出正确的图片",
+                    title,
                     fontSize = 20.sp, fontWeight = FontWeight.Bold, color = green,
                 )
+                round.promptText?.let {
+                    Text(it, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF4E342E))
+                }
                 Text("${idx + 1} / ${rounds.size}", fontSize = 14.sp, color = Color(0xFF8D8D8D))
 
-                Button(
-                    onClick = { round.audio?.let(onPlayAudio) },
-                    enabled = round.audio != null,
-                    modifier = Modifier.width(220.dp),
-                ) { Text(if (round.audio != null) "再听一次" else "本题无音频", fontSize = 18.sp) }
+                round.audio?.let { audio ->
+                    Button(
+                        onClick = { onPlayAudio(audio) },
+                        modifier = Modifier.width(220.dp),
+                    ) { Text("再听一次", fontSize = 18.sp) }
+                }
 
                 wrongPick?.let {
                     Text("再试一次哦", fontSize = 16.sp, color = Color(0xFFC62828))

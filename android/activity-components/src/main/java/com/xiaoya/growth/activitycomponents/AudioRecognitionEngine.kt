@@ -13,6 +13,8 @@ data class AudioRound(
     val audio: String? = null,
     val options: List<AudioOption>,
     val correctOptionId: String,
+    /** 题干文字（image_choice 用 prompt_text 注入；audio_recognition 通常为 null）。 */
+    val promptText: String? = null,
 )
 
 /** 作答结果。 */

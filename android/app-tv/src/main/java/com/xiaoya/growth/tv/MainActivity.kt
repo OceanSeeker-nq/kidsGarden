@@ -89,6 +89,11 @@ class MainActivity : ComponentActivity() {
                                 onPlayAudio = { play(it) },
                                 onFinished = { correct, total, accuracy, _ -> finishRunning(accuracy, correct, total) },
                             )
+                            "image_choice" -> com.xiaoya.growth.activitycomponents.ImageChoiceActivity(
+                                rounds = r.rounds,
+                                onPlayAudio = { play(it) },
+                                onFinished = { correct, total, accuracy, _ -> finishRunning(accuracy, correct, total) },
+                            )
                             else -> VocabularyCardActivity(items = r.items, onPlayAudio = { play(it) }, onComplete = { finishRunning() })
                         }
                     }
@@ -141,7 +146,7 @@ class MainActivity : ComponentActivity() {
     private fun openTask(t: TvTask) {
         val cfg = runCatching { Json.parseToJsonElement(t.configJson ?: "{}").jsonObject }.getOrNull()
         val type = t.activityType ?: "vocabulary_card"
-        if (type == "audio_recognition") {
+        if (type == "audio_recognition" || type == "image_choice") {
             val rounds = cfg?.get("rounds")?.jsonArray?.mapNotNull { el ->
                 val o = el.jsonObject
                 val id = o["round_id"]?.jsonPrimitive?.content ?: return@mapNotNull null
@@ -156,9 +161,10 @@ class MainActivity : ComponentActivity() {
                 } ?: emptyList()
                 AudioRound(
                     roundId = id,
-                    audio = o["audio"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
+                    audio = (o["audio"] ?: o["prompt_audio"])?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
                     options = options,
                     correctOptionId = correct,
+                    promptText = o["prompt_text"]?.jsonPrimitive?.content,
                 )
             } ?: emptyList()
             running = RunningTvActivity(t.id, activityType = type, rounds = rounds)
