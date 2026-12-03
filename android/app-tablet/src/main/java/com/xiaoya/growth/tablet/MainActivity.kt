@@ -178,6 +178,7 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun refreshToday() {
         val pid = profileId ?: return
+        planRepo.ensureInstancesForDate(pid, LocalDate.now())
         val rows = db.learningDao().todayRows(pid, LocalDate.now().toString())
         tasks = rows.map {
             TodayTask(

@@ -56,4 +56,46 @@ class PlanRepository(
 
     suspend fun instancesForDate(profileId: String, date: LocalDate): List<TaskInstance> =
         db.learningDao().listInstancesForDate(profileId, date.toString())
+
+    /**
+     * 跨天续排：若某天没有任务实例，就按计划从该天起继续排 [horizonDays] 天，
+     * 课程任务全部一轮后从头循环复习，保证每天都有事可做。幂等：当天已有实例直接返回 0。
+     */
+    suspend fun ensureInstancesForDate(
+        profileId: String,
+        date: LocalDate,
+        config: ScheduleConfig = ScheduleConfig(tasksPerDay = 2, daysPerWeek = 7),
+        horizonDays: Int = 7,
+        now: Long = System.currentTimeMillis(),
+    ): Int {
+        if (db.learningDao().listInstancesForDate(profileId, date.toString()).isNotEmpty()) return 0
+        val plan = db.learningDao().listActivePlans(profileId).maxByOrNull { it.createdAt } ?: return 0
+        val taskDefs = db.curriculumDao().listTaskDefinitions(plan.curriculumReleaseId)
+        if (taskDefs.isEmpty()) return 0
+        val schedulable = taskDefs.map {
+            SchedulableTask(it.taskCode, it.sortOrder, it.required, it.estimatedDurationSeconds)
+        }
+        val dayPlans = generator.generate(schedulable, config, date).take(horizonDays)
+        val taskDefByCode = taskDefs.associateBy { it.taskCode }
+        var created = 0
+        dayPlans.forEachIndexed { index, day ->
+            if (db.learningDao().listInstancesForDate(profileId, day.date.toString()).isNotEmpty()) {
+                return@forEachIndexed
+            }
+            val scheduleId = UUID.randomUUID().toString()
+            db.learningDao().insertSchedules(
+                listOf(Schedule(scheduleId, plan.planId, day.date.toString(), null, "ACTIVE", index, now))
+            )
+            val instances = day.taskCodes.mapNotNull { code ->
+                val td = taskDefByCode[code] ?: return@mapNotNull null
+                TaskInstance(
+                    UUID.randomUUID().toString(), profileId, plan.planId, plan.curriculumReleaseId,
+                    td.taskDefinitionId, scheduleId, null, day.date.toString(), "AVAILABLE", null, null, now, now,
+                )
+            }
+            db.learningDao().insertTaskInstances(instances)
+            created += instances.size
+        }
+        return created
+    }
 }

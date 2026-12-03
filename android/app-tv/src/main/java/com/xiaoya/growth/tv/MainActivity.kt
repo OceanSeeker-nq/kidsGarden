@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var progressRecorder: com.xiaoya.growth.data.ProgressRecorder
     @Inject lateinit var installer: com.xiaoya.growth.data.PackageInstaller
     @Inject lateinit var activityRecorder: com.xiaoya.growth.data.ActivityRecorder
+    @Inject lateinit var planRepo: com.xiaoya.growth.data.PlanRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var profileId by mutableStateOf<String?>(null)
@@ -142,6 +143,7 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun refreshToday() {
         val pid = profileId ?: return
+        planRepo.ensureInstancesForDate(pid, LocalDate.now())
         val rows = db.learningDao().todayRows(pid, LocalDate.now().toString())
         tasks = rows.map {
             TvTask(
