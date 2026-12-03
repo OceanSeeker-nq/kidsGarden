@@ -52,4 +52,26 @@ interface LearningDao {
 
     @Query("SELECT * FROM activity_results WHERE task_instance_id = :taskInstanceId")
     suspend fun listResultsForTask(taskInstanceId: String): List<ActivityResult>
+
+    @Query(
+        "SELECT ti.task_instance_id AS taskInstanceId, td.title AS title, ti.status AS status, " +
+            "ad.activity_code AS activityCode, ad.activity_type AS activityType, ad.config_json AS configJson " +
+            "FROM task_instances ti " +
+            "JOIN task_definitions td ON td.task_definition_id = ti.task_definition_id " +
+            "LEFT JOIN task_activity_bindings tab ON tab.task_definition_id = td.task_definition_id " +
+            "LEFT JOIN activity_definitions ad ON ad.activity_definition_id = tab.activity_definition_id " +
+            "WHERE ti.profile_id = :profileId AND ti.scheduled_date = :date " +
+            "ORDER BY td.sort_order, tab.sort_order"
+    )
+    suspend fun todayRows(profileId: String, date: String): List<TodayTaskRow>
 }
+
+/** Today 数据驱动投影：任务实例 + 标题 + 绑定活动配置。 */
+data class TodayTaskRow(
+    val taskInstanceId: String,
+    val title: String,
+    val status: String,
+    val activityCode: String?,
+    val activityType: String?,
+    val configJson: String?,
+)

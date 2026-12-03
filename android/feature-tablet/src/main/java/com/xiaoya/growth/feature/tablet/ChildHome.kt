@@ -34,11 +34,14 @@ private val Sprout = Color(0xFF7CB342)
 private val DeepGreen = Color(0xFF33691E)
 
 /**
- * 儿童端首页外壳（手机+平板通用）。
- * 以 600dp 宽度断点区分紧凑（手机竖屏）与展开（平板横屏）布局；可滚动保证小屏不溢出。
+ * 儿童端首页（手机+平板通用）。Today 块完全由任务数据驱动，不绑定学科。
+ * 600dp 宽度断点区分紧凑/展开；可滚动保证小屏不溢出。
  */
 @Composable
-fun ChildHome() {
+fun ChildHome(
+    tasks: List<TodayTask> = emptyList(),
+    onTaskClick: (TodayTask) -> Unit = {},
+) {
     var showGate by remember { mutableStateOf(false) }
     var parentMode by remember { mutableStateOf(false) }
 
@@ -61,12 +64,38 @@ fun ChildHome() {
                     Text("今天也要加油呀", fontSize = if (compact) 12.sp else 14.sp, color = Color(0xFF8D8D8D))
                 }
             }
-            Surface(shape = RoundedCornerShape(24.dp), color = Color.White, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(if (compact) 20.dp else 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("今日任务", fontSize = if (compact) 18.sp else 20.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-                    Text("还没有学习内容哦～请家长导入资源包后开始学习。", fontSize = if (compact) 14.sp else 16.sp, color = Color(0xFF6D6D6D))
+
+            Text("今日任务", fontSize = if (compact) 18.sp else 20.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+            if (tasks.isEmpty()) {
+                Surface(shape = RoundedCornerShape(24.dp), color = Color.White, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(if (compact) 20.dp else 28.dp)) {
+                        Text("还没有学习内容哦～请家长导入资源包后开始学习。", fontSize = if (compact) 14.sp else 16.sp, color = Color(0xFF6D6D6D))
+                    }
+                }
+            } else {
+                tasks.forEach { t ->
+                    Surface(
+                        onClick = { onTaskClick(t) },
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color.White,
+                        shadowElevation = 3.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            Modifier.padding(if (compact) 18.dp else 24.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(t.title, fontSize = if (compact) 16.sp else 18.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                                Text(statusLabel(t.status), fontSize = if (compact) 12.sp else 13.sp, color = Color(0xFF8D8D8D))
+                            }
+                            Text(if (t.status == "COMPLETED") "✅" else "▶", fontSize = if (compact) 20.sp else 24.sp)
+                        }
+                    }
                 }
             }
+
             Button(
                 onClick = { showGate = true },
                 shape = RoundedCornerShape(20.dp),
@@ -79,6 +108,13 @@ fun ChildHome() {
     if (showGate) {
         ParentGate(onPass = { showGate = false; parentMode = true }, onCancel = { showGate = false })
     }
+}
+
+private fun statusLabel(status: String): String = when (status) {
+    "COMPLETED" -> "已完成"
+    "AVAILABLE" -> "待学习"
+    "IN_PROGRESS" -> "学习中"
+    else -> status
 }
 
 @Composable

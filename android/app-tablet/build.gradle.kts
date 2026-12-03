@@ -18,6 +18,11 @@ android {
         versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0.0"
     }
     buildFeatures { compose = true }
+    sourceSets {
+        getByName("main") {
+            assets.srcDirs += rootProject.projectDir.parentFile.resolve("content/english-basic/1.0.0")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -42,4 +47,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.compose.ui)}
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)}
