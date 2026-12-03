@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -88,6 +89,23 @@ data class ParentRecordUi(
     val timeLabel: String,
 )
 
+/** 家长端按学科进度（平台化后多门课并存）。 */
+data class ParentProductUi(
+    val name: String,
+    val total: Int,
+    val completed: Int,
+)
+
+@Composable
+private fun StatCard(label: String, value: String) {
+    Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.width(160.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, fontSize = 12.sp, color = Color(0xFF9E9E9E))
+            Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+        }
+    }
+}
+
 /**
  * 家长模式（轻量）：资源管理 / 孩子管理 / 数据备份 / 关于。
  * 宽屏左侧导航，窄屏顶部标签。
@@ -101,6 +119,9 @@ fun ParentHome(
     message: String?,
     today: ParentTodayUi? = null,
     records: List<ParentRecordUi> = emptyList(),
+    streakDays: Int = 0,
+    studyMinutes: Int = 0,
+    productProgress: List<ParentProductUi> = emptyList(),
     onImportClick: () -> Unit,
     onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -117,7 +138,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, productProgress, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         } else {
@@ -138,7 +159,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, productProgress, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         }
@@ -183,6 +204,9 @@ private fun TabContent(
     message: String?,
     today: ParentTodayUi?,
     records: List<ParentRecordUi>,
+    streakDays: Int = 0,
+    studyMinutes: Int = 0,
+    productProgress: List<ParentProductUi> = emptyList(),
     onImportClick: () -> Unit,
     onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -204,7 +228,7 @@ private fun TabContent(
         }
         when (tab) {
             0 -> ResourceTab(packages, importing, message, onImportClick)
-            1 -> RecordsTab(records)
+            1 -> RecordsTab(records, streakDays, studyMinutes, productProgress)
             2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
             3 -> BackupTab(message, onExportBackup, onRestoreBackup)
             else -> AboutTab(packages)
@@ -213,9 +237,45 @@ private fun TabContent(
 }
 
 @Composable
-private fun RecordsTab(records: List<ParentRecordUi>) {
+private fun RecordsTab(
+    records: List<ParentRecordUi>,
+    streakDays: Int = 0,
+    studyMinutes: Int = 0,
+    productProgress: List<ParentProductUi> = emptyList(),
+) {
     Text("学习记录", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
     Text("最近完成的活动与得分（只读）", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        StatCard("连续学习", if (streakDays > 0) "$streakDays 天" else "今天还没开始")
+        StatCard("累计时长", if (studyMinutes >= 60) "${studyMinutes / 60} 时 ${studyMinutes % 60} 分" else "$studyMinutes 分钟")
+    }
+
+    if (productProgress.isNotEmpty()) {
+        Text("各门课进度", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+        productProgress.forEach { p ->
+            Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(p.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color(0xFF4E342E))
+                        Text(
+                            if (p.total > 0) "${p.completed}/${p.total}" else "—",
+                            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepGreen,
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { if (p.total > 0) (p.completed.toFloat() / p.total).coerceIn(0f, 1f) else 0f },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Sprout,
+                        trackColor = Color(0xFFE8F5E9),
+                    )
+                }
+            }
+        }
+    }
 
     if (records.isEmpty()) {
         Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFFFF8E1), modifier = Modifier.fillMaxWidth()) {

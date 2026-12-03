@@ -34,6 +34,7 @@ import com.xiaoya.growth.feature.parent.ParentChildUi
 import com.xiaoya.growth.feature.parent.ParentHome
 import com.xiaoya.growth.feature.parent.ParentPackageUi
 import com.xiaoya.growth.feature.parent.ParentRecordUi
+import com.xiaoya.growth.feature.parent.ParentProductUi
 import com.xiaoya.growth.feature.parent.ParentGate
 import com.xiaoya.growth.feature.tablet.ChildHome
 import com.xiaoya.growth.feature.tablet.TodayTask
@@ -73,6 +74,9 @@ class MainActivity : ComponentActivity() {
     private var children by mutableStateOf<List<ParentChildUi>>(emptyList())
     private var today by mutableStateOf<com.xiaoya.growth.feature.parent.ParentTodayUi?>(null)
     private var records by mutableStateOf<List<ParentRecordUi>>(emptyList())
+    private var streakDays by mutableStateOf(0)
+    private var studyMinutes by mutableStateOf(0)
+    private var productProgress by mutableStateOf<List<ParentProductUi>>(emptyList())
     private var tomorrowCount by mutableStateOf(0)
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
@@ -184,6 +188,9 @@ class MainActivity : ComponentActivity() {
                             message = message,
                             today = today,
                             records = records,
+                            streakDays = streakDays,
+                            studyMinutes = studyMinutes,
+                            productProgress = productProgress,
                             onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                             onCreateChild = { name, avatar -> createChild(name, avatar) },
                             onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
@@ -244,6 +251,11 @@ class MainActivity : ComponentActivity() {
             rate = progressRecorder.todayCompletionRate(pid, date),
         )
         refreshRecords()
+        streakDays = progressRecorder.streakDays(pid)
+        studyMinutes = (db.learningDao().totalActiveMs(pid) / 60_000L).toInt()
+        productProgress = db.learningDao().productProgress(pid).map {
+            ParentProductUi(it.productName, it.total, it.completed)
+        }
         tomorrowCount = db.learningDao()
             .listInstancesForDate(pid, LocalDate.now().plusDays(1).toString()).size
     }

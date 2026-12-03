@@ -111,7 +111,36 @@ interface LearningDao {
             "GROUP BY ar.task_instance_id"
     )
     suspend fun taskMinScores(profileId: String, date: String): List<TaskScoreRow>
+
+    /** 按学科（product）汇总任务完成情况，家长端看各门课分别学到哪。 */
+    @Query(
+        "SELECT p.product_id AS productId, p.product_name AS productName, " +
+            "COUNT(ti.task_instance_id) AS total, " +
+            "SUM(CASE WHEN ti.status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed " +
+            "FROM task_instances ti " +
+            "JOIN learning_plans lp ON lp.learning_plan_id = ti.learning_plan_id " +
+            "JOIN products p ON p.product_id = lp.product_id " +
+            "WHERE ti.profile_id = :profileId AND ti.status != 'CANCELLED' " +
+            "GROUP BY p.product_id, p.product_name ORDER BY p.product_name"
+    )
+    suspend fun productProgress(profileId: String): List<ProductProgressRow>
+
+    /** 累计有效学习时长（活动会话实际时长之和）。 */
+    @Query(
+        "SELECT COALESCE(SUM(ar.active_duration_ms), 0) FROM activity_results ar " +
+            "JOIN task_instances ti ON ti.task_instance_id = ar.task_instance_id " +
+            "WHERE ti.profile_id = :profileId"
+    )
+    suspend fun totalActiveMs(profileId: String): Long
 }
+
+/** 学科进度投影。 */
+data class ProductProgressRow(
+    val productId: String,
+    val productName: String,
+    val total: Int,
+    val completed: Int,
+)
 
 /** 任务最低得分投影（score 可为空：活动未上报分数）。 */
 data class TaskScoreRow(
