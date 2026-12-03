@@ -13,12 +13,13 @@ import java.security.MessageDigest
 import java.time.LocalDate
 
 /**
- * 首启种子：扫描 assets 下所有内置课程包（`<package_id>/<version>/manifest.json`）并逐个安装。
- * 平台化设计：内核不认识"英语"或"数学"，只认包；新增学科只需往 content/builtin 放目录。
+ * 首启种子：扫描 assets 下所有内置内容包（`<package_id>/<version>/manifest.json`）并逐个安装。
+ * 平台化设计：内核不认内容类型（英语/数学/儿歌…都只是资源），只认包；
+ * 新增内容只需往 content/builtin 放目录，代码零改动。
  *
  * 安装策略：
  * - 每个包按 manifest 版本记一个 setting（builtin_version_<packageId>），版本一致则跳过；
- * - 版本变化时重新导入资源，并只归档该 product 的旧计划后重建，其他学科的计划不受影响；
+ * - 版本变化时重新导入资源，并只归档同一 product 系列的旧计划后重建，其他包的计划不受影响；
  * - 资源落到 filesDir/packages/<packageId>-<version>/，由 [resolveResource] 建立相对路径索引。
  */
 class DemoSeeder(private val db: XiaoyaDatabase, private val context: Context) {
@@ -96,7 +97,7 @@ class DemoSeeder(private val db: XiaoyaDatabase, private val context: Context) {
         val result = PackageImporter(db).import(manifest, curricula, activities, filePaths, hash, now, profileId)
         val repo = PlanRepository(db)
         if (installedVersion != null) {
-            // 仅归档同一学科的旧计划，其他课程照常进行
+            // 只归档同一包系列的旧计划，其他内容包照常进行
             repo.archiveActivePlans(profileId, LocalDate.now(), now, productId = result.productId)
         }
         repo.createPlan(

@@ -112,18 +112,18 @@ interface LearningDao {
     )
     suspend fun taskMinScores(profileId: String, date: String): List<TaskScoreRow>
 
-    /** 按学科（product）汇总任务完成情况，家长端看各门课分别学到哪。 */
+    /** 按「资源包」汇总任务完成情况（平台只认包，不认学科）。 */
     @Query(
-        "SELECT p.product_id AS productId, p.product_name AS productName, " +
-            "COUNT(ti.task_instance_id) AS total, " +
+        "SELECT pk.package_name AS name, COUNT(ti.task_instance_id) AS total, " +
             "SUM(CASE WHEN ti.status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed " +
             "FROM task_instances ti " +
-            "JOIN learning_plans lp ON lp.learning_plan_id = ti.learning_plan_id " +
-            "JOIN products p ON p.product_id = lp.product_id " +
+            "JOIN curriculum_releases cr ON cr.curriculum_release_id = ti.curriculum_release_id " +
+            "JOIN package_releases pr ON pr.release_id = cr.package_release_id " +
+            "JOIN packages pk ON pk.package_id = pr.package_id " +
             "WHERE ti.profile_id = :profileId AND ti.status != 'CANCELLED' " +
-            "GROUP BY p.product_id, p.product_name ORDER BY p.product_name"
+            "GROUP BY pk.package_id, pk.package_name ORDER BY pk.created_at"
     )
-    suspend fun productProgress(profileId: String): List<ProductProgressRow>
+    suspend fun packageProgress(profileId: String): List<PackageProgressRow>
 
     /** 累计有效学习时长（活动会话实际时长之和）。 */
     @Query(
@@ -134,10 +134,9 @@ interface LearningDao {
     suspend fun totalActiveMs(profileId: String): Long
 }
 
-/** 学科进度投影。 */
-data class ProductProgressRow(
-    val productId: String,
-    val productName: String,
+/** 资源包进度投影。 */
+data class PackageProgressRow(
+    val name: String,
     val total: Int,
     val completed: Int,
 )

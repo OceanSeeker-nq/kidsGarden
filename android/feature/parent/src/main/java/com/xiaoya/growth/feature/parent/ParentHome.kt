@@ -89,8 +89,8 @@ data class ParentRecordUi(
     val timeLabel: String,
 )
 
-/** 家长端按学科进度（平台化后多门课并存）。 */
-data class ParentProductUi(
+/** 家长端资源包进度（平台只有"包"这一个概念）。 */
+data class ParentPackUi(
     val name: String,
     val total: Int,
     val completed: Int,
@@ -121,7 +121,7 @@ fun ParentHome(
     records: List<ParentRecordUi> = emptyList(),
     streakDays: Int = 0,
     studyMinutes: Int = 0,
-    productProgress: List<ParentProductUi> = emptyList(),
+    packageProgress: List<ParentPackUi> = emptyList(),
     onImportClick: () -> Unit,
     onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -138,7 +138,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, productProgress, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         } else {
@@ -159,7 +159,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, productProgress, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         }
@@ -206,7 +206,7 @@ private fun TabContent(
     records: List<ParentRecordUi>,
     streakDays: Int = 0,
     studyMinutes: Int = 0,
-    productProgress: List<ParentProductUi> = emptyList(),
+    packageProgress: List<ParentPackUi> = emptyList(),
     onImportClick: () -> Unit,
     onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -228,7 +228,7 @@ private fun TabContent(
         }
         when (tab) {
             0 -> ResourceTab(packages, importing, message, onImportClick)
-            1 -> RecordsTab(records, streakDays, studyMinutes, productProgress)
+            1 -> RecordsTab(records, streakDays, studyMinutes, packageProgress)
             2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
             3 -> BackupTab(message, onExportBackup, onRestoreBackup)
             else -> AboutTab(packages)
@@ -241,7 +241,7 @@ private fun RecordsTab(
     records: List<ParentRecordUi>,
     streakDays: Int = 0,
     studyMinutes: Int = 0,
-    productProgress: List<ParentProductUi> = emptyList(),
+    packageProgress: List<ParentPackUi> = emptyList(),
 ) {
     Text("学习记录", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
     Text("最近完成的活动与得分（只读）", fontSize = 13.sp, color = Color(0xFF8D8D8D))
@@ -251,9 +251,9 @@ private fun RecordsTab(
         StatCard("累计时长", if (studyMinutes >= 60) "${studyMinutes / 60} 时 ${studyMinutes % 60} 分" else "$studyMinutes 分钟")
     }
 
-    if (productProgress.isNotEmpty()) {
-        Text("各门课进度", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-        productProgress.forEach { p ->
+    if (packageProgress.isNotEmpty()) {
+        Text("资源包进度", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+        packageProgress.forEach { p ->
             Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(

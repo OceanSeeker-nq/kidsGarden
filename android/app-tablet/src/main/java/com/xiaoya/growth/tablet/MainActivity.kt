@@ -33,7 +33,7 @@ import com.xiaoya.growth.feature.parent.ParentChildUi
 import com.xiaoya.growth.feature.parent.ParentHome
 import com.xiaoya.growth.feature.parent.ParentPackageUi
 import com.xiaoya.growth.feature.parent.ParentRecordUi
-import com.xiaoya.growth.feature.parent.ParentProductUi
+import com.xiaoya.growth.feature.parent.ParentPackUi
 import com.xiaoya.growth.feature.parent.ParentGate
 import com.xiaoya.growth.feature.tablet.ChildHome
 import com.xiaoya.growth.feature.tablet.TodayTask
@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
     private var records by mutableStateOf<List<ParentRecordUi>>(emptyList())
     private var streakDays by mutableStateOf(0)
     private var studyMinutes by mutableStateOf(0)
-    private var productProgress by mutableStateOf<List<ParentProductUi>>(emptyList())
+    private var packageProgress by mutableStateOf<List<ParentPackUi>>(emptyList())
     private var tomorrowCount by mutableStateOf(0)
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
@@ -190,7 +190,7 @@ class MainActivity : ComponentActivity() {
                             records = records,
                             streakDays = streakDays,
                             studyMinutes = studyMinutes,
-                            productProgress = productProgress,
+                            packageProgress = packageProgress,
                             onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                             onCreateChild = { name, avatar -> createChild(name, avatar) },
                             onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
@@ -253,8 +253,8 @@ class MainActivity : ComponentActivity() {
         refreshRecords()
         streakDays = progressRecorder.streakDays(pid, date)
         studyMinutes = (db.learningDao().totalActiveMs(pid) / 60_000L).toInt()
-        productProgress = db.learningDao().productProgress(pid).map {
-            ParentProductUi(it.productName, it.total, it.completed)
+        packageProgress = db.learningDao().packageProgress(pid).map {
+            ParentPackUi(it.name, it.total, it.completed)
         }
         tomorrowCount = db.learningDao()
             .listInstancesForDate(pid, LocalDate.now().plusDays(1).toString()).size

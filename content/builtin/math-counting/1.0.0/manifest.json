@@ -9,7 +9,7 @@
   "min_app_version": "1.0.0",
   "description": "认识 1 到 5：数字卡、听音找数字、数一数苹果、数量小问答，共 4 个任务。",
   "icon": "resources/images/digit-3.png",
-  "release_notes": "1.0.0：首个数学学科内置包，用于验证平台多包并存。",
+  "release_notes": "1.0.0：首个数学内容内置包，用于验证平台多包并存。",
   "curricula": [
     "curriculum/curriculum.json"
   ],

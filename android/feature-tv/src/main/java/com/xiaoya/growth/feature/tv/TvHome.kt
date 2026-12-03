@@ -38,7 +38,7 @@ private val Sprout = Color(0xFF7CB342)
 
 /**
  * TV 儿童端首页（leanback 深色）。遥控器 D-pad 在任务卡片间横向移动，
- * 焦点卡片放大 + 薄荷绿描边发光。Today 块由任务数据驱动，不绑定学科。
+ * 焦点卡片放大 + 薄荷绿描边发光。Today 块由任务数据驱动，不绑定任何内容类型。
  */
 @Composable
 fun TvHome(

@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 
 /**
- * 平台化：一个孩子同时装两门学科（英语 + 数学），各自一份计划，今日任务混合出现；
+ * 平台化：一个孩子同时装两个内容包（英语 + 数学），各自一份计划，今日任务混合出现；
  * 续排按计划逐个进行，不会因为其中一门已有任务就跳过另一门。
  */
 @RunWith(RobolectricTestRunner::class)
@@ -50,7 +50,7 @@ class MultiPackageTest {
     private fun fixture(code: String, product: String, taskCount: Int): Fixture {
         val files = listOf(ManifestFileDto("curriculum/c.json", sha, 10), ManifestFileDto("activities/a.json", sha, 10))
         val manifest = ManifestDto(
-            "1.0", 1, code, product, "$code 包", "$product 学科", "1.0.0",
+            "1.0", 1, code, product, "$code 包", "$product 内容", "1.0.0",
             curricula = listOf("curriculum/c.json"),
             activities = listOf("activities/a.json"),
             files = files,
