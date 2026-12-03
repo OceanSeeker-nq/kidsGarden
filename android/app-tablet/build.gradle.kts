@@ -35,6 +35,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(project(":data"))
     implementation(project(":core:database"))
+    implementation(libs.androidx.room.runtime)
     implementation(project(":engine:activity"))
     implementation(project(":engine:progress"))
     implementation(project(":engine:schedule"))
