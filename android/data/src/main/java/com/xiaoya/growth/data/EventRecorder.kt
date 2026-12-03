@@ -45,6 +45,7 @@ class EventRecorder(private val db: XiaoyaDatabase) {
         const val TASK_CREATED = "TASK_CREATED"
         const val TASK_STARTED = "TASK_STARTED"
         const val TASK_COMPLETED = "TASK_COMPLETED"
+        const val TASK_SKIPPED = "TASK_SKIPPED"
         const val ACTIVITY_STARTED = "ACTIVITY_STARTED"
         const val ACTIVITY_COMPLETED = "ACTIVITY_COMPLETED"
         const val ACTIVITY_ABORTED = "ACTIVITY_ABORTED"

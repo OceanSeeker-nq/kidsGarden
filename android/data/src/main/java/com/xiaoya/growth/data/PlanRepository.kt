@@ -221,6 +221,27 @@ class PlanRepository(
     }
 
     /**
+     * 跳过任务（家长发起）：状态置 SKIPPED 并记事件。
+     * SKIPPED 与 COMPLETED 一样算「已处理」，因此不会堵住后面的顺序解锁，也不影响已产生的学习结果。
+     */
+    suspend fun skipTask(taskInstanceId: String, now: Long = System.currentTimeMillis()): Boolean {
+        val inst = db.learningDao().getTaskInstance(taskInstanceId) ?: return false
+        if (inst.status == "SKIPPED" || inst.status == "COMPLETED") return false
+        db.learningDao().updateTaskInstance(inst.copy(status = "SKIPPED", updatedAt = now))
+        events.record(
+            profileId = inst.profileId,
+            eventType = EventRecorder.TASK_SKIPPED,
+            aggregateType = "task_instance",
+            aggregateId = taskInstanceId,
+            taskInstanceId = taskInstanceId,
+            payloadJson = "{\"initiated_by\":\"parent\"}",
+            now = now,
+        )
+        syncLockStates(inst.profileId, now)
+        return true
+    }
+
+    /**
      * retry_of：为一次已完成的实例生成「重学」实例，新实例通过 retry_of_task_instance_id 指回原实例，
      * 便于家谱式追溯；原实例与历史结果均不改动（学习事实不可变）。
      */

@@ -89,6 +89,15 @@ data class ParentRecordUi(
     val timeLabel: String,
 )
 
+/** 家长端今日任务行（可跳过卡住的任务）。 */
+data class ParentTaskUi(
+    val id: String,
+    val title: String,
+    val typeLabel: String,
+    val status: String,
+    val locked: Boolean,
+)
+
 /** 家长端资源包进度（平台只有"包"这一个概念）。 */
 data class ParentPackUi(
     val name: String,
@@ -97,8 +106,7 @@ data class ParentPackUi(
 )
 
 @Composable
-private fun StatCard(label: String, value: String) {
-    Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.width(160.dp)) {
+private fun StatCard(label: String, value: String) {    Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.width(160.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(label, fontSize = 12.sp, color = Color(0xFF9E9E9E))
             Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
@@ -122,6 +130,8 @@ fun ParentHome(
     streakDays: Int = 0,
     studyMinutes: Int = 0,
     packageProgress: List<ParentPackUi> = emptyList(),
+    todayTasks: List<ParentTaskUi> = emptyList(),
+    onSkipTask: (String) -> Unit = {},
     onImportClick: () -> Unit,
     onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -138,7 +148,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         } else {
@@ -159,7 +169,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         }
@@ -207,6 +217,8 @@ private fun TabContent(
     streakDays: Int = 0,
     studyMinutes: Int = 0,
     packageProgress: List<ParentPackUi> = emptyList(),
+    todayTasks: List<ParentTaskUi> = emptyList(),
+    onSkipTask: (String) -> Unit = {},
     onImportClick: () -> Unit,
     onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -228,7 +240,7 @@ private fun TabContent(
         }
         when (tab) {
             0 -> ResourceTab(packages, importing, message, onImportClick)
-            1 -> RecordsTab(records, streakDays, studyMinutes, packageProgress)
+            1 -> RecordsTab(records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask)
             2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
             3 -> BackupTab(message, onExportBackup, onRestoreBackup)
             else -> AboutTab(packages)
@@ -242,6 +254,8 @@ private fun RecordsTab(
     streakDays: Int = 0,
     studyMinutes: Int = 0,
     packageProgress: List<ParentPackUi> = emptyList(),
+    todayTasks: List<ParentTaskUi> = emptyList(),
+    onSkipTask: (String) -> Unit = {},
 ) {
     Text("学习记录", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
     Text("最近完成的活动与得分（只读）", fontSize = 13.sp, color = Color(0xFF8D8D8D))
@@ -249,6 +263,33 @@ private fun RecordsTab(
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         StatCard("连续学习", if (streakDays > 0) "$streakDays 天" else "今天还没开始")
         StatCard("累计时长", if (studyMinutes >= 60) "${studyMinutes / 60} 时 ${studyMinutes % 60} 分" else "$studyMinutes 分钟")
+    }
+
+    if (todayTasks.isNotEmpty()) {
+        Text("今日任务", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+        Text("卡住的任务可以跳过，跳过后不影响后面的解锁。", fontSize = 12.sp, color = Color(0xFF9E9E9E))
+        todayTasks.forEach { t ->
+            Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color(0xFF4E342E), maxLines = 1)
+                        Text(
+                            "${t.typeLabel} · ${statusText(t.status)}" + if (t.locked) " · 未解锁" else "",
+                            fontSize = 12.sp, color = Color(0xFF9E9E9E),
+                        )
+                    }
+                    if (t.status == "AVAILABLE" || t.status == "IN_PROGRESS") {
+                        TextButton(onClick = { onSkipTask(t.id) }) {
+                            Text("跳过", fontSize = 14.sp, color = Color(0xFF8D6E63))
+                        }
+                    }
+                }
+            }
+        }
     }
 
     if (packageProgress.isNotEmpty()) {
@@ -472,3 +513,13 @@ private fun ChildrenTab(
 
 private fun formatDate(ts: Long): String =
     SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(ts))
+
+/** 任务状态的中文说明（家长端用）。 */
+private fun statusText(status: String): String = when (status) {
+    "COMPLETED" -> "已完成"
+    "SKIPPED" -> "已跳过"
+    "IN_PROGRESS" -> "学习中"
+    "LOCKED" -> "未解锁"
+    "CANCELLED" -> "已取消"
+    else -> "待学习"
+}

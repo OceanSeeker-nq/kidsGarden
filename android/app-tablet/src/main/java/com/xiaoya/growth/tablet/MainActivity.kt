@@ -33,6 +33,7 @@ import com.xiaoya.growth.feature.parent.ParentChildUi
 import com.xiaoya.growth.feature.parent.ParentHome
 import com.xiaoya.growth.feature.parent.ParentPackageUi
 import com.xiaoya.growth.feature.parent.ParentRecordUi
+import com.xiaoya.growth.feature.parent.ParentTaskUi
 import com.xiaoya.growth.feature.parent.ParentPackUi
 import com.xiaoya.growth.feature.parent.ParentGate
 import com.xiaoya.growth.feature.tablet.ChildHome
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
     private var avatarKey by mutableStateOf<String?>(null)
     private var stageLabel by mutableStateOf("")
     private var discoverPacks by mutableStateOf<List<com.xiaoya.growth.feature.tablet.DiscoverPack>>(emptyList())
+    private var parentTasks by mutableStateOf<List<ParentTaskUi>>(emptyList())
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
     private var importing by mutableStateOf(false)
@@ -192,6 +194,14 @@ class MainActivity : ComponentActivity() {
                             streakDays = streakDays,
                             studyMinutes = studyMinutes,
                             packageProgress = packageProgress,
+                            todayTasks = parentTasks,
+                            onSkipTask = { id ->
+                                scope.launch {
+                                    planRepo.skipTask(id)
+                                    message = "已跳过该任务"
+                                    refreshToday()
+                                }
+                            },
                             onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                             onCreateChild = { name, avatar -> createChild(name, avatar) },
                             onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
@@ -249,6 +259,15 @@ class MainActivity : ComponentActivity() {
                 retryable = it.status == "COMPLETED" && (scores[it.taskInstanceId] ?: 1.0) < 0.999,
                 locked = it.status == "LOCKED",
                 coverPath = coverOf(it.configJson),
+            )
+        }
+        parentTasks = tasks.map {
+            ParentTaskUi(
+                id = it.id,
+                title = it.title,
+                typeLabel = com.xiaoya.growth.feature.tablet.ActivityStyles.labelOf(it.activityType),
+                status = it.status,
+                locked = it.locked,
             )
         }
         childName = db.householdDao().getChildByProfile(pid)?.displayName ?: "小朋友"
