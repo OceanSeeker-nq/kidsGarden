@@ -89,7 +89,23 @@ interface LearningDao {
             "ORDER BY ar.completed_at DESC LIMIT :limit"
     )
     suspend fun recentResults(profileId: String, limit: Int = 20): List<RecentResultRow>
+
+    /** 当天各任务的最低得分，用于判断是否值得「再练一次」。 */
+    @Query(
+        "SELECT ar.task_instance_id AS taskInstanceId, MIN(ar.score) AS minScore " +
+            "FROM activity_results ar " +
+            "JOIN task_instances ti ON ti.task_instance_id = ar.task_instance_id " +
+            "WHERE ti.profile_id = :profileId AND ti.scheduled_date = :date " +
+            "GROUP BY ar.task_instance_id"
+    )
+    suspend fun taskMinScores(profileId: String, date: String): List<TaskScoreRow>
 }
+
+/** 任务最低得分投影（score 可为空：活动未上报分数）。 */
+data class TaskScoreRow(
+    val taskInstanceId: String,
+    val minScore: Double?,
+)
 
 /** 学习记录投影。 */
 data class RecentResultRow(

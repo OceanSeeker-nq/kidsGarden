@@ -10,4 +10,8 @@ data class TodayTask(
     val progressValue: Double = 0.0,
     val completedRequiredCount: Int = 0,
     val totalRequiredCount: Int = 0,
+    /** 已完成但没拿满分：可以「再练一次」（生成 retry_of 实例）。 */
+    val retryable: Boolean = false,
+    /** 该实例是否为重学实例（指回原任务）。 */
+    val isRetry: Boolean = false,
 )

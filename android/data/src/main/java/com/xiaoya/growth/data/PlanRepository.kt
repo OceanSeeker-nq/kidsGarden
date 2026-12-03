@@ -125,4 +125,33 @@ class PlanRepository(
         }
         return carried
     }
+
+    /**
+     * retry_of：为一次已完成的实例生成「重学」实例，新实例通过 retry_of_task_instance_id 指回原实例，
+     * 便于家谱式追溯；原实例与历史结果均不改动（学习事实不可变）。
+     */
+    suspend fun createRetryInstance(
+        originalTaskInstanceId: String,
+        date: LocalDate,
+        now: Long = System.currentTimeMillis(),
+    ): String? {
+        val origin = db.learningDao().getTaskInstance(originalTaskInstanceId) ?: return null
+        val newId = UUID.randomUUID().toString()
+        db.learningDao().insertTaskInstances(
+            listOf(
+                origin.copy(
+                    taskInstanceId = newId,
+                    scheduleId = null,
+                    retryOfTaskInstanceId = origin.taskInstanceId,
+                    scheduledDate = date.toString(),
+                    status = "AVAILABLE",
+                    startedAt = null,
+                    completedAt = null,
+                    createdAt = now,
+                    updatedAt = now,
+                )
+            )
+        )
+        return newId
+    }
 }

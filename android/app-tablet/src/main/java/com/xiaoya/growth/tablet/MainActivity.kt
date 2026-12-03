@@ -159,6 +159,12 @@ class MainActivity : ComponentActivity() {
                     tasks = tasks,
                     onTaskClick = { openTask(it) },
                     onParentEntry = { showGate = true },
+                    onRetry = { t ->
+                        scope.launch {
+                            planRepo.createRetryInstance(t.id, LocalDate.now())
+                            refreshToday()
+                        }
+                    },
                 )
             }
 
@@ -181,13 +187,15 @@ class MainActivity : ComponentActivity() {
         planRepo.ensureInstancesForDate(pid, LocalDate.now())
         planRepo.carryOverUnfinished(pid, LocalDate.now())
         val rows = db.learningDao().todayRows(pid, LocalDate.now().toString())
+        val date = LocalDate.now().toString()
+        val scores = db.learningDao().taskMinScores(pid, date).associate { it.taskInstanceId to it.minScore }
         tasks = rows.map {
             TodayTask(
                 it.taskInstanceId, it.title, it.status, it.activityType, it.configJson,
                 it.progressValue, it.completedRequiredCount, it.totalRequiredCount,
+                retryable = it.status == "COMPLETED" && (scores[it.taskInstanceId] ?: 1.0) < 0.999,
             )
         }
-        val date = LocalDate.now().toString()
         today = com.xiaoya.growth.feature.parent.ParentTodayUi(
             total = rows.size,
             completed = rows.count { it.status == "COMPLETED" },

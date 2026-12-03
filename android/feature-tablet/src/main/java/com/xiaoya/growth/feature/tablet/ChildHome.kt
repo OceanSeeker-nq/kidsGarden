@@ -16,6 +16,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ fun ChildHome(
     tasks: List<TodayTask>,
     onTaskClick: (TodayTask) -> Unit,
     onParentEntry: () -> Unit,
+    onRetry: (TodayTask) -> Unit = {},
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Cream)) {
         val compact = maxWidth < 600.dp
@@ -94,7 +96,19 @@ fun ChildHome(
                                     )
                                 }
                             }
-                            Text(if (t.status == "COMPLETED") "✅" else "▶", fontSize = if (compact) 20.sp else 24.sp)
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(if (t.status == "COMPLETED") "✅" else "▶", fontSize = if (compact) 20.sp else 24.sp)
+                                if (t.retryable) {
+                                    TextButton(onClick = { onRetry(t) }) {
+                                        Text(
+                                            "再练一次",
+                                            fontSize = if (compact) 12.sp else 13.sp,
+                                            color = Sprout,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
