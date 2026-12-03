@@ -13,6 +13,9 @@ import androidx.compose.runtime.setValue
 import com.xiaoya.growth.activitycomponents.AudioOption
 import com.xiaoya.growth.activitycomponents.AudioRecognitionActivity
 import com.xiaoya.growth.activitycomponents.AudioRound
+import com.xiaoya.growth.activitycomponents.QuizActivity
+import com.xiaoya.growth.activitycomponents.QuizOption
+import com.xiaoya.growth.activitycomponents.QuizQuestion
 import com.xiaoya.growth.activitycomponents.VocabItem
 import com.xiaoya.growth.activitycomponents.VocabularyCardActivity
 import com.xiaoya.growth.core.database.XiaoyaDatabase
@@ -124,6 +127,11 @@ class MainActivity : ComponentActivity() {
                         rounds = r.rounds,
                         onPlayAudio = { play(it) },
                         onFinished = { correct, total, accuracy, _ -> finishRunning(accuracy, correct, total) },
+                    )
+                    "quiz" -> QuizActivity(
+                        questions = r.questions,
+                        onPlayAudio = { play(it) },
+                        onFinished = { correct, total, accuracy -> finishRunning(accuracy, correct, total) },
                     )
                     else -> VocabularyCardActivity(items = r.items, onPlayAudio = { play(it) }, onComplete = { finishRunning() })
                 }
@@ -264,6 +272,29 @@ class MainActivity : ComponentActivity() {
                 )
             } ?: emptyList()
             running = RunningActivity(t.id, activityType = type, rounds = rounds)
+        } else if (type == "quiz") {
+            val questions = cfg?.get("questions")?.jsonArray?.mapNotNull { el ->
+                val o = el.jsonObject
+                val id = o["question_id"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                val correct = o["correct_option_id"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                val options = o["options"]?.jsonArray?.map { op ->
+                    val ov = op.jsonObject
+                    QuizOption(
+                        optionId = ov["option_id"]?.jsonPrimitive?.content ?: "",
+                        text = ov["text"]?.jsonPrimitive?.content ?: "",
+                        image = ov["image"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
+                    )
+                } ?: emptyList()
+                QuizQuestion(
+                    questionId = id,
+                    text = o["text"]?.jsonPrimitive?.content ?: "",
+                    image = o["image"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
+                    audio = o["audio"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
+                    options = options,
+                    correctOptionId = correct,
+                )
+            } ?: emptyList()
+            running = RunningActivity(t.id, activityType = type, questions = questions)
         } else {
             val items = cfg?.get("items")?.jsonArray?.map { el ->
                 val o = el.jsonObject
@@ -316,6 +347,7 @@ private data class RunningActivity(
     val activityType: String = "vocabulary_card",
     val items: List<VocabItem> = emptyList(),
     val rounds: List<AudioRound> = emptyList(),
+    val questions: List<QuizQuestion> = emptyList(),
     val session: com.xiaoya.growth.data.ActiveSession? = null,
 )
 
