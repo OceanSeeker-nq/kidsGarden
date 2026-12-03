@@ -35,4 +35,7 @@ object AppModule {
 
     @Provides @Singleton
     fun packageInstaller(db: XiaoyaDatabase, @ApplicationContext context: Context): PackageInstaller = PackageInstaller(db, context)
+
+    @Provides @Singleton
+    fun progressRecorder(db: XiaoyaDatabase): com.xiaoya.growth.data.ProgressRecorder = com.xiaoya.growth.data.ProgressRecorder(db)
 }

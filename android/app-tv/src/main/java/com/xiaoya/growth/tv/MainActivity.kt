@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var seeder: DemoSeeder
     @Inject lateinit var db: XiaoyaDatabase
+    @Inject lateinit var progressRecorder: com.xiaoya.growth.data.ProgressRecorder
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var profileId by mutableStateOf<String?>(null)
@@ -79,7 +80,12 @@ class MainActivity : ComponentActivity() {
     private suspend fun refreshToday() {
         val pid = profileId ?: return
         val rows = db.learningDao().todayRows(pid, LocalDate.now().toString())
-        tasks = rows.map { TvTask(it.taskInstanceId, it.title, it.status, it.activityType, it.configJson) }
+        tasks = rows.map {
+            TvTask(
+                it.taskInstanceId, it.title, it.status, it.activityType, it.configJson,
+                it.progressValue, it.completedRequiredCount, it.totalRequiredCount,
+            )
+        }
     }
 
     private fun openTask(t: TvTask) {
@@ -99,11 +105,7 @@ class MainActivity : ComponentActivity() {
     private fun finishRunning() {
         val r = running ?: return
         scope.launch {
-            val inst = db.learningDao().getTaskInstance(r.taskInstanceId)
-            if (inst != null) {
-                val now = System.currentTimeMillis()
-                db.learningDao().updateTaskInstance(inst.copy(status = "COMPLETED", completedAt = now, updatedAt = now))
-            }
+            progressRecorder.recordCompletion(r.taskInstanceId)
             running = null
             refreshToday()
         }

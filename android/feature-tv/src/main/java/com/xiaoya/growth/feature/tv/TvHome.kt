@@ -114,7 +114,7 @@ private fun TvTaskCard(task: TvTask, modifier: Modifier = Modifier, onClick: () 
         ) {
             Text(task.title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF1F8E9))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(statusLabel(task.status), fontSize = 18.sp, color = Color(0xFF9CBBA9))
+                Text(progressLabel(task), fontSize = 18.sp, color = Color(0xFF9CBBA9))
                 Text(if (focused) "按 OK 开始 ▶" else "▶", fontSize = 20.sp, color = if (focused) Mint else Sprout)
             }
         }
@@ -127,6 +127,10 @@ private fun statusLabel(status: String): String = when (status) {
     "IN_PROGRESS" -> "学习中"
     else -> status
 }
+
+private fun progressLabel(t: TvTask): String =
+    if (t.totalRequiredCount > 0) "${statusLabel(t.status)} · ${t.completedRequiredCount}/${t.totalRequiredCount}"
+    else statusLabel(t.status)
 
 /** TV 家长门：复用统一的大写数字乘法门（遥控器可聚焦按键操作）。 */
 @Composable

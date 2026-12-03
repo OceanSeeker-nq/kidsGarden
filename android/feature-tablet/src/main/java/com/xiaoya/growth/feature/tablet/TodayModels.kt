@@ -7,4 +7,7 @@ data class TodayTask(
     val status: String,
     val activityType: String?,
     val configJson: String?,
+    val progressValue: Double = 0.0,
+    val completedRequiredCount: Int = 0,
+    val totalRequiredCount: Int = 0,
 )

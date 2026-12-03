@@ -31,4 +31,7 @@ object TvModule {
 
     @Provides @Singleton
     fun demoSeeder(db: XiaoyaDatabase, @ApplicationContext context: Context): DemoSeeder = DemoSeeder(db, context)
+
+    @Provides @Singleton
+    fun progressRecorder(db: XiaoyaDatabase): com.xiaoya.growth.data.ProgressRecorder = com.xiaoya.growth.data.ProgressRecorder(db)
 }

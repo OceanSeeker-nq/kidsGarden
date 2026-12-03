@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,9 +78,21 @@ fun ChildHome(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(t.title, fontSize = if (compact) 16.sp else 18.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-                                Text(statusLabel(t.status), fontSize = if (compact) 12.sp else 13.sp, color = Color(0xFF8D8D8D))
+                                Text(
+                                    progressLabel(t),
+                                    fontSize = if (compact) 12.sp else 13.sp,
+                                    color = Color(0xFF8D8D8D),
+                                )
+                                if (t.totalRequiredCount > 0) {
+                                    LinearProgressIndicator(
+                                        progress = { t.progressValue.toFloat() },
+                                        modifier = Modifier.fillMaxWidth(0.7f).padding(top = 2.dp),
+                                        color = Sprout,
+                                        trackColor = Color(0xFFE8F5E9),
+                                    )
+                                }
                             }
                             Text(if (t.status == "COMPLETED") "✅" else "▶", fontSize = if (compact) 20.sp else 24.sp)
                         }
@@ -103,3 +116,7 @@ private fun statusLabel(status: String): String = when (status) {
     "IN_PROGRESS" -> "学习中"
     else -> status
 }
+
+private fun progressLabel(t: TodayTask): String =
+    if (t.totalRequiredCount > 0) "${statusLabel(t.status)} · ${t.completedRequiredCount}/${t.totalRequiredCount}"
+    else statusLabel(t.status)
