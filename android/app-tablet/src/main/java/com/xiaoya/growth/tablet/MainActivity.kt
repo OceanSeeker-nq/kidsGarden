@@ -35,6 +35,7 @@ import com.xiaoya.growth.feature.parent.ParentHome
 import com.xiaoya.growth.feature.parent.ParentPackageUi
 import com.xiaoya.growth.feature.parent.ParentRecordUi
 import com.xiaoya.growth.feature.parent.ParentProductUi
+import com.xiaoya.growth.feature.parent.ParentSubjectUi
 import com.xiaoya.growth.feature.parent.ParentGate
 import com.xiaoya.growth.feature.tablet.ChildHome
 import com.xiaoya.growth.feature.tablet.TodayTask
@@ -66,6 +67,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var planRepo: com.xiaoya.growth.data.PlanRepository
     @Inject lateinit var backupManager: com.xiaoya.growth.backup.BackupManager
     @Inject lateinit var activityRecorder: com.xiaoya.growth.data.ActivityRecorder
+    @Inject lateinit var subjectRepo: com.xiaoya.growth.data.SubjectRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var profileId by mutableStateOf<String?>(null)
@@ -77,6 +79,7 @@ class MainActivity : ComponentActivity() {
     private var streakDays by mutableStateOf(0)
     private var studyMinutes by mutableStateOf(0)
     private var productProgress by mutableStateOf<List<ParentProductUi>>(emptyList())
+    private var subjects by mutableStateOf<List<ParentSubjectUi>>(emptyList())
     private var tomorrowCount by mutableStateOf(0)
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
@@ -191,6 +194,9 @@ class MainActivity : ComponentActivity() {
                             streakDays = streakDays,
                             studyMinutes = studyMinutes,
                             productProgress = productProgress,
+                            subjects = subjects,
+                            onToggleSubject = { id, on -> toggleSubject(id, on) },
+                            onUninstallSubject = { id -> uninstallSubject(id) },
                             onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                             onCreateChild = { name, avatar -> createChild(name, avatar) },
                             onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
@@ -286,6 +292,33 @@ class MainActivity : ComponentActivity() {
     private suspend fun refreshPackages() {
         packages = db.packageDao().listActiveInstallations().map {
             ParentPackageUi(it.packageCode, it.packageName, it.version, it.installedAt)
+        }
+        subjects = profileId?.let { subjectRepo.list(it) }?.map {
+            ParentSubjectUi(it.productId, it.name, it.version, it.enabled, it.installed)
+        }.orEmpty()
+    }
+
+    private fun toggleSubject(productId: String, enabled: Boolean) {
+        scope.launch {
+            val pid = profileId ?: return@launch
+            message = if (enabled) {
+                if (subjectRepo.enable(pid, productId)) "已启用，今天开始重新排课" else "启用失败：缺少可用课程版本"
+            } else {
+                subjectRepo.disable(pid, productId)
+                "已停用，这门课不再出现在今日任务里"
+            }
+            refreshPackages()
+            refreshToday()
+        }
+    }
+
+    private fun uninstallSubject(productId: String) {
+        scope.launch {
+            val pid = profileId ?: return@launch
+            subjectRepo.uninstall(pid, productId)
+            message = "已卸载该学科资源，学习记录仍保留"
+            refreshPackages()
+            refreshToday()
         }
     }
 

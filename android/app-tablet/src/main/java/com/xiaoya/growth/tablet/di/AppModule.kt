@@ -44,4 +44,10 @@ object AppModule {
 
     @Provides @Singleton
     fun activityRecorder(db: XiaoyaDatabase): com.xiaoya.growth.data.ActivityRecorder = com.xiaoya.growth.data.ActivityRecorder(db)
+
+    @Provides @Singleton
+    fun subjectRepository(
+        db: XiaoyaDatabase,
+        @ApplicationContext context: Context,
+    ): com.xiaoya.growth.data.SubjectRepository = com.xiaoya.growth.data.SubjectRepository(db, context)
 }

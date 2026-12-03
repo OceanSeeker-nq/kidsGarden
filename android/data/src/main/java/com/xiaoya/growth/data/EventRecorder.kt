@@ -50,6 +50,9 @@ class EventRecorder(private val db: XiaoyaDatabase) {
         const val ACTIVITY_ABORTED = "ACTIVITY_ABORTED"
         const val TASK_RELEARN_CREATED = "TASK_RELEARN_CREATED"
         const val PACKAGE_INSTALLED = "PACKAGE_INSTALLED"
+        const val PACKAGE_UNINSTALLED = "PACKAGE_UNINSTALLED"
+        const val SUBJECT_ENABLED = "SUBJECT_ENABLED"
+        const val SUBJECT_DISABLED = "SUBJECT_DISABLED"
     }
 
     /** 连续学习天数：有 ACTIVITY_COMPLETED 的自然日集合（升序）。 */

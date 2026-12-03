@@ -146,6 +146,44 @@ class MultiPackageTest {
     }
 
     @Test
+    fun disableAndReEnableSubject() = runBlocking {
+        val db = openDb()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val child = ChildRepository(db).createChild("家", "小宝")
+        val english = install(db, fixture("english-basic", "english", 4))
+        val math = install(db, fixture("math-counting", "math", 4))
+        val repo = PlanRepository(db)
+        val start = LocalDate.of(2026, 12, 3)
+        val cfg = ScheduleConfig(tasksPerDay = 2, daysPerWeek = 7)
+        repo.createPlan(child.profileId, english.productId, english.curriculumReleaseIds[0], "英语", cfg, start)
+        repo.createPlan(child.profileId, math.productId, math.curriculumReleaseIds[0], "数学", cfg, start)
+
+        val subjects = SubjectRepository(db, context)
+        val list = subjects.list(child.profileId)
+        assertEquals(2, list.size)
+        assertTrue(list.all { it.enabled && it.installed })
+
+        // 停用英语：只归档英语计划，数学计划照常
+        subjects.disable(child.profileId, english.productId, start)
+        val active = db.learningDao().listActivePlans(child.profileId)
+        assertEquals(1, active.size)
+        assertEquals(math.productId, active.first().productId)
+        assertEquals("PAUSED", db.packageDao().getEnrollment(child.profileId, english.productId)?.status)
+        assertEquals(0, repo.instancesForDate(child.profileId, start).count { it.learningPlanId != active.first().learningPlanId && it.status == "AVAILABLE" })
+        assertTrue(!subjects.list(child.profileId).first { it.productId == english.productId }.enabled)
+
+        // 重新启用：报名复用（不重建 enrollment），并新建计划
+        assertTrue(subjects.enable(child.profileId, english.productId, start))
+        assertEquals(2, db.learningDao().listActivePlans(child.profileId).size)
+        assertEquals("ACTIVE", db.packageDao().getEnrollment(child.profileId, english.productId)?.status)
+
+        // 启用不重复排课：已有 ACTIVE 计划时再启用不应多出一份
+        assertTrue(subjects.enable(child.profileId, english.productId, start))
+        assertEquals(2, db.learningDao().listActivePlans(child.profileId).size)
+        db.close()
+    }
+
+    @Test
     fun upgradeOnlyArchivesSameProduct() = runBlocking {
         val db = openDb()
         val child = ChildRepository(db).createChild("家", "小宝")

@@ -96,6 +96,15 @@ data class ParentProductUi(
     val completed: Int,
 )
 
+/** 家长端学科管理条目（一门课一行）。 */
+data class ParentSubjectUi(
+    val productId: String,
+    val name: String,
+    val version: String?,
+    val enabled: Boolean,
+    val installed: Boolean,
+)
+
 @Composable
 private fun StatCard(label: String, value: String) {
     Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.width(160.dp)) {
@@ -122,6 +131,9 @@ fun ParentHome(
     streakDays: Int = 0,
     studyMinutes: Int = 0,
     productProgress: List<ParentProductUi> = emptyList(),
+    subjects: List<ParentSubjectUi> = emptyList(),
+    onToggleSubject: (String, Boolean) -> Unit = { _, _ -> },
+    onUninstallSubject: (String) -> Unit = {},
     onImportClick: () -> Unit,
     onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -138,7 +150,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, productProgress, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, productProgress, subjects, onToggleSubject, onUninstallSubject, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         } else {
@@ -159,7 +171,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, productProgress, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, productProgress, subjects, onToggleSubject, onUninstallSubject, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         }
@@ -207,6 +219,9 @@ private fun TabContent(
     streakDays: Int = 0,
     studyMinutes: Int = 0,
     productProgress: List<ParentProductUi> = emptyList(),
+    subjects: List<ParentSubjectUi> = emptyList(),
+    onToggleSubject: (String, Boolean) -> Unit = { _, _ -> },
+    onUninstallSubject: (String) -> Unit = {},
     onImportClick: () -> Unit,
     onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -227,7 +242,7 @@ private fun TabContent(
             }
         }
         when (tab) {
-            0 -> ResourceTab(packages, importing, message, onImportClick)
+            0 -> ResourceTab(packages, subjects, importing, message, onImportClick, onToggleSubject, onUninstallSubject)
             1 -> RecordsTab(records, streakDays, studyMinutes, productProgress)
             2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
             3 -> BackupTab(message, onExportBackup, onRestoreBackup)
@@ -337,9 +352,12 @@ private fun AboutTab(packages: List<ParentPackageUi>) {
 @Composable
 private fun ResourceTab(
     packages: List<ParentPackageUi>,
+    subjects: List<ParentSubjectUi>,
     importing: Boolean,
     message: String?,
     onImportClick: () -> Unit,
+    onToggleSubject: (String, Boolean) -> Unit,
+    onUninstallSubject: (String) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Column {
@@ -360,6 +378,41 @@ private fun ResourceTab(
     if (message != null) {
         Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF1F8E9)) {
             Text(message, fontSize = 13.sp, color = DeepGreen, modifier = Modifier.padding(12.dp))
+        }
+    }
+
+    if (subjects.isNotEmpty()) {
+        Text("学科管理", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+        Text("停用后今天起不再给这门课排任务，已完成的记录全部保留；卸载会同时删除本机资源。", fontSize = 12.sp, color = Color(0xFF9E9E9E))
+        subjects.forEach { s ->
+            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(s.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                        Text(
+                            buildString {
+                                append("v${s.version ?: "—"}")
+                                append(if (s.enabled) " · 正在学习" else " · 已停用")
+                                if (!s.installed) append(" · 资源已卸载")
+                            },
+                            fontSize = 12.sp,
+                            color = if (s.enabled) Color(0xFF558B2F) else Color(0xFF9E9E9E),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { onToggleSubject(s.productId, !s.enabled) }, enabled = s.installed) {
+                            Text(if (s.enabled) "停用" else "启用", fontSize = 14.sp, color = if (s.enabled) Color(0xFF8D6E63) else Sprout)
+                        }
+                        TextButton(onClick = { onUninstallSubject(s.productId) }, enabled = s.installed) {
+                            Text("卸载", fontSize = 14.sp, color = Color(0xFFB0B0B0))
+                        }
+                    }
+                }
+            }
         }
     }
 
