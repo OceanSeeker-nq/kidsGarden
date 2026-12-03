@@ -18,6 +18,11 @@ android {
         versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0.0"
     }
     buildFeatures { compose = true }
+    sourceSets {
+        getByName("main") {
+            assets.srcDirs("src/main/assets", rootProject.projectDir.parentFile.resolve("content/english-basic/1.0.0"))
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -29,6 +34,10 @@ dependencies {
     implementation(project(":feature-tv"))
     implementation(libs.androidx.tv.material)
     implementation(project(":data"))
+    implementation(project(":core:database"))
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
     implementation(project(":engine:activity"))
     implementation(project(":engine:progress"))
     implementation(project(":engine:schedule"))
