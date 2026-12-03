@@ -137,7 +137,9 @@ class MainActivity : ComponentActivity() {
             // 全部清掉——表现就是「点了齿轮闪一下竖屏、验证弹窗也没了」。
             // 这里只切换系统栏显隐：儿童模式（含验证弹窗）沉浸，家长模式显示系统栏。
             LaunchedEffect(parentMode) {
-                androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, !parentMode)
+                // 始终让窗口铺满（不 fitsSystemWindows），安全区统一由 Compose 的
+                // safeDrawingPadding 处理，避免「系统栏又参一脚」造成双重留白。
+                androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
                 val controller = androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
                 if (parentMode) {
                     controller.isAppearanceLightStatusBars = true
