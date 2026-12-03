@@ -83,24 +83,30 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
         Modifier.fillMaxSize().background(Color(0x99000000)),
         contentAlignment = Alignment.Center,
     ) {
-        // 设计稿弹窗宽:高 ≈ 1.13；宽度取「屏宽一半」与「屏高 0.98」的较小值，保证竖屏也不溢出。
-        val modalW = (maxWidth * 0.5f).coerceAtMost(maxHeight * 0.98f).coerceAtLeast(280.dp)
+        // 设计稿弹窗宽:高 ≈ 1.13。宽度夹在「屏宽一半」与「屏高 1.06」之间；
+        // 高度固定为屏高 94%，键帽再按剩余高度二次收敛，任何屏幕都不溢出、不漏字。
+        val modalW = (maxWidth * 0.5f).coerceAtMost(maxHeight * 1.06f).coerceAtLeast(280.dp)
+        val modalH = maxHeight * 0.94f
         val gap = modalW * 0.016f
         val padH = modalW * 0.055f
-        val key = (modalW - padH * 2 - gap * 4) / 5
 
         Surface(
             shape = RoundedCornerShape(modalW * 0.036f),
             color = Color.White,
             shadowElevation = 14.dp,
         ) {
-            Column(Modifier.width(modalW)) {
+            Column(Modifier.width(modalW).height(modalH)) {
                 GateBanner(width = modalW, height = modalW * 0.23f)
 
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                val widthKey = (modalW - padH * 2 - gap * 4) / 5
+                val heightKey = (maxHeight - modalW * 0.36f) / 2
+                val key = (if (widthKey < heightKey) widthKey else heightKey).coerceAtLeast(24.dp)
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = padH, vertical = modalW * 0.03f),
+                    Modifier.fillMaxSize().padding(horizontal = padH, vertical = modalW * 0.02f),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(modalW * 0.018f),
+                    verticalArrangement = Arrangement.spacedBy(modalW * 0.016f, Alignment.CenterVertically),
                 ) {
                     Text(
                         "家长确认",
@@ -184,6 +190,8 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
                             }
                         }
                     }
+                }
+                }
                 }
             }
         }
