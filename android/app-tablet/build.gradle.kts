@@ -32,6 +32,7 @@ android {
 
 dependencies {
     implementation(project(":feature-tablet"))
+    implementation(project(":feature:parent"))
     implementation(libs.androidx.compose.material3)
     implementation(project(":data"))
     implementation(project(":core:database"))
