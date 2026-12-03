@@ -49,38 +49,6 @@ interface PackageDao {
     @Query("SELECT * FROM product_enrollments WHERE profile_id = :profileId AND status = 'ACTIVE'")
     suspend fun listActiveEnrollments(profileId: String): List<ProductEnrollment>
 
-    @Query("SELECT * FROM product_enrollments WHERE profile_id = :profileId AND product_id = :productId")
-    suspend fun getEnrollment(profileId: String, productId: String): ProductEnrollment?
-
-    @Query("UPDATE product_enrollments SET status = :status, updated_at = :now WHERE enrollment_id = :enrollmentId")
-    suspend fun setEnrollmentStatus(enrollmentId: String, status: String, now: Long)
-
-    @Query("SELECT * FROM products WHERE product_id = :productId")
-    suspend fun getProduct(productId: String): Product?
-
-    @Query("UPDATE products SET status = :status, updated_at = :now WHERE product_id = :productId")
-    suspend fun setProductStatus(productId: String, status: String, now: Long)
-
-    @Query("SELECT package_id FROM packages WHERE product_id = :productId")
-    suspend fun listPackageIds(productId: String): List<String>
-
-    /** 家长端学科管理：每个科目一行（取该科目最新一次有效安装），带当前孩子的报名状态。 */
-    @Query(
-        "SELECT p.product_id AS productId, p.product_name AS productName, p.status AS productStatus, " +
-            "(SELECT e.status FROM product_enrollments e " +
-            "   WHERE e.profile_id = :profileId AND e.product_id = p.product_id) AS enrollmentStatus, " +
-            "(SELECT pk.package_code FROM packages pk WHERE pk.product_id = p.product_id ORDER BY pk.created_at DESC LIMIT 1) AS packageCode, " +
-            "(SELECT r.version FROM package_installations i " +
-            "   JOIN package_releases r ON r.release_id = i.release_id " +
-            "   WHERE i.package_id IN (SELECT pk2.package_id FROM packages pk2 WHERE pk2.product_id = p.product_id) " +
-            "     AND i.is_active = 1 ORDER BY i.installed_at DESC LIMIT 1) AS installedVersion, " +
-            "(SELECT i2.install_path FROM package_installations i2 " +
-            "   WHERE i2.package_id IN (SELECT pk3.package_id FROM packages pk3 WHERE pk3.product_id = p.product_id) " +
-            "     AND i2.is_active = 1 ORDER BY i2.installed_at DESC LIMIT 1) AS installPath " +
-            "FROM products p ORDER BY p.created_at"
-    )
-    suspend fun listSubjects(profileId: String): List<SubjectAdminRow>
-
     @Query("UPDATE package_installations SET is_active = 0 WHERE package_id = :packageId AND is_active = 1")
     suspend fun deactivateInstallations(packageId: String)
 
@@ -102,18 +70,4 @@ data class InstalledPackageRow(
     val version: String,
     val installPath: String,
     val installedAt: Long?,
-)
-
-/**
- * 学科管理投影：一个 product（一门课）的安装与启用状态。
- * [installedVersion] 为空表示资源已卸载（文件被删、安装记录失效）。
- */
-data class SubjectAdminRow(
-    val productId: String,
-    val productName: String,
-    val productStatus: String,
-    val enrollmentStatus: String?,
-    val packageCode: String?,
-    val installedVersion: String?,
-    val installPath: String?,
 )

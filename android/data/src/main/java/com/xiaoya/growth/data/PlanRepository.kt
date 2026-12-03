@@ -27,8 +27,7 @@ class PlanRepository(
         startDate: LocalDate,
         now: Long = System.currentTimeMillis(),
     ): String {
-        // 复用已有报名（可能是 PAUSED 后重新启用），避免 UNIQUE(profile_id, product_id) 冲突。
-        val existingEnrollment = db.packageDao().getEnrollment(profileId, productId)
+        val existingEnrollment = db.packageDao().listActiveEnrollments(profileId).firstOrNull { it.productId == productId }
         val enrollmentId = existingEnrollment?.enrollmentId
             ?: UUID.randomUUID().toString().also {
                 db.packageDao().insertEnrollment(ProductEnrollment(it, profileId, productId, enrolledAt = now, updatedAt = now))
@@ -41,9 +40,6 @@ class PlanRepository(
                     now = now,
                 )
             }
-        if (existingEnrollment != null && existingEnrollment.status != "ACTIVE") {
-            db.packageDao().setEnrollmentStatus(enrollmentId, "ACTIVE", now)
-        }
         val planId = UUID.randomUUID().toString()
         db.learningDao().insertPlan(
             LearningPlan(planId, profileId, enrollmentId, productId, curriculumReleaseId, planName, startDate.toString(), null, "ACTIVE", "{}", now, now)

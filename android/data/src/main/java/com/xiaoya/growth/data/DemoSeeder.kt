@@ -94,9 +94,6 @@ class DemoSeeder(private val db: XiaoyaDatabase, private val context: Context) {
             .joinToString("") { "%02x".format(it) }
 
         val result = PackageImporter(db).import(manifest, curricula, activities, filePaths, hash, now, profileId)
-        db.householdDao().upsertSetting(AppSetting(versionKey, manifest.packageVersion, updatedAt = now))
-        // 家长卸载过的科目：只补回资源，保持停用，不自动重新排课。
-        if (db.packageDao().getProduct(result.productId)?.status == "DISABLED") return
         val repo = PlanRepository(db)
         if (installedVersion != null) {
             // 仅归档同一学科的旧计划，其他课程照常进行
@@ -107,6 +104,7 @@ class DemoSeeder(private val db: XiaoyaDatabase, private val context: Context) {
             "${manifest.packageName} ${manifest.packageVersion}",
             ScheduleConfig(tasksPerDay = 2, daysPerWeek = 7), LocalDate.now(), now,
         )
+        db.householdDao().upsertSetting(AppSetting(versionKey, manifest.packageVersion, updatedAt = now))
     }
 
     /** 资源相对路径 → 绝对文件，跨包查找；同名资源先安装者优先。 */
@@ -133,6 +131,6 @@ class DemoSeeder(private val db: XiaoyaDatabase, private val context: Context) {
 
     companion object {
         const val KEY_PROFILE = "demo_profile_id"
-        const val KEY_VERSION_PREFIX = "builtin_version_"
+        private const val KEY_VERSION_PREFIX = "builtin_version_"
     }
 }

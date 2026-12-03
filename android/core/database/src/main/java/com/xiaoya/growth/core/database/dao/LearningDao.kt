@@ -32,9 +32,6 @@ interface LearningDao {
     @Query("SELECT * FROM learning_plans WHERE profile_id = :profileId AND status = 'ACTIVE'")
     suspend fun listActivePlans(profileId: String): List<LearningPlan>
 
-    @Query("SELECT COUNT(*) FROM learning_plans WHERE profile_id = :profileId AND product_id = :productId AND status = 'ACTIVE'")
-    suspend fun countActivePlans(profileId: String, productId: String): Int
-
     @Query("SELECT * FROM task_instances WHERE profile_id = :profileId AND scheduled_date = :date ORDER BY created_at")
     suspend fun listInstancesForDate(profileId: String, date: String): List<TaskInstance>
 

@@ -22,9 +22,6 @@ interface HouseholdDao {
     @Query("SELECT * FROM app_settings WHERE setting_key = :key")
     suspend fun getSetting(key: String): AppSetting?
 
-    @Query("DELETE FROM app_settings WHERE setting_key = :key")
-    suspend fun deleteSetting(key: String)
-
     @Query("SELECT * FROM households WHERE household_id = :id")
     suspend fun getHousehold(id: String): Household?
 

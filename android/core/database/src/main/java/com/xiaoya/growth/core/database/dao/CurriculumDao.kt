@@ -42,8 +42,4 @@ interface CurriculumDao {
 
     @Query("SELECT * FROM curriculum_releases ORDER BY created_at DESC LIMIT 1")
     suspend fun latestActiveRelease(): CurriculumRelease?
-
-    /** 某门课（product）最新一版课程版本，启用/恢复该科目时据此重建计划。 */
-    @Query("SELECT * FROM curriculum_releases WHERE product_id = :productId ORDER BY created_at DESC LIMIT 1")
-    suspend fun latestReleaseForProduct(productId: String): CurriculumRelease?
 }
