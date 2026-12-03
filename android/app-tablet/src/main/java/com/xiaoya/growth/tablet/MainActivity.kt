@@ -304,7 +304,7 @@ class MainActivity : ComponentActivity() {
                     stageLabel = stageLabel,
                     packs = discoverPacks,
                     onFreePlay = { openFreePlay(it) },
-                    children = children.map { com.xiaoya.growth.feature.tablet.ChildOption(it.profileId, it.displayName) },
+                    children = children.map { com.xiaoya.growth.feature.tablet.ChildOption(it.profileId, it.name) },
                     currentProfileId = profileId,
                     onSwitchChild = { pid -> scope.launch { selectProfile(pid) } },
                 )
