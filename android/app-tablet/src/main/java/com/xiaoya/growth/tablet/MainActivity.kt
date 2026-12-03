@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
     private var children by mutableStateOf<List<ParentChildUi>>(emptyList())
     private var today by mutableStateOf<com.xiaoya.growth.feature.parent.ParentTodayUi?>(null)
     private var records by mutableStateOf<List<ParentRecordUi>>(emptyList())
+    private var tomorrowCount by mutableStateOf(0)
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
     private var importing by mutableStateOf(false)
@@ -170,6 +171,8 @@ class MainActivity : ComponentActivity() {
                             refreshToday()
                         }
                     },
+                    allDone = tasks.isNotEmpty() && tasks.all { it.status == "COMPLETED" },
+                    tomorrowCount = tomorrowCount,
                 )
             }
 
@@ -207,6 +210,8 @@ class MainActivity : ComponentActivity() {
             rate = progressRecorder.todayCompletionRate(pid, date),
         )
         refreshRecords()
+        tomorrowCount = db.learningDao()
+            .listInstancesForDate(pid, LocalDate.now().plusDays(1).toString()).size
     }
 
     private suspend fun refreshRecords() {

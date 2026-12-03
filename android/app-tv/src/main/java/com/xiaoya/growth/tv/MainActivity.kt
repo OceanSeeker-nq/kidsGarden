@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
     private var running by mutableStateOf<RunningTvActivity?>(null)
+    private var tomorrowCount by mutableStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -125,6 +126,8 @@ class MainActivity : ComponentActivity() {
                             tasks = tasks,
                             onTaskClick = { openTask(it) },
                             onParentEntry = { showGate = true },
+                            allDone = tasks.isNotEmpty() && tasks.all { it.status == "COMPLETED" },
+                            tomorrowCount = tomorrowCount,
                         )
                     }
                 }
@@ -157,6 +160,8 @@ class MainActivity : ComponentActivity() {
                 it.progressValue, it.completedRequiredCount, it.totalRequiredCount,
             )
         }
+        tomorrowCount = db.learningDao()
+            .listInstancesForDate(pid, LocalDate.now().plusDays(1).toString()).size
     }
 
     private fun openTask(t: TvTask) {

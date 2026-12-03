@@ -39,6 +39,8 @@ fun ChildHome(
     onTaskClick: (TodayTask) -> Unit,
     onParentEntry: () -> Unit,
     onRetry: (TodayTask) -> Unit = {},
+    allDone: Boolean = false,
+    tomorrowCount: Int = 0,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Cream)) {
         val compact = maxWidth < 600.dp
@@ -56,6 +58,25 @@ fun ChildHome(
             }
 
             Text("今日任务", fontSize = if (compact) 18.sp else 20.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+            if (allDone) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color(0xFFF1F8E9),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        Modifier.padding(if (compact) 18.dp else 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text("🎉 今天的任务都完成啦", fontSize = if (compact) 17.sp else 19.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                        Text(
+                            if (tomorrowCount > 0) "明天还有 $tomorrowCount 个新任务，早点睡觉哦" else "明天会有新的学习内容",
+                            fontSize = if (compact) 13.sp else 14.sp,
+                            color = Color(0xFF6D6D6D),
+                        )
+                    }
+                }
+            }
             if (tasks.isEmpty()) {
                 Surface(shape = RoundedCornerShape(24.dp), color = Color.White, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(if (compact) 20.dp else 28.dp)) {

@@ -45,6 +45,8 @@ fun TvHome(
     tasks: List<TvTask>,
     onTaskClick: (TvTask) -> Unit,
     onParentEntry: () -> Unit,
+    allDone: Boolean = false,
+    tomorrowCount: Int = 0,
 ) {
     Box(Modifier.fillMaxSize().background(Ink)) {
         Column(
@@ -60,6 +62,16 @@ fun TvHome(
             }
 
             Text("今日任务", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE8F5E9))
+
+            if (allDone) {
+                Surface(shape = RoundedCornerShape(20.dp), color = Card, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        if (tomorrowCount > 0) "🎉 今天的任务都完成啦，明天还有 $tomorrowCount 个新任务"
+                        else "🎉 今天的任务都完成啦",
+                        fontSize = 20.sp, color = Mint, modifier = Modifier.padding(horizontal = 28.dp, vertical = 18.dp),
+                    )
+                }
+            }
 
             if (tasks.isEmpty()) {
                 Surface(shape = RoundedCornerShape(24.dp), color = Card, modifier = Modifier.fillMaxWidth()) {
