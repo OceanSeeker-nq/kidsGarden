@@ -14,7 +14,26 @@ data class TvTask(
     val locked: Boolean = false,
     /** 卡面插画：由 app 层从活动 config 里解析出的第一张图。 */
     val coverPath: String? = null,
+    /** 所属资源包（一张模块卡 = 一个包）。 */
+    val packageCode: String? = null,
+    val packageName: String? = null,
 )
+
+/** TV 模块卡：一个资源包一张卡，卡内是包里的任务。 */
+data class TvModule(
+    val code: String,
+    val name: String,
+    val accent: androidx.compose.ui.graphics.Color,
+    val coverPath: String?,
+    val primary: String,
+    val secondary: String,
+    val tasks: List<TvTask>,
+) {
+    val total: Int get() = tasks.size
+    val done: Int get() = tasks.count { it.status == "COMPLETED" }
+    val locked: Boolean get() = tasks.isNotEmpty() && tasks.all { it.locked }
+    val next: TvTask? get() = tasks.firstOrNull { !it.locked && it.status != "COMPLETED" }
+}
 
 /** TV 卡位：一种活动形态一张卡，配色与图标由平台固定，内容只填数据。 */
 data class TvGroup(

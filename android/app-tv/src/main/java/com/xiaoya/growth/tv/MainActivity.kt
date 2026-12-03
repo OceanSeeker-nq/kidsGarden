@@ -187,6 +187,8 @@ class MainActivity : ComponentActivity() {
                 it.progressValue, it.completedRequiredCount, it.totalRequiredCount,
                 locked = it.status == "LOCKED",
                 coverPath = coverOf(it.configJson),
+                packageCode = it.packageCode,
+                packageName = it.packageName,
             )
         }
         childName = db.householdDao().getChildByProfile(pid)?.displayName ?: "小朋友"

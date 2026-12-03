@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,12 +32,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -49,11 +50,23 @@ private val Card = Color(0xFF173D2A)
 private val Mint = Color(0xFFB9F6CA)
 private val Sprout = Color(0xFF7CB342)
 
+/** 模块卡配色：与触屏端同一套（内容不可改，只按顺序取）。 */
+private val TvPalette = listOf(
+    Color(0xFF7BC043),
+    Color(0xFF33B5A5),
+    Color(0xFF4F63D2),
+    Color(0xFF49A7E2),
+    Color(0xFFE0704F),
+    Color(0xFF9B6BD6),
+)
+
+private fun Color.edge(): Color = Color(red * 0.88f, green * 0.88f, blue * 0.88f, alpha)
+
 /**
- * TV 儿童端首页（leanback 深色），按设计稿实现，**单屏无纵向滚动**：
- * 顶部品牌 + 导航 + 孩子；标题行 今日学习 + 完成进度；
- * 中部固定卡位横排（插画卡，遥控器左右移动、焦点放大发光）；底部操作提示条。
- * 卡位与配色由平台固定，卡面内容全部来自资源包。
+ * TV 儿童端首页（leanback 深色），版式与手机/平板同构：
+ * 顶部品牌 + Today/探索 + 孩子；标题行 今日学习 + 完成进度；
+ * 一排 **模块卡（一个资源包一张）**，遥控器左右移动、焦点描边放大；
+ * 点卡进模块详情：横排项卡（包里的任务），再点就开跑。
  */
 @Composable
 fun TvHome(
@@ -64,31 +77,25 @@ fun TvHome(
     tomorrowCount: Int = 0,
     childName: String = "小朋友",
 ) {
-    val done = tasks.count { it.status == "COMPLETED" }
-    val total = tasks.size
-    val groups = remember(tasks) {
-        TvStyles.order.mapNotNull { type ->
-            val items = tasks.filter { (it.activityType ?: "vocabulary_card") == type }
-            if (items.isEmpty()) null
-            else TvStyles.of(type).copy(tasks = items, coverPath = items.firstNotNullOfOrNull { it.coverPath })
-        }
-    }
+    var openedCode by remember { mutableStateOf<String?>(null) }
+    val modules = remember(tasks) { buildTvModules(tasks) }
+    val opened = modules.firstOrNull { it.code == openedCode }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Ink)) {
-        val s = (maxHeight.value / 540f).coerceIn(0.7f, 1.5f)
+        val s = (maxHeight.value / 540f).coerceIn(0.7f, 1.6f)
         val pad = (48 * s).dp
         val gap = (22 * s).dp
+        val done = tasks.count { it.status == "COMPLETED" }
+        val total = tasks.size
 
         Column(Modifier.fillMaxSize().padding(horizontal = pad, vertical = (26 * s).dp)) {
-            // 顶部：品牌 + 导航 + 孩子
+            // 顶部：品牌 + 导航 + 孩子 + 家长
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("🌱", fontSize = (30 * s).sp)
                 Spacer(Modifier.width((8 * s).dp))
                 Text("小芽成长", fontSize = (26 * s).sp, fontWeight = FontWeight.Bold, color = Mint)
                 Spacer(Modifier.width((40 * s).dp))
                 Text("Today", fontSize = (22 * s).sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Spacer(Modifier.width((24 * s).dp))
-                Text("发现", fontSize = (20 * s).sp, color = Color(0xFF7E9C8B))
                 Spacer(Modifier.weight(1f))
                 Text(childName, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold, color = Color(0xFFE8F5E9))
                 Spacer(Modifier.width((10 * s).dp))
@@ -99,11 +106,53 @@ fun TvHome(
 
             Spacer(Modifier.height((14 * s).dp))
 
-            // 标题行
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("今日学习", fontSize = (44 * s).sp, fontWeight = FontWeight.Black, color = Color.White)
-                Spacer(Modifier.weight(1f))
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+            if (opened != null) {
+                // —— 模块详情：横排项卡（包里的任务）
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TvBack(onBack = { openedCode = null }, s = s)
+                    Spacer(Modifier.width((16 * s).dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            opened.name,
+                            fontSize = (34 * s).sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            "今日 ${opened.total} 项 · 已完成 ${opened.done} 项",
+                            fontSize = (17 * s).sp,
+                            color = Color(0xFF9CBBA9),
+                        )
+                    }
+                    Text("← 返回", fontSize = (16 * s).sp, color = Color(0xFF9CBBA9))
+                }
+
+                Spacer(Modifier.height((18 * s).dp))
+
+                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                    val itemW = (maxWidth - gap * 3) / 4.2f
+                    LazyRow(
+                        Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                    ) {
+                        items(opened.tasks, key = { it.id }) { t ->
+                            TvItemCard(
+                                task = t,
+                                accent = opened.accent,
+                                s = s,
+                                modifier = Modifier.width(itemW).height(itemW * 0.98f),
+                                onClick = { if (!t.locked) onTaskClick(t) },
+                            )
+                        }
+                    }
+                }
+            } else {
+                // —— 首页：标题行 + 模块卡横排
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("今日学习", fontSize = (44 * s).sp, fontWeight = FontWeight.Black, color = Color.White)
+                    Spacer(Modifier.width((20 * s).dp))
                     Text(
                         when {
                             total == 0 -> "今天还没有任务"
@@ -115,43 +164,45 @@ fun TvHome(
                         fontWeight = FontWeight.Bold,
                         color = if (allDone) Mint else Color(0xFFE8F5E9),
                     )
+                    Spacer(Modifier.weight(1f))
                     LinearProgressIndicator(
                         progress = { if (total > 0) done.toFloat() / total else 0f },
-                        modifier = Modifier.width((260 * s).dp).height((8 * s).dp).clip(RoundedCornerShape(4.dp)),
+                        modifier = Modifier.width((260 * s).dp).height((8 * s).dp)
+                            .clip(RoundedCornerShape(4.dp)),
                         color = Sprout,
                         trackColor = Color(0xFF2A5B44),
                     )
                 }
-            }
 
-            Spacer(Modifier.height((16 * s).dp))
+                Spacer(Modifier.height((16 * s).dp))
 
-            // 卡位横排
-            Box(Modifier.fillMaxWidth().weight(1f)) {
-                if (groups.isEmpty()) {
-                    Surface(shape = RoundedCornerShape(24.dp), color = Card, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            "还没有学习内容，请家长进入家长模式导入资源包。",
-                            fontSize = (20 * s).sp, color = Color(0xFF9CBBA9), modifier = Modifier.padding((28 * s).dp),
-                        )
-                    }
-                } else {
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val visible = groups.size.coerceAtMost(4)
-                        val byWidth = (maxWidth - gap * (visible - 1)) / visible
-                        val byHeight = maxHeight * 0.95f
-                        val cardWidth = if (byWidth < byHeight) byWidth else byHeight
-                        LazyRow(
-                            Modifier.fillMaxSize(),
-                            horizontalArrangement = Arrangement.spacedBy(gap),
-                        ) {
-                            items(groups, key = { it.type }) { g ->
-                                TvGroupCard(
-                                    group = g,
-                                    s = s,
-                                    modifier = Modifier.width(cardWidth).fillMaxHeight(),
-                                    onClick = { (g.next ?: g.tasks.firstOrNull())?.let(onTaskClick) },
-                                )
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    if (modules.isEmpty()) {
+                        Surface(shape = RoundedCornerShape(24.dp), color = Card, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                "还没有学习内容，请家长进入家长模式导入资源包。",
+                                fontSize = (20 * s).sp, color = Color(0xFF9CBBA9),
+                                modifier = Modifier.padding((28 * s).dp),
+                            )
+                        }
+                    } else {
+                        BoxWithConstraints(Modifier.fillMaxSize()) {
+                            // 一屏露 3.6 张，卡宽:卡高 ≈ 1.05（比触屏略方，电视上更好看）
+                            val byWidth = (maxWidth - gap * 3) / 3.6f
+                            val byHeight = maxHeight / 1.05f
+                            val cardW = if (byWidth < byHeight) byWidth else byHeight
+                            LazyRow(
+                                Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(gap),
+                            ) {
+                                items(modules, key = { it.code }) { m ->
+                                    TvModuleCard(
+                                        module = m,
+                                        s = s,
+                                        modifier = Modifier.width(cardW).height(cardW / 1.05f),
+                                        onClick = { openedCode = m.code },
+                                    )
+                                }
                             }
                         }
                     }
@@ -180,91 +231,198 @@ fun TvHome(
     }
 }
 
+/** 按资源包分组：一个包一张模块卡（和手机/平板语义一致）。 */
+private fun buildTvModules(tasks: List<TvTask>): List<TvModule> {
+    val byPack = tasks.groupBy { it.packageCode ?: it.packageName ?: "module" }
+    return byPack.entries.mapIndexed { index, entry ->
+        val list = entry.value
+        val first = list.first()
+        TvModule(
+            code = entry.key,
+            name = first.packageName ?: "学习模块",
+            accent = TvPalette[index % TvPalette.size],
+            coverPath = list.firstNotNullOfOrNull { it.coverPath },
+            primary = list.firstOrNull { it.status != "COMPLETED" }?.title ?: "今天的都完成啦",
+            secondary = "${list.size} 项 · 已完成 ${list.count { it.status == "COMPLETED" }}",
+            tasks = list,
+        )
+    }
+}
+
 @Composable
-private fun TvGroupCard(group: TvGroup, s: Float, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun TvBack(onBack: () -> Unit, s: Float) {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.05f else 1f, label = "focusScale")
-
     Surface(
-        onClick = { if (!group.locked) onClick() },
-        shape = RoundedCornerShape((22 * s).dp),
-        color = Card,
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .onFocusChanged { focused = it.isFocused }
-            .border(
-                width = if (focused) (4 * s).dp else 1.dp,
-                color = if (focused) Mint else Color(0xFF2A5B44),
-                shape = RoundedCornerShape((22 * s).dp),
-            ),
+        onClick = onBack,
+        shape = CircleShape,
+        color = if (focused) Mint else Card,
+        modifier = Modifier.size((46 * s).dp).onFocusChanged { focused = it.isFocused },
     ) {
-        Box(Modifier.fillMaxSize()) {
-            val cover = group.coverPath
-            if (cover != null) {
-                AsyncImage(
-                    model = File(cover),
-                    contentDescription = group.label,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(Card), contentAlignment = Alignment.Center) {
-                    Text(group.emoji, fontSize = (60 * s).sp)
-                }
-            }
+        Box(contentAlignment = Alignment.Center) {
+            Text("←", fontSize = (20 * s).sp, fontWeight = FontWeight.Bold, color = if (focused) Ink else Color.White)
+        }
+    }
+}
 
-            // 底部渐变 + 文案
-            Box(
-                Modifier.fillMaxWidth().fillMaxHeight(0.5f).align(Alignment.BottomCenter)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC0B1F14))))
-            )
+/** 模块卡：彩色卡面 + 底部一条深色做出 3D 厚度，焦点放大 + 描边。 */
+@Composable
+private fun TvModuleCard(module: TvModule, s: Float, modifier: Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (focused) 1.045f else 1f, label = "moduleFocus")
+    val shape = RoundedCornerShape((26 * s).dp)
+    val depth = (6 * s).dp
+
+    Box(modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
+        Box(
+            Modifier.matchParentSize().padding(top = depth).clip(shape)
+                .background(if (module.locked) Card else module.accent.edge())
+        )
+        Surface(
+            onClick = onClick,
+            shape = shape,
+            color = if (module.locked) Card else module.accent,
+            border = if (focused) androidx.compose.foundation.BorderStroke((4 * s).dp, Mint) else null,
+            modifier = Modifier.fillMaxSize().padding(bottom = depth).onFocusChanged { focused = it.isFocused },
+        ) {
             Column(
-                Modifier.align(Alignment.BottomStart).padding((18 * s).dp),
-                verticalArrangement = Arrangement.spacedBy((4 * s).dp),
+                Modifier.fillMaxSize().padding(horizontal = (22 * s).dp, vertical = (18 * s).dp),
             ) {
-                Text(
-                    group.label,
-                    fontSize = (24 * s).sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (group.locked) Color(0xFF9CBBA9) else Color.White,
-                    maxLines = 1,
-                )
-                Text(
-                    if (group.locked) "🔒 先完成前面的任务" else group.desc,
-                    fontSize = (14 * s).sp,
-                    color = Color(0xFFCFE8D8),
-                    maxLines = 1,
-                )
-            }
-
-            // 左上角状态胶囊
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = if (group.allDone) Color(0xFF66BB6A) else Color(0xF2FFFFFF),
-                modifier = Modifier.align(Alignment.TopStart).padding((14 * s).dp),
-            ) {
-                Text(
-                    if (group.allDone) "✓" else "${group.total} 个任务",
-                    fontSize = (14 * s).sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (group.allDone) Color.White else Color(0xFF33691E),
-                    modifier = Modifier.padding(horizontal = (12 * s).dp, vertical = (5 * s).dp),
-                )
-            }
-
-            // 右下角播放钮
-            Surface(
-                shape = CircleShape,
-                color = if (focused) Mint else Color(0xB3000000),
-                modifier = Modifier.align(Alignment.BottomEnd).padding((16 * s).dp).size((38 * s).dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (group.locked) "🔒" else "▶",
-                        fontSize = (16 * s).sp,
-                        color = if (focused) Color(0xFF0F2419) else Color.White,
+                        module.name,
+                        fontSize = (22 * s).sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
+                    Text("›", fontSize = (20 * s).sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
+                Spacer(Modifier.height((12 * s).dp))
+                Box(
+                    Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape((16 * s).dp))
+                        .background(Color.White.copy(alpha = 0.16f)),
+                ) {
+                    val cover = module.coverPath
+                    if (cover != null) {
+                        AsyncImage(
+                            model = File(cover),
+                            contentDescription = module.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("📦", fontSize = (48 * s).sp)
+                        }
+                    }
+                    if (module.locked) {
+                        Box(
+                            Modifier.fillMaxSize().background(Color(0x99000000)),
+                            contentAlignment = Alignment.Center,
+                        ) { Text("🔒", fontSize = (36 * s).sp) }
+                    }
+                }
+                Spacer(Modifier.height((12 * s).dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            module.primary,
+                            fontSize = (17 * s).sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            module.secondary,
+                            fontSize = (14 * s).sp,
+                            color = Color.White.copy(alpha = 0.85f),
+                            maxLines = 1,
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = if (focused) Mint else Color.White.copy(alpha = 0.28f),
+                        modifier = Modifier.size((40 * s).dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                "▶",
+                                fontSize = (15 * s).sp,
+                                color = if (focused) Ink else Color.White,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 详情项卡：一张任务一张卡（封面 + 标题 + 状态），遥控器可聚焦。 */
+@Composable
+private fun TvItemCard(task: TvTask, accent: Color, s: Float, modifier: Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (focused) 1.05f else 1f, label = "itemFocus")
+    val shape = RoundedCornerShape((20 * s).dp)
+
+    Box(modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
+        Box(
+            Modifier.matchParentSize().padding(top = (5 * s).dp).clip(shape)
+                .background(Color(0xFF0B1F14))
+        )
+        Surface(
+            onClick = onClick,
+            shape = shape,
+            color = Color.White,
+            border = if (focused) androidx.compose.foundation.BorderStroke((4 * s).dp, Mint) else null,
+            modifier = Modifier.fillMaxSize().padding(bottom = (5 * s).dp).onFocusChanged { focused = it.isFocused },
+        ) {
+            Column(Modifier.fillMaxSize().padding((12 * s).dp)) {
+                Box(
+                    Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape((14 * s).dp))
+                        .background(accent.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val cover = task.coverPath
+                    if (cover != null) {
+                        AsyncImage(
+                            model = File(cover),
+                            contentDescription = task.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Text("🌱", fontSize = (40 * s).sp)
+                    }
+                    if (task.locked) {
+                        Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+                            Text("🔒", fontSize = (28 * s).sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height((8 * s).dp))
+                Text(
+                    task.title,
+                    fontSize = (16 * s).sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height((2 * s).dp))
+                Text(
+                    when {
+                        task.status == "COMPLETED" -> "已完成 ✓"
+                        task.locked -> "先完成前面的任务"
+                        else -> "开始 ▶"
+                    },
+                    fontSize = (13 * s).sp,
+                    color = if (task.status == "COMPLETED") Sprout else Color(0xFF8D8D8D),
+                    maxLines = 1,
+                )
             }
         }
     }
