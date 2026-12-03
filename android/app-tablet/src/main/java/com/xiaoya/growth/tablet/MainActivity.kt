@@ -155,7 +155,7 @@ class MainActivity : ComponentActivity() {
                     today = today,
                     records = records,
                     onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-                    onCreateChild = { createChild(it) },
+                    onCreateChild = { name, avatar -> createChild(name, avatar) },
                     onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
                     onExportBackup = { exportBackup.launch("kidsgarden-backup-${LocalDate.now()}.db") },
                     onRestoreBackup = { restoreBackup.launch(arrayOf("application/octet-stream", "*/*")) },
@@ -247,7 +247,7 @@ class MainActivity : ComponentActivity() {
         val pid = profileId ?: return
         val householdId = db.householdDao().getChildByProfile(pid)?.householdId ?: return
         children = db.householdDao().listActiveChildren(householdId).mapNotNull { c ->
-            db.householdDao().getActiveProfile(c.childId)?.let { ParentChildUi(c.childId, it.profileId, c.displayName) }
+            db.householdDao().getActiveProfile(c.childId)?.let { ParentChildUi(c.childId, it.profileId, c.displayName, c.avatarPath) }
         }
     }
 
@@ -258,11 +258,11 @@ class MainActivity : ComponentActivity() {
         refreshChildren()
     }
 
-    private fun createChild(name: String) {
+    private fun createChild(name: String, avatarKey: String? = null) {
         scope.launch {
             val pid = profileId ?: return@launch
             val householdId = db.householdDao().getChildByProfile(pid)?.householdId ?: return@launch
-            val ref = childRepo.createChildIn(householdId, name)
+            val ref = childRepo.createChildIn(householdId, name, avatarKey)
             db.curriculumDao().latestActiveRelease()?.let { rel ->
                 planRepo.createPlan(
                     ref.profileId, rel.productId, rel.curriculumReleaseId,

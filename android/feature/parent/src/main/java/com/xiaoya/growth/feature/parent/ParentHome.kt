@@ -1,6 +1,8 @@
 package com.xiaoya.growth.feature.parent
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -28,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,7 +56,23 @@ data class ParentChildUi(
     val childId: String,
     val profileId: String,
     val name: String,
+    val avatarKey: String? = null,
 )
+
+/** 预设头像（来自 OpenMoji 动物系列，见 docs/素材来源与许可.md）。 */
+val AVATAR_KEYS = listOf("dog", "cat", "rabbit", "bear", "panda", "lion", "tiger", "frog")
+
+fun avatarRes(key: String?): Int? = when (key) {
+    "dog" -> R.drawable.avatar_dog
+    "cat" -> R.drawable.avatar_cat
+    "rabbit" -> R.drawable.avatar_rabbit
+    "bear" -> R.drawable.avatar_bear
+    "panda" -> R.drawable.avatar_panda
+    "lion" -> R.drawable.avatar_lion
+    "tiger" -> R.drawable.avatar_tiger
+    "frog" -> R.drawable.avatar_frog
+    else -> null
+}
 
 /** 家长端只读今日概览。 */
 data class ParentTodayUi(
@@ -80,7 +102,7 @@ fun ParentHome(
     today: ParentTodayUi? = null,
     records: List<ParentRecordUi> = emptyList(),
     onImportClick: () -> Unit,
-    onCreateChild: (String) -> Unit,
+    onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
     onExportBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
@@ -162,7 +184,7 @@ private fun TabContent(
     today: ParentTodayUi?,
     records: List<ParentRecordUi>,
     onImportClick: () -> Unit,
-    onCreateChild: (String) -> Unit,
+    onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
     onExportBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
@@ -302,13 +324,38 @@ private fun ResourceTab(
 private fun ChildrenTab(
     children: List<ParentChildUi>,
     activeProfileId: String?,
-    onCreateChild: (String) -> Unit,
+    onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
+    var avatar by remember { mutableStateOf<String?>(AVATAR_KEYS.first()) }
 
     Text("孩子管理", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
     Text("为每个孩子建立独立的学习档案", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+
+    Text("选个头像", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+    AVATAR_KEYS.chunked(4).forEach { line ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            line.forEach { key ->
+                val selected = key == avatar
+                Surface(
+                    onClick = { avatar = if (selected) null else key },
+                    shape = CircleShape,
+                    color = if (selected) Color(0xFFFFF6DA) else Color.White,
+                    border = if (selected) BorderStroke(2.dp, Sprout) else BorderStroke(1.dp, Color(0xFFEDEDED)),
+                    modifier = Modifier.size(52.dp),
+                ) {
+                    avatarRes(key)?.let {
+                        Image(
+                            painter = painterResource(it),
+                            contentDescription = key,
+                            modifier = Modifier.padding(5.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
@@ -319,7 +366,13 @@ private fun ChildrenTab(
             modifier = Modifier.weight(1f),
         )
         Button(
-            onClick = { val n = name.trim(); if (n.isNotEmpty()) { onCreateChild(n); name = "" } },
+            onClick = {
+                val n = name.trim()
+                if (n.isNotEmpty()) {
+                    onCreateChild(n, avatar)
+                    name = ""
+                }
+            },
             enabled = name.isNotBlank(),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Sprout),
@@ -335,8 +388,22 @@ private fun ChildrenTab(
             shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(c.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+            Row(
+                Modifier.padding(16.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val res = avatarRes(c.avatarKey)
+                    if (res != null) {
+                        Image(
+                            painter = painterResource(res),
+                            contentDescription = null,
+                            modifier = Modifier.size(36.dp).clip(CircleShape).padding(end = 6.dp),
+                        )
+                    }
+                    Text(c.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                }
                 Text(if (active) "当前使用" else "切换", fontSize = 13.sp, color = if (active) DeepGreen else Color(0xFF9E9E9E))
             }
         }

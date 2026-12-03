@@ -14,12 +14,13 @@ class ChildRepository(private val db: XiaoyaDatabase) {
     suspend fun createChild(
         householdName: String,
         displayName: String,
+        avatarKey: String? = null,
         now: Long = System.currentTimeMillis(),
     ): ChildRef {
         val householdId = UUID.randomUUID().toString()
         db.householdDao().insertHousehold(Household(householdId, householdName, createdAt = now, updatedAt = now))
         val childId = UUID.randomUUID().toString()
-        db.householdDao().insertChild(Child(childId, householdId, displayName, null, null, createdAt = now, updatedAt = now))
+        db.householdDao().insertChild(Child(childId, householdId, displayName, null, avatarKey, createdAt = now, updatedAt = now))
         val profileId = UUID.randomUUID().toString()
         db.householdDao().insertProfile(LearningProfile(profileId, childId, createdAt = now, updatedAt = now))
         return ChildRef(householdId, childId, profileId)
@@ -29,9 +30,14 @@ class ChildRepository(private val db: XiaoyaDatabase) {
         db.householdDao().listActiveChildren(householdId)
 
     /** 在已有家庭内新建孩子（含 1 个 ACTIVE 档案）。 */
-    suspend fun createChildIn(householdId: String, displayName: String, now: Long = System.currentTimeMillis()): ChildRef {
+    suspend fun createChildIn(
+        householdId: String,
+        displayName: String,
+        avatarKey: String? = null,
+        now: Long = System.currentTimeMillis(),
+    ): ChildRef {
         val childId = UUID.randomUUID().toString()
-        db.householdDao().insertChild(Child(childId, householdId, displayName, null, null, createdAt = now, updatedAt = now))
+        db.householdDao().insertChild(Child(childId, householdId, displayName, null, avatarKey, createdAt = now, updatedAt = now))
         val profileId = UUID.randomUUID().toString()
         db.householdDao().insertProfile(LearningProfile(profileId, childId, createdAt = now, updatedAt = now))
         return ChildRef(householdId, childId, profileId)
