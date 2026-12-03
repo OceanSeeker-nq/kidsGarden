@@ -55,6 +55,8 @@ class MainActivity : ComponentActivity() {
     private var parentMode by mutableStateOf(false)
     private var running by mutableStateOf<RunningTvActivity?>(null)
     private var tomorrowCount by mutableStateOf(0)
+    private var tvToday by mutableStateOf<com.xiaoya.growth.feature.tv.TvTodayUi?>(null)
+    private var tvRecords by mutableStateOf<List<com.xiaoya.growth.feature.tv.TvRecordUi>>(emptyList())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -119,6 +121,8 @@ class MainActivity : ComponentActivity() {
                             message = message,
                             onImport = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                             onExit = { parentMode = false },
+                            today = tvToday,
+                            records = tvRecords,
                         )
                     }
                     else -> {
@@ -162,6 +166,32 @@ class MainActivity : ComponentActivity() {
         }
         tomorrowCount = db.learningDao()
             .listInstancesForDate(pid, LocalDate.now().plusDays(1).toString()).size
+        tvToday = com.xiaoya.growth.feature.tv.TvTodayUi(
+            total = rows.size,
+            completed = rows.count { it.status == "COMPLETED" },
+            rate = progressRecorder.todayCompletionRate(pid, LocalDate.now().toString()),
+        )
+        tvRecords = db.learningDao()
+            .recentResults(pid, 10)
+            .map { r ->
+                val done = r.correctCount ?: 0
+                val all = r.totalCount ?: 0
+                com.xiaoya.growth.feature.tv.TvRecordUi(
+                    title = activityLabel(r.activityType),
+                    scoreLabel = if (all > 0) "$done/$all" else "已完成",
+                    timeLabel = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
+                        .format(java.util.Date(r.completedAt)),
+                )
+            }
+    }
+
+    private fun activityLabel(type: String?): String = when (type) {
+        "vocabulary_card" -> "单词卡"
+        "audio_recognition" -> "听音选图"
+        "image_choice" -> "看图选图"
+        "quiz" -> "小测验"
+        "video_lesson" -> "视频课"
+        else -> "学习活动"
     }
 
     private fun openTask(t: TvTask) {
