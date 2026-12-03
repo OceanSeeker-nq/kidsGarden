@@ -251,7 +251,7 @@ class MainActivity : ComponentActivity() {
             rate = progressRecorder.todayCompletionRate(pid, date),
         )
         refreshRecords()
-        streakDays = progressRecorder.streakDays(pid)
+        streakDays = progressRecorder.streakDays(pid, date)
         studyMinutes = (db.learningDao().totalActiveMs(pid) / 60_000L).toInt()
         productProgress = db.learningDao().productProgress(pid).map {
             ParentProductUi(it.productName, it.total, it.completed)
