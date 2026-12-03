@@ -38,7 +38,7 @@ jobs:
           gradle --no-daemon --stacktrace \
             -PappVersionCode=${{ github.run_number }} \
             -PappVersionName=1.0.${{ github.run_number }} \
-            :core:database:testDebugUnitTest :engine:packaging:test :engine:schedule:test :engine:progress:test :data:testDebugUnitTest :activity-components:testDebugUnitTest :app-tablet:assembleDebug :app-tv:assembleDebug 2>&1 | tee ../build.log
+            :core:database:testDebugUnitTest :engine:packaging:test :engine:schedule:test :engine:progress:test :data:testDebugUnitTest :activity-components:testDebugUnitTest :app-tablet:assembleDebug :app-tv:assembleDebug :app-tablet:assembleRelease :app-tv:assembleRelease 2>&1 | tee ../build.log
 
       - name: Publish failure log to ci-log branch
         if: failure()
@@ -60,6 +60,8 @@ jobs:
           mkdir -p dist
           cp android/app-tablet/build/outputs/apk/debug/app-tablet-debug.apk dist/app-touch-$VER.apk
           cp android/app-tv/build/outputs/apk/debug/app-tv-debug.apk dist/app-tv-$VER.apk
+          cp android/app-tablet/build/outputs/apk/release/app-tablet-release-unsigned.apk dist/app-touch-$VER-r8.apk 2>/dev/null || cp android/app-tablet/build/outputs/apk/release/app-tablet-release.apk dist/app-touch-$VER-r8.apk
+          cp android/app-tv/build/outputs/apk/release/app-tv-release-unsigned.apk dist/app-tv-$VER-r8.apk 2>/dev/null || cp android/app-tv/build/outputs/apk/release/app-tv-release.apk dist/app-tv-$VER-r8.apk
           ls -lh dist
 
       - name: Upload artifacts
@@ -82,6 +84,9 @@ jobs:
             由 CI 自动构建，debug 签名，可直接安装；版本号递增，可直接覆盖安装升级。
             - 手机+平板通用（minSdk 24，横竖屏自适应）：app-touch-1.0.${{ github.run_number }}.apk
             - Android TV（minSdk 23，leanback）：app-tv-1.0.${{ github.run_number }}.apk
+            - R8 瘦身版（体积更小，若遇闪退请改用上面的 debug 版）：app-touch-1.0.${{ github.run_number }}-r8.apk / app-tv-1.0.${{ github.run_number }}-r8.apk
           files: |
             dist/app-touch-1.0.${{ github.run_number }}.apk
             dist/app-tv-1.0.${{ github.run_number }}.apk
+            dist/app-touch-1.0.${{ github.run_number }}-r8.apk
+            dist/app-tv-1.0.${{ github.run_number }}-r8.apk
