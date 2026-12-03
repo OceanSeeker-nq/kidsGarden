@@ -38,4 +38,7 @@ object AppModule {
 
     @Provides @Singleton
     fun progressRecorder(db: XiaoyaDatabase): com.xiaoya.growth.data.ProgressRecorder = com.xiaoya.growth.data.ProgressRecorder(db)
+
+    @Provides @Singleton
+    fun backupManager(@ApplicationContext context: Context): com.xiaoya.growth.backup.BackupManager = com.xiaoya.growth.backup.BackupManager(context)
 }

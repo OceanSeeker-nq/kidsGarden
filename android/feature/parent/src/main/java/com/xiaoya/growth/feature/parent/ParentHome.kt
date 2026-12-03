@@ -66,6 +66,8 @@ fun ParentHome(
     onImportClick: () -> Unit,
     onCreateChild: (String) -> Unit,
     onSelectChild: (String) -> Unit,
+    onExportBackup: () -> Unit = {},
+    onRestoreBackup: () -> Unit = {},
     onExit: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(0) }
@@ -77,7 +79,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, onImportClick, onCreateChild, onSelectChild)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         } else {
@@ -98,7 +100,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, onImportClick, onCreateChild, onSelectChild)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         }
@@ -144,6 +146,8 @@ private fun TabContent(
     onImportClick: () -> Unit,
     onCreateChild: (String) -> Unit,
     onSelectChild: (String) -> Unit,
+    onExportBackup: () -> Unit,
+    onRestoreBackup: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
@@ -152,13 +156,40 @@ private fun TabContent(
         when (tab) {
             0 -> ResourceTab(packages, importing, message, onImportClick)
             1 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
-            else -> {
-                val title = listOf("资源管理", "孩子管理", "数据备份", "关于")[tab]
-                Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-                Text("该功能即将上线。", fontSize = 14.sp, color = Color(0xFF8D8D8D))
-            }
+            2 -> BackupTab(message, onExportBackup, onRestoreBackup)
+            else -> AboutTab(packages)
         }
     }
+}
+
+@Composable
+private fun BackupTab(message: String?, onExport: () -> Unit, onRestore: () -> Unit) {
+    Text("数据备份", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+    Text("把孩子档案、学习计划与进度完整备份为文件，换机或重装后可还原。", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+
+    if (message != null) {
+        Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF1F8E9)) {
+            Text(message, fontSize = 13.sp, color = DeepGreen, modifier = Modifier.padding(12.dp))
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(onClick = onExport, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Sprout)) {
+            Text("导出备份")
+        }
+        Button(onClick = onRestore, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF558B2F))) {
+            Text("导入备份")
+        }
+    }
+    Text("导入后需重新打开 App 生效，当前数据将被备份内容覆盖。", fontSize = 12.sp, color = Color(0xFF9E9E9E))
+}
+
+@Composable
+private fun AboutTab(packages: List<ParentPackageUi>) {
+    Text("关于", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+    Text("小芽成长 · 儿童教育平台（本地化，无后端）", fontSize = 14.sp, color = Color(0xFF6D6D6D))
+    Text("资源与软件分离：教学内容来自可导入的资源包，全部离线运行。", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+    Text("已安装资源包 ${packages.size} 个", fontSize = 13.sp, color = Color(0xFF8D8D8D))
 }
 
 @Composable

@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var progressRecorder: com.xiaoya.growth.data.ProgressRecorder
     @Inject lateinit var childRepo: com.xiaoya.growth.data.ChildRepository
     @Inject lateinit var planRepo: com.xiaoya.growth.data.PlanRepository
+    @Inject lateinit var backupManager: com.xiaoya.growth.backup.BackupManager
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var profileId by mutableStateOf<String?>(null)
@@ -63,6 +64,38 @@ class MainActivity : ComponentActivity() {
 
         val pickZip = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) importZip(uri)
+        }
+
+        val exportBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    try {
+                        val size = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                            contentResolver.openOutputStream(uri)?.use { backupManager.exportTo(it) }
+                                ?: throw IllegalStateException("无法写入所选位置")
+                        }
+                        message = "备份已导出（${size / 1024} KB）"
+                    } catch (e: Exception) {
+                        message = "导出失败：${e.message ?: "未知错误"}"
+                    }
+                }
+            }
+        }
+
+        val restoreBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    try {
+                        kotlinx.coroutines.withContext(Dispatchers.IO) {
+                            contentResolver.openInputStream(uri)?.use { backupManager.stageRestore(it) }
+                                ?: throw IllegalStateException("无法读取所选文件")
+                        }
+                        message = "备份已就绪，请关闭并重新打开 App 完成还原"
+                    } catch (e: Exception) {
+                        message = "还原失败：${e.message ?: "未知错误"}"
+                    }
+                }
+            }
         }
 
         setContent {
@@ -86,6 +119,8 @@ class MainActivity : ComponentActivity() {
                     onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                     onCreateChild = { createChild(it) },
                     onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
+                    onExportBackup = { exportBackup.launch("kidsgarden-backup-${LocalDate.now()}.db") },
+                    onRestoreBackup = { restoreBackup.launch(arrayOf("application/octet-stream", "*/*")) },
                     onExit = { parentMode = false },
                 )
                 else -> ChildHome(
