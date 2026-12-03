@@ -106,7 +106,10 @@ fun VideoLessonActivity(
         error?.let { Text(it, fontSize = 14.sp, color = Color(0xFFC62828)) }
 
         Button(
-            onClick = { onFinished(watched) },
+            onClick = {
+                SfxPlayer.play(context, SfxPlayer.DONE)
+                onFinished(watched)
+            },
             enabled = reached || error != null,
         ) { Text(if (reached) "完成" else "看够 ${(watchRatio * 100).toInt()}% 才能完成", fontSize = 16.sp) }
     }

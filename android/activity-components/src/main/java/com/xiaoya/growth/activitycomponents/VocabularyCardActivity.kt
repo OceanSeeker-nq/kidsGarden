@@ -37,6 +37,7 @@ fun VocabularyCardActivity(
     val engine = remember(items) { VocabularyCardEngine(items) }
     var idx by remember(items) { mutableIntStateOf(0) }
     var done by remember(items) { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val item = items.getOrNull(idx)
 
     Column(
@@ -60,7 +61,10 @@ fun VocabularyCardActivity(
                     Button(onClick = {
                         val finished = engine.markSeenAndNext()
                         idx = engine.index
-                        if (finished) done = true
+                        if (finished) {
+                            done = true
+                            SfxPlayer.play(context, SfxPlayer.DONE)
+                        }
                     }) { Text(if (idx == items.size - 1) "学完啦" else "下一张") }
                 }
             }

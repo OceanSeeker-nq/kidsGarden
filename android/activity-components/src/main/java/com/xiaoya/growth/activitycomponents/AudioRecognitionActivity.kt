@@ -45,6 +45,7 @@ fun AudioRecognitionActivity(
     var idx by remember(rounds) { mutableIntStateOf(0) }
     var wrongPick by remember(rounds) { mutableStateOf<String?>(null) }
     var done by remember(rounds) { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val round = rounds.getOrNull(idx)
     val green = Color(0xFF33691E)
@@ -98,9 +99,20 @@ fun AudioRecognitionActivity(
                                     .size(width = 168.dp, height = 168.dp)
                                     .clickable {
                                         when (engine.answer(option.optionId)) {
-                                            AudioAnswer.FINISHED -> { wrongPick = null; done = true }
-                                            AudioAnswer.ADVANCED -> { wrongPick = null; idx = engine.index }
-                                            AudioAnswer.WRONG -> wrongPick = option.optionId
+                                            AudioAnswer.FINISHED -> {
+                                                wrongPick = null
+                                                done = true
+                                                SfxPlayer.play(context, SfxPlayer.DONE)
+                                            }
+                                            AudioAnswer.ADVANCED -> {
+                                                wrongPick = null
+                                                idx = engine.index
+                                                SfxPlayer.play(context, SfxPlayer.CORRECT)
+                                            }
+                                            AudioAnswer.WRONG -> {
+                                                wrongPick = option.optionId
+                                                SfxPlayer.play(context, SfxPlayer.WRONG)
+                                            }
                                             AudioAnswer.NO_ROUND -> Unit
                                         }
                                     },

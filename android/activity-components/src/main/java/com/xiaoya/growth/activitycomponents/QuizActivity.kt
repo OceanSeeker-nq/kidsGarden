@@ -46,6 +46,7 @@ fun QuizActivity(
     var idx by remember(questions) { mutableIntStateOf(0) }
     var picked by remember(questions) { mutableStateOf<String?>(null) }
     var done by remember(questions) { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val green = Color(0xFF33691E)
     val cream = Color(0xFFFFFBF0)
@@ -99,6 +100,10 @@ fun QuizActivity(
                                 if (picked != null) return@clickable
                                 picked = option.optionId
                                 engine.answer(option.optionId)
+                                SfxPlayer.play(
+                                    context,
+                                    if (option.optionId == q.correctOptionId) SfxPlayer.CORRECT else SfxPlayer.WRONG,
+                                )
                             },
                         shape = RoundedCornerShape(18.dp),
                         border = BorderStroke(if (picked != null && (isCorrect || isPicked)) 3.dp else 1.dp, borderColor),
@@ -127,7 +132,12 @@ fun QuizActivity(
                     )
                     Button(onClick = {
                         picked = null
-                        if (idx >= questions.size - 1) done = true else idx += 1
+                        if (idx >= questions.size - 1) {
+                            done = true
+                            SfxPlayer.play(context, SfxPlayer.DONE)
+                        } else {
+                            idx += 1
+                        }
                     }) { Text(if (idx >= questions.size - 1) "看结果" else "下一题") }
                 }
             }
