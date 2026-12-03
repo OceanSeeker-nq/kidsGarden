@@ -59,7 +59,7 @@ class DemoSeeder(private val db: XiaoyaDatabase, private val context: Context) {
             )
             existingProfileId
         } else {
-            val child = ChildRepository(db).createChild("我家", "小宝", now)
+            val child = ChildRepository(db).createChild("我家", "小宝", "panda", now)
             db.householdDao().upsertSetting(AppSetting(KEY_PROFILE, child.profileId, updatedAt = now))
             repo.createPlan(
                 child.profileId, result.productId, result.curriculumReleaseIds[0],
