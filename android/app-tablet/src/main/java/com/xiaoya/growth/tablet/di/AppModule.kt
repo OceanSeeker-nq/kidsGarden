@@ -5,6 +5,7 @@ import com.xiaoya.growth.core.database.XiaoyaDatabase
 import com.xiaoya.growth.data.ChildRepository
 import com.xiaoya.growth.data.DemoSeeder
 import com.xiaoya.growth.data.PackageImporter
+import com.xiaoya.growth.data.PackageInstaller
 import com.xiaoya.growth.data.PlanRepository
 import dagger.Module
 import dagger.Provides
@@ -31,4 +32,7 @@ object AppModule {
 
     @Provides @Singleton
     fun demoSeeder(db: XiaoyaDatabase, @ApplicationContext context: Context): DemoSeeder = DemoSeeder(db, context)
+
+    @Provides @Singleton
+    fun packageInstaller(db: XiaoyaDatabase, @ApplicationContext context: Context): PackageInstaller = PackageInstaller(db, context)
 }

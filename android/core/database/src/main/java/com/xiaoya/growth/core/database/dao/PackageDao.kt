@@ -48,4 +48,26 @@ interface PackageDao {
 
     @Query("SELECT * FROM product_enrollments WHERE profile_id = :profileId AND status = 'ACTIVE'")
     suspend fun listActiveEnrollments(profileId: String): List<ProductEnrollment>
+
+    @Query("UPDATE package_installations SET is_active = 0 WHERE package_id = :packageId AND is_active = 1")
+    suspend fun deactivateInstallations(packageId: String)
+
+    @Query(
+        "SELECT p.package_code AS packageCode, p.package_name AS packageName, r.version AS version, " +
+            "i.install_path AS installPath, i.installed_at AS installedAt " +
+            "FROM package_installations i " +
+            "JOIN packages p ON p.package_id = i.package_id " +
+            "JOIN package_releases r ON r.release_id = i.release_id " +
+            "WHERE i.is_active = 1 ORDER BY i.installed_at DESC"
+    )
+    suspend fun listActiveInstallations(): List<InstalledPackageRow>
 }
+
+/** 家长端资源管理列表投影。 */
+data class InstalledPackageRow(
+    val packageCode: String,
+    val packageName: String,
+    val version: String,
+    val installPath: String,
+    val installedAt: Long?,
+)

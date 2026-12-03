@@ -1,0 +1,193 @@
+package com.xiaoya.growth.feature.parent
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val DeepGreen = Color(0xFF33691E)
+private val Sprout = Color(0xFF7CB342)
+
+data class ParentPackageUi(
+    val packageCode: String,
+    val packageName: String,
+    val version: String,
+    val installedAt: Long?,
+)
+
+/**
+ * 家长模式首页（轻量）：资源管理 / 孩子管理 / 数据备份 / 关于。
+ * 宽屏左侧导航，窄屏顶部标签；资源管理为核心，支持导入 zip 与查看已安装包。
+ */
+@Composable
+fun ParentHome(
+    packages: List<ParentPackageUi>,
+    importing: Boolean,
+    message: String?,
+    onImportClick: () -> Unit,
+    onExit: () -> Unit,
+) {
+    var tab by remember { mutableStateOf(0) }
+    val tabs = listOf("资源管理", "孩子管理", "数据备份", "关于")
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFFFAFAFA))) {
+        val wide = maxWidth >= 600.dp
+        if (wide) {
+            Row(Modifier.fillMaxSize()) {
+                SideNav(tabs, tab, { tab = it }, onExit)
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    TabContent(tab, packages, importing, message, onImportClick)
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEachIndexed { i, label ->
+                        TextButton(onClick = { tab = i }) {
+                            Text(label, fontSize = 13.sp, color = if (tab == i) DeepGreen else Color(0xFF8D8D8D), fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f)) { TabContent(tab, packages, importing, message, onImportClick) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SideNav(tabs: List<String>, current: Int, onSelect: (Int) -> Unit, onExit: () -> Unit) {
+    Surface(color = Color.White, modifier = Modifier.width(200.dp).fillMaxHeight(), shadowElevation = 2.dp) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("家长模式", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+            Text("小芽成长", fontSize = 12.sp, color = Color(0xFF9E9E9E))
+            Box(Modifier.padding(vertical = 8.dp))
+            tabs.forEachIndexed { i, label ->
+                Surface(
+                    onClick = { onSelect(i) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (current == i) Color(0xFFF1F8E9) else Color.Transparent,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        label,
+                        fontSize = 15.sp,
+                        color = if (current == i) DeepGreen else Color(0xFF6D6D6D),
+                        fontWeight = if (current == i) FontWeight.Bold else FontWeight.Normal,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                    )
+                }
+            }
+            Box(Modifier.weight(1f))
+            TextButton(onClick = onExit) { Text("退出家长模式", color = Color(0xFF8D8D8D)) }
+        }
+    }
+}
+
+@Composable
+private fun TabContent(
+    tab: Int,
+    packages: List<ParentPackageUi>,
+    importing: Boolean,
+    message: String?,
+    onImportClick: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        when (tab) {
+            0 -> ResourceTab(packages, importing, message, onImportClick)
+            else -> {
+                val title = listOf("资源管理", "孩子管理", "数据备份", "关于")[tab]
+                Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                Text("该功能即将上线。", fontSize = 14.sp, color = Color(0xFF8D8D8D))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResourceTab(
+    packages: List<ParentPackageUi>,
+    importing: Boolean,
+    message: String?,
+    onImportClick: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Column {
+            Text("资源管理", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+            Text("导入教学资源包（.zip），离线可用", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+        }
+        Button(
+            onClick = onImportClick,
+            enabled = !importing,
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Sprout),
+        ) {
+            if (importing) {
+                CircularProgressIndicator(Modifier.width(18.dp), color = Color.White, strokeWidth = 2.dp)
+            } else {
+                Text("导入资源包")
+            }
+        }
+    }
+
+    if (message != null) {
+        Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF1F8E9)) {
+            Text(message, fontSize = 13.sp, color = DeepGreen, modifier = Modifier.padding(12.dp))
+        }
+    }
+
+    if (packages.isEmpty()) {
+        Text("还没有安装任何资源包。", fontSize = 14.sp, color = Color(0xFF9E9E9E))
+    } else {
+        packages.forEach { p ->
+            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(p.packageName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                        Text("${p.packageCode} · v${p.version}", fontSize = 12.sp, color = Color(0xFF9E9E9E))
+                    }
+                    Text(p.installedAt?.let { formatDate(it) } ?: "", fontSize = 12.sp, color = Color(0xFF9E9E9E))
+                }
+            }
+        }
+    }
+}
+
+private fun formatDate(ts: Long): String =
+    SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(ts))
