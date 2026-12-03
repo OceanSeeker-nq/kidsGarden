@@ -114,38 +114,38 @@
     },
     {
       "path": "resources/images/apple.jpg",
-      "sha256": "e3feff56eccba71c77e02832fbae2d8cac59bcd805046cf7f2672010ec04800e",
-      "size": 2624235,
+      "sha256": "99992647e757703aa4b99372d1e2c880487a1a8c5a8166d031b6042c3b3e9392",
+      "size": 48150,
       "required": true
     },
     {
       "path": "resources/images/banana.jpg",
-      "sha256": "db1eb55fd5112dccebbc483379e4b4ad569bb65570f598242daadc27286410df",
-      "size": 2554638,
+      "sha256": "17d7d11a5f6cb30bb6f45a5beac6f0f770de0fecbd0c127e75cdc1bdc30e8d53",
+      "size": 43455,
       "required": true
     },
     {
       "path": "resources/images/cover.jpg",
-      "sha256": "d2cb7fd8841f370196227a542fb5506fe63b3ff4357444cf1be623dc44b8aefc",
-      "size": 3106300,
+      "sha256": "917c9c5dfc11c4c99d88631df7f129d5bc66dfc85fca454fb2cb448e9ccd484c",
+      "size": 69097,
       "required": true
     },
     {
       "path": "resources/images/grapes.jpg",
-      "sha256": "46450c3f23d8d20b135caceb1e9ed6c4ab84f691e143ea622b1332f37aa25e16",
-      "size": 2725691,
+      "sha256": "fb89d736978aed5b9dfc8dd9adab831289ece9554c73818195bfd9a13ab29d69",
+      "size": 65352,
       "required": true
     },
     {
       "path": "resources/images/icon.jpg",
-      "sha256": "b1f55ae672a9510a2db4e62eea6687f80bb766f3f0d8d4f43e4c656918780227",
-      "size": 2637887,
+      "sha256": "e080fc1d480f3d0930b0aeff975f431bd00ac4d1fe9f7b5787a098310c5fdd14",
+      "size": 65025,
       "required": true
     },
     {
       "path": "resources/images/orange.jpg",
-      "sha256": "09d8d1e9d1ddb37f0d98df9567fff66cf7e9e887ab4ff9939610ba1efd1736ce",
-      "size": 2651880,
+      "sha256": "898874e291f351885926063e8539549ea088a7e7deadef7956066c26b692f24d",
+      "size": 50066,
       "required": true
     },
     {
