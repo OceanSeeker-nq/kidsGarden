@@ -236,7 +236,8 @@ class MainActivity : ComponentActivity() {
 
     private fun openTask(t: TodayTask) {
         val cfg = runCatching { Json.parseToJsonElement(t.configJson ?: "{}").jsonObject }.getOrNull()
-        if (t.activityType == "audio_recognition") {
+        val type = t.activityType ?: "vocabulary_card"
+        if (type == "audio_recognition") {
             val rounds = cfg?.get("rounds")?.jsonArray?.mapNotNull { el ->
                 val o = el.jsonObject
                 val id = o["round_id"]?.jsonPrimitive?.content ?: return@mapNotNull null
@@ -256,7 +257,7 @@ class MainActivity : ComponentActivity() {
                     correctOptionId = correct,
                 )
             } ?: emptyList()
-            running = RunningActivity(t.id, activityType = t.activityType, rounds = rounds)
+            running = RunningActivity(t.id, activityType = type, rounds = rounds)
         } else {
             val items = cfg?.get("items")?.jsonArray?.map { el ->
                 val o = el.jsonObject
@@ -267,7 +268,7 @@ class MainActivity : ComponentActivity() {
                     audio = o["audio"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
                 )
             } ?: emptyList()
-            running = RunningActivity(t.id, activityType = t.activityType, items = items)
+            running = RunningActivity(t.id, activityType = type, items = items)
         }
         scope.launch {
             val session = activityRecorder.start(t.id)
