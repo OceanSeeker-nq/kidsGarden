@@ -236,10 +236,10 @@ private fun CircleIcon(emoji: String, s: Float, onClick: (() -> Unit)?) {
 private fun Segmented(tab: Int, s: Float, onTab: (Int) -> Unit) {
     Surface(
         shape = CircleShape,
-        color = Color.White,
-        shadowElevation = (3 * s).dp,
+        color = Color(0xFFF6F0E4),
+        shadowElevation = (5 * s).dp,
     ) {
-        Row(Modifier.padding((3 * s).dp), horizontalArrangement = Arrangement.spacedBy((2 * s).dp)) {
+        Row(Modifier.padding((4 * s).dp), horizontalArrangement = Arrangement.spacedBy((2 * s).dp)) {
             SegItem("🥕", "Today", tab == 0, s) { onTab(0) }
             SegItem("🐟", "探索", tab == 1, s) { onTab(1) }
         }
@@ -251,19 +251,20 @@ private fun SegItem(emoji: String, label: String, active: Boolean, s: Float, onC
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = if (active) Color(0xFFFDF2E4) else Color.Transparent,
+        color = if (active) Color.White else Color.Transparent,
+        shadowElevation = if (active) (3 * s).dp else 0.dp,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy((5 * s).dp),
-            modifier = Modifier.padding(horizontal = (14 * s).dp, vertical = (6 * s).dp),
+            horizontalArrangement = Arrangement.spacedBy((8 * s).dp),
+            modifier = Modifier.padding(horizontal = (28 * s).dp, vertical = (9 * s).dp),
         ) {
-            Text(emoji, fontSize = (15 * s).sp)
+            Text(emoji, fontSize = (19 * s).sp)
             Text(
                 label,
-                fontSize = (15 * s).sp,
-                fontWeight = if (active) FontWeight.Black else FontWeight.Medium,
-                color = if (active) Brown else Color(0xFF6D6D6D),
+                fontSize = (17 * s).sp,
+                fontWeight = if (active) FontWeight.Black else FontWeight.SemiBold,
+                color = if (active) Brown else Color(0xFF7A7A7A),
             )
         }
     }
@@ -369,19 +370,21 @@ private fun ColumnScope.ModuleRow(
             return@Box
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val cardH = maxHeight
+            // 设计稿卡宽:卡高 ≈ 1.11:1，一屏露出约 3.45 张。
             val byWidth = (maxWidth - gap * 3) / 3.45f
-            val byHeight = cardH * 0.86f
+            val byHeight = maxHeight / 1.11f
             val cardW = if (byWidth < byHeight) byWidth else byHeight
+            val cardH = cardW / 1.11f
             Row(
                 Modifier.fillMaxSize().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalAlignment = Alignment.Top,
             ) {
                 modules.forEach { m ->
                     ModuleCard3D(
                         module = m,
                         s = s,
-                        modifier = Modifier.width(cardW).fillMaxHeight(),
+                        modifier = Modifier.width(cardW).height(cardH),
                         onOpen = { onOpen(m) },
                         onQuickStart = onQuickStart?.let { cb -> { m.nextTask?.let { cb(it) } } },
                     )
@@ -401,31 +404,33 @@ private fun ModuleCard3D(
     onOpen: () -> Unit,
     onQuickStart: (() -> Unit)?,
 ) {
-    val shape = RoundedCornerShape((22 * s).dp)
-    val depth = (8 * s).dp
-    Box(modifier.clickable(onClick = onOpen)) {
-        // 底层：深一档的同色，露出底边形成 3D 厚度
+    BoxWithConstraints(modifier.clickable(onClick = onOpen)) {
+        // 卡内一切尺寸按卡宽换算（设计稿卡宽 ≈300dp 为基准），换屏幕不变形。
+        val cs = (maxWidth.value / 300f).coerceIn(0.62f, 1.9f)
+        val shape = RoundedCornerShape((20 * cs).dp)
+        val depth = (9 * cs).dp
+        // 底层：深一档同色，露出底边形成 3D 厚度
         Box(Modifier.matchParentSize().clip(shape).background(module.accent.edgeColor()))
         Column(
             Modifier.fillMaxWidth().fillMaxHeight().padding(bottom = depth).clip(shape)
                 .background(module.accent)
-                .padding((12 * s).dp),
-            verticalArrangement = Arrangement.spacedBy((8 * s).dp),
+                .padding(horizontal = (14 * cs).dp, vertical = (12 * cs).dp),
+            verticalArrangement = Arrangement.spacedBy((7 * cs).dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     module.name,
-                    fontSize = (17 * s).sp,
+                    fontSize = (20 * cs).sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
-                Text("›", fontSize = (22 * s).sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("›", fontSize = (24 * cs).sp, fontWeight = FontWeight.Bold, color = Color.White)
             }
 
             Box(
-                Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape((16 * s).dp))
+                Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape((14 * cs).dp))
                     .background(Color.White.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -438,35 +443,35 @@ private fun ModuleCard3D(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    Text(module.badge, fontSize = (44 * s).sp)
+                    Text(module.badge, fontSize = (46 * cs).sp)
                 }
             }
 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((1 * s).dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((1 * cs).dp)) {
                     Text(
                         module.primary,
-                        fontSize = (14 * s).sp,
+                        fontSize = (16 * cs).sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White,
                         maxLines = 1,
                     )
                     Text(
                         module.secondary,
-                        fontSize = (11 * s).sp,
-                        color = Color.White.copy(alpha = 0.82f),
+                        fontSize = (12 * cs).sp,
+                        color = Color.White.copy(alpha = 0.85f),
                         maxLines = 1,
                     )
                 }
-                Spacer(Modifier.width((6 * s).dp))
+                Spacer(Modifier.width((6 * cs).dp))
                 Surface(
                     onClick = { onQuickStart?.invoke() ?: onOpen() },
                     shape = CircleShape,
                     color = Color.White.copy(alpha = 0.26f),
-                    modifier = Modifier.size((34 * s).dp),
+                    modifier = Modifier.size((40 * cs).dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(module.badge, fontSize = (15 * s).sp)
+                        Text(module.badge, fontSize = (18 * cs).sp)
                     }
                 }
             }
@@ -539,12 +544,15 @@ private fun ModuleDetail(
                 }
             } else {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // 详情项卡：宽:高 ≈ 1:1.22，一屏约 4.2 张
                     val byWidth = (maxWidth - gap * 3) / 4.2f
-                    val byHeight = maxHeight * 0.72f
+                    val byHeight = maxHeight / 1.22f
                     val cardW = if (byWidth < byHeight) byWidth else byHeight
+                    val cardH = cardW * 1.22f
                     Row(
                         Modifier.fillMaxSize().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(gap),
+                        verticalAlignment = Alignment.Top,
                     ) {
                         if (module.tasks.isNotEmpty()) {
                             module.tasks.forEach { t ->
@@ -560,7 +568,7 @@ private fun ModuleDetail(
                                         else -> "开始 ▶"
                                     },
                                     s = s,
-                                    modifier = Modifier.width(cardW).fillMaxHeight(),
+                                    modifier = Modifier.width(cardW).height(cardH),
                                     onClick = { if (!t.locked) onTaskClick(t) },
                                 )
                             }
@@ -574,7 +582,7 @@ private fun ModuleDetail(
                                     cover = a.coverPath,
                                     statusLabel = "试玩 ▶",
                                     s = s,
-                                    modifier = Modifier.width(cardW).fillMaxHeight(),
+                                    modifier = Modifier.width(cardW).height(cardH),
                                     onClick = { onFreePlay(a) },
                                 )
                             }
@@ -598,18 +606,20 @@ private fun ItemCard3D(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape((18 * s).dp)
-    val depth = (7 * s).dp
-    Box(modifier.clickable(onClick = onClick)) {
+    BoxWithConstraints(modifier.clickable(onClick = onClick)) {
+        // 项卡内部也按卡宽换算（基准 190dp），保证任何屏幕上图文比例一致。
+        val cs = (maxWidth.value / 190f).coerceIn(0.6f, 2.0f)
+        val shape = RoundedCornerShape((18 * cs).dp)
+        val depth = (7 * cs).dp
         Box(Modifier.matchParentSize().clip(shape).background(accent.edgeColor()))
         Column(
             Modifier.fillMaxWidth().fillMaxHeight().padding(bottom = depth).clip(shape)
                 .background(Color.White)
-                .padding((11 * s).dp),
-            verticalArrangement = Arrangement.spacedBy((7 * s).dp),
+                .padding((11 * cs).dp),
+            verticalArrangement = Arrangement.spacedBy((7 * cs).dp),
         ) {
             Box(
-                Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape((13 * s).dp))
+                Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape((13 * cs).dp))
                     .background(accent.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -621,27 +631,27 @@ private fun ItemCard3D(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    Text(emoji, fontSize = (34 * s).sp)
+                    Text(emoji, fontSize = (34 * cs).sp)
                 }
             }
             Text(
                 title,
-                fontSize = (13 * s).sp,
+                fontSize = (13 * cs).sp,
                 fontWeight = FontWeight.Bold,
                 color = Brown,
                 maxLines = 2,
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("$emoji $typeLabel", fontSize = (10 * s).sp, color = SoftText, maxLines = 1)
+                Text("$emoji $typeLabel", fontSize = (10 * cs).sp, color = SoftText, maxLines = 1)
                 Spacer(Modifier.weight(1f))
                 Surface(shape = CircleShape, color = accent.copy(alpha = 0.14f)) {
                     Text(
                         statusLabel,
-                        fontSize = (10 * s).sp,
+                        fontSize = (10 * cs).sp,
                         fontWeight = FontWeight.Bold,
                         color = accent,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = (7 * s).dp, vertical = (2 * s).dp),
+                        modifier = Modifier.padding(horizontal = (7 * cs).dp, vertical = (2 * cs).dp),
                     )
                 }
             }
