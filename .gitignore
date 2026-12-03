@@ -25,3 +25,5 @@ android/core/database/schemas/
 # 系统文件
 Thumbs.db
 .DS_Store
+# fig 解析脚本的依赖
+node_modules/
