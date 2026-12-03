@@ -194,6 +194,8 @@ private fun TodayContent(
                     trackColor = Color(0xFFEDE7D8),
                 )
             }
+            Spacer(Modifier.width((8 * s).dp))
+            Text("☀️", fontSize = (22 * s).sp)
         }
 
         // 卡位区：占满剩余高度，横向滚动，绝不纵向滚动
@@ -213,6 +215,8 @@ private fun TodayContent(
                 }
             } else {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // 设计稿：正在学的那张卡有绿色描边 + 抬升，指引孩子从哪开始。
+                    val currentGroup = groups.firstOrNull { !it.allDone && !it.locked }
                     val visible = groups.size.coerceAtMost(4)
                     val byWidth = (maxWidth - gap * (visible - 1)) / visible
                     val byHeight = maxHeight * 0.78f
@@ -230,6 +234,7 @@ private fun TodayContent(
                                 group = g,
                                 s = s,
                                 modifier = Modifier.width(cardWidth).fillMaxHeight(),
+                                isCurrent = g == currentGroup,
                                 onClick = { (g.next ?: g.tasks.firstOrNull())?.let(onTaskClick) },
                             )
                         }
@@ -245,12 +250,19 @@ private fun GroupCard(
     group: TodayGroup,
     s: Float,
     modifier: Modifier = Modifier,
+    isCurrent: Boolean = false,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape((24 * s).dp),
         color = group.surface,
+        border = if (isCurrent) {
+            androidx.compose.foundation.BorderStroke((3 * s).dp.coerceAtLeast(2.dp), Sprout)
+        } else {
+            null
+        },
+        shadowElevation = if (isCurrent) (10 * s).dp else (2 * s).dp,
         modifier = modifier,
     ) {
         Column(
