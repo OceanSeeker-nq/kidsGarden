@@ -71,10 +71,18 @@ interface LearningDao {
             "LEFT JOIN task_activity_bindings tab ON tab.task_definition_id = td.task_definition_id " +
             "LEFT JOIN activity_definitions ad ON ad.activity_definition_id = tab.activity_definition_id " +
             "LEFT JOIN task_progress tp ON tp.task_instance_id = ti.task_instance_id " +
-            "WHERE ti.profile_id = :profileId AND ti.scheduled_date = :date " +
+            "WHERE ti.profile_id = :profileId AND ti.scheduled_date = :date AND ti.status != 'CANCELLED' " +
             "ORDER BY td.sort_order, tab.sort_order"
     )
     suspend fun todayRows(profileId: String, date: String): List<TodayTaskRow>
+
+    /** 归档旧计划时，把今天及以后未完成的实例作废，避免与迁移后的新计划重复。 */
+    @Query(
+        "UPDATE task_instances SET status = 'CANCELLED', updated_at = :now " +
+            "WHERE learning_plan_id = :planId AND scheduled_date >= :fromDate " +
+            "AND status IN ('AVAILABLE', 'IN_PROGRESS')"
+    )
+    suspend fun cancelUpcomingInstances(planId: String, fromDate: String, now: Long): Int
 
     /** 家长端学习记录：某孩子最近的活动作答结果（按完成时间倒序）。 */
     @Query(

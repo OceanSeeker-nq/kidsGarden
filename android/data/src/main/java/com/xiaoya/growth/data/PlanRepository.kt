@@ -127,6 +127,24 @@ class PlanRepository(
     }
 
     /**
+     * 内置示例包升级时使用：把当前所有 ACTIVE 计划归档，并作废它们今天及以后未完成的实例，
+     * 让随后创建的新计划独占 Today，不会出现两套并行任务。
+     */
+    suspend fun archiveActivePlans(
+        profileId: String,
+        fromDate: LocalDate,
+        now: Long = System.currentTimeMillis(),
+    ): Int {
+        var archived = 0
+        db.learningDao().listActivePlans(profileId).forEach { plan ->
+            db.learningDao().cancelUpcomingInstances(plan.learningPlanId, fromDate.toString(), now)
+            db.learningDao().updatePlan(plan.copy(status = "CANCELLED", updatedAt = now))
+            archived += 1
+        }
+        return archived
+    }
+
+    /**
      * retry_of：为一次已完成的实例生成「重学」实例，新实例通过 retry_of_task_instance_id 指回原实例，
      * 便于家谱式追溯；原实例与历史结果均不改动（学习事实不可变）。
      */

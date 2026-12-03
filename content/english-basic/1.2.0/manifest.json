@@ -1,0 +1,158 @@
+{
+  "manifest_version": "1.0",
+  "schema_version": 1,
+  "package_id": "english-basic",
+  "product_id": "english",
+  "package_name": "英语启蒙基础包",
+  "product_name": "英语启蒙",
+  "package_version": "1.2.0",
+  "min_app_version": "1.0.0",
+  "description": "水果单元：认识 Apple、Banana、Orange、Grapes，含单词卡、听音、选图与测验。",
+  "icon": "resources/images/icon.jpg",
+  "release_notes": "1.2.0：新增第 5 课「看视频」（字母歌），发音换成真人录音与本地合成音。",
+  "curricula": [
+    "curriculum/curriculum.json"
+  ],
+  "activities": [
+    "activities/fruit-cards.json",
+    "activities/fruit-listening.json",
+    "activities/fruit-choice.json",
+    "activities/fruit-quiz.json",
+    "activities/fruit-quiz-advanced.json",
+    "activities/video-alphabet.json"
+  ],
+  "files": [
+    {
+      "path": "activities/fruit-cards.json",
+      "sha256": "876543f92f8635a8134110d5229e2ab85c4f71743e096ed964179c905c75d884",
+      "size": 1010,
+      "required": true
+    },
+    {
+      "path": "activities/fruit-choice.json",
+      "sha256": "757b457b75d05d3a4af02412527161e4c2075bdece2f149bdac54d608f57b3b0",
+      "size": 2082,
+      "required": true
+    },
+    {
+      "path": "activities/fruit-listening.json",
+      "sha256": "19f836104f7d332bc74d755e00d5c13aff00929df72bb9c6825fbb3fc962c3bd",
+      "size": 2241,
+      "required": true
+    },
+    {
+      "path": "activities/fruit-quiz-advanced.json",
+      "sha256": "8b2c34300800db375f2dbd1ec5c3b20e5adb9882a18afb3f6cbd17740897dc9d",
+      "size": 1849,
+      "required": true
+    },
+    {
+      "path": "activities/fruit-quiz.json",
+      "sha256": "4acebbe696cf67c467a59505b89ed210ea260734d56ce1b8320cc00cafd8bb08",
+      "size": 1687,
+      "required": true
+    },
+    {
+      "path": "activities/video-alphabet.json",
+      "sha256": "5d67bada53ba487b2663bd58b260c34888875c1c02e27a0a89b6287d15377436",
+      "size": 502,
+      "required": true
+    },
+    {
+      "path": "curriculum/curriculum.json",
+      "sha256": "7321245a3edca8b80867f65e8bb4fd021bf1c38ed6863bfc139163823372dc41",
+      "size": 3825,
+      "required": true
+    },
+    {
+      "path": "resources/audio/apple.ogg",
+      "sha256": "4b4e55408b35c8663c67b21f49a0b21016e0371fe7ba9b3e90648bfce7f5d8d0",
+      "size": 14420,
+      "required": true
+    },
+    {
+      "path": "resources/audio/apple.wav",
+      "sha256": "df2137c48ea6dad98f45f613830f64853020b40582c3332a030bf8bf6df17074",
+      "size": 272256,
+      "required": true
+    },
+    {
+      "path": "resources/audio/banana.mp3",
+      "sha256": "737852ef1250cd6285b02645390edd0c376b3bf12c60f05cfaf0beb48cc2e1f3",
+      "size": 10221,
+      "required": true
+    },
+    {
+      "path": "resources/audio/banana.ogg",
+      "sha256": "67b1b65f684488ec2fe1faabdc50f7f772c7aade9f5a19b467e29ad6c5a83826",
+      "size": 11049,
+      "required": true
+    },
+    {
+      "path": "resources/audio/grapes.mp3",
+      "sha256": "f5b612a4d21283a011679b49655af1d299e5dfb9790d03cda56fc1e785500e9c",
+      "size": 7533,
+      "required": true
+    },
+    {
+      "path": "resources/audio/grapes.wav",
+      "sha256": "d6b71707fde0660930c82c78d7700b16f267d83a6aa31e370d44a7c50457db4d",
+      "size": 79398,
+      "required": true
+    },
+    {
+      "path": "resources/audio/orange.mp3",
+      "sha256": "0fbe0c2dc0558f85696dd07f08d5c353383049a37d7825ffb15f1d41cd6f4061",
+      "size": 10221,
+      "required": true
+    },
+    {
+      "path": "resources/audio/orange.wav",
+      "sha256": "cb3a67eaeaa22fe936a3bfada45ea83eb6c2833d4f59cb38a654e8487bcd7fba",
+      "size": 81824,
+      "required": true
+    },
+    {
+      "path": "resources/images/apple.jpg",
+      "sha256": "e3feff56eccba71c77e02832fbae2d8cac59bcd805046cf7f2672010ec04800e",
+      "size": 2624235,
+      "required": true
+    },
+    {
+      "path": "resources/images/banana.jpg",
+      "sha256": "db1eb55fd5112dccebbc483379e4b4ad569bb65570f598242daadc27286410df",
+      "size": 2554638,
+      "required": true
+    },
+    {
+      "path": "resources/images/cover.jpg",
+      "sha256": "d2cb7fd8841f370196227a542fb5506fe63b3ff4357444cf1be623dc44b8aefc",
+      "size": 3106300,
+      "required": true
+    },
+    {
+      "path": "resources/images/grapes.jpg",
+      "sha256": "46450c3f23d8d20b135caceb1e9ed6c4ab84f691e143ea622b1332f37aa25e16",
+      "size": 2725691,
+      "required": true
+    },
+    {
+      "path": "resources/images/icon.jpg",
+      "sha256": "b1f55ae672a9510a2db4e62eea6687f80bb766f3f0d8d4f43e4c656918780227",
+      "size": 2637887,
+      "required": true
+    },
+    {
+      "path": "resources/images/orange.jpg",
+      "sha256": "09d8d1e9d1ddb37f0d98df9567fff66cf7e9e887ab4ff9939610ba1efd1736ce",
+      "size": 2651880,
+      "required": true
+    },
+    {
+      "path": "resources/video/alphabet.webm",
+      "sha256": "943a318de6900313d1e6bbcfec15578c7f2e356c5b3944d1ea90cb47651cb41e",
+      "size": 2569218,
+      "required": true
+    }
+  ]
+}
