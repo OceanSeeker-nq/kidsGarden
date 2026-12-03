@@ -27,3 +27,6 @@ Thumbs.db
 .DS_Store
 # fig 解析脚本的依赖
 node_modules/
+
+# fig 中间产物
+tools/fig-inspect/*.bin
