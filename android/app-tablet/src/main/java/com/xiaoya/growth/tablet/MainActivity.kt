@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
     private var stageLabel by mutableStateOf("")
     private var discoverPacks by mutableStateOf<List<com.xiaoya.growth.feature.tablet.DiscoverPack>>(emptyList())
     private var parentTasks by mutableStateOf<List<ParentTaskUi>>(emptyList())
+    private var parentPlans by mutableStateOf<List<com.xiaoya.growth.feature.parent.ParentPlanUi>>(emptyList())
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
     private var importing by mutableStateOf(false)
@@ -202,6 +203,19 @@ class MainActivity : ComponentActivity() {
                                     refreshToday()
                                 }
                             },
+                            plans = parentPlans,
+                            onTogglePlan = { planId, pause ->
+                                scope.launch {
+                                    val ok = if (pause) planRepo.pausePlan(planId) else planRepo.resumePlan(planId)
+                                    message = when {
+                                        !ok -> "该计划状态已变化，请重试"
+                                        pause -> "已暂停该学习计划，今日任务已清空"
+                                        else -> "已恢复，将从今天重新安排"
+                                    }
+                                    refreshToday()
+                                    refreshPackages()
+                                }
+                            },
                             onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                             onCreateChild = { name, avatar -> createChild(name, avatar) },
                             onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
@@ -270,8 +284,14 @@ class MainActivity : ComponentActivity() {
                 locked = it.locked,
             )
         }
-        childName = db.householdDao().getChildByProfile(pid)?.displayName ?: "小朋友"
-        avatarKey = db.householdDao().getChildByProfile(pid)?.avatarPath
+        parentPlans = db.learningDao().listRunningPlans(pid).map {
+            com.xiaoya.growth.feature.parent.ParentPlanUi(
+                planId = it.learningPlanId,
+                name = it.planName,
+                paused = it.status == "PAUSED",
+            )
+        }
+        childName = db.householdDao().getChildByProfile(pid)?.displayName ?: "小朋友"        avatarKey = db.householdDao().getChildByProfile(pid)?.avatarPath
         stageLabel = buildString {
             val names = db.packageDao().listActiveInstallations().map { it.packageName }.distinct()
             if (names.isNotEmpty()) append(names.joinToString(" + "))

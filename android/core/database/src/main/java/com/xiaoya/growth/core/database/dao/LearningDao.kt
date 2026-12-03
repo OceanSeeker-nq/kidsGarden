@@ -32,6 +32,13 @@ interface LearningDao {
     @Query("SELECT * FROM learning_plans WHERE profile_id = :profileId AND status = 'ACTIVE'")
     suspend fun listActivePlans(profileId: String): List<LearningPlan>
 
+    /** 家长端计划列表：ACTIVE + PAUSED（暂停中也要能恢复）。 */
+    @Query("SELECT * FROM learning_plans WHERE profile_id = :profileId AND status IN ('ACTIVE','PAUSED') ORDER BY created_at")
+    suspend fun listRunningPlans(profileId: String): List<LearningPlan>
+
+    @Query("SELECT * FROM learning_plans WHERE learning_plan_id = :planId")
+    suspend fun getPlan(planId: String): LearningPlan?
+
     @Query("SELECT * FROM task_instances WHERE profile_id = :profileId AND scheduled_date = :date ORDER BY created_at")
     suspend fun listInstancesForDate(profileId: String, date: String): List<TaskInstance>
 
@@ -80,11 +87,11 @@ interface LearningDao {
     )
     suspend fun todayRows(profileId: String, date: String): List<TodayTaskRow>
 
-    /** 归档旧计划时，把今天及以后未完成的实例作废，避免与迁移后的新计划重复。 */
+    /** 归档/暂停计划时，把今天及以后未完成的实例作废（含仍锁着的），避免恢复后与重排的实例重复。 */
     @Query(
         "UPDATE task_instances SET status = 'CANCELLED', updated_at = :now " +
             "WHERE learning_plan_id = :planId AND scheduled_date >= :fromDate " +
-            "AND status IN ('AVAILABLE', 'IN_PROGRESS')"
+            "AND status IN ('AVAILABLE', 'IN_PROGRESS', 'LOCKED')"
     )
     suspend fun cancelUpcomingInstances(planId: String, fromDate: String, now: Long): Int
 

@@ -106,7 +106,8 @@ class PlanRepository(
         var created = 0
         // 平台化：一个孩子可同时持有多门课程（多个 ACTIVE 计划），逐个计划续排，互不干扰。
         plans.forEach { plan ->
-            if (todayInstances.any { it.learningPlanId == plan.learningPlanId }) return@forEach
+            // 已作废（CANCELLED）的实例不算数：计划暂停后恢复时要能重新排。
+            if (todayInstances.any { it.learningPlanId == plan.learningPlanId && it.status != "CANCELLED" }) return@forEach
             val taskDefs = db.curriculumDao().listTaskDefinitions(plan.curriculumReleaseId)
             if (taskDefs.isEmpty()) return@forEach
             val schedulable = taskDefs.map {
@@ -120,7 +121,7 @@ class PlanRepository(
                 } else {
                     db.learningDao().listInstancesForDate(profileId, day.date.toString())
                 }
-                if (dayInstances.any { it.learningPlanId == plan.learningPlanId }) {
+                if (dayInstances.any { it.learningPlanId == plan.learningPlanId && it.status != "CANCELLED" }) {
                     return@forEachIndexed
                 }
                 val scheduleId = UUID.randomUUID().toString()
@@ -189,7 +190,10 @@ class PlanRepository(
         if (room <= 0) return 0
         val todayDefs = todays.map { it.taskDefinitionId }.toMutableSet()
         var carried = 0
+        // 已暂停（PAUSED）计划的欠账不再结转，否则暂停后 Today 又会冒出任务。
+        val activePlanIds = db.learningDao().listActivePlans(profileId).map { it.learningPlanId }.toSet()
         db.learningDao().listUnfinishedBefore(profileId, today).forEach { inst ->
+            if (inst.learningPlanId !in activePlanIds) return@forEach
             if (room <= 0) return@forEach
             if (!todayDefs.add(inst.taskDefinitionId)) return@forEach
             db.learningDao().updateTaskInstance(inst.copy(scheduledDate = today, updatedAt = now))
@@ -218,6 +222,46 @@ class PlanRepository(
                 archived += 1
             }
         return archived
+    }
+
+    /**
+     * 暂停计划（出门/生病）：状态置 PAUSED，并作废今天及以后未完成的实例（含锁着的），
+     * 于是 Today 清空、不再续排；恢复时从今天重新排，历史记录全部保留。
+     */
+    suspend fun pausePlan(
+        planId: String,
+        fromDate: LocalDate = LocalDate.now(),
+        now: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val plan = db.learningDao().getPlan(planId) ?: return false
+        if (plan.status != "ACTIVE") return false
+        db.learningDao().cancelUpcomingInstances(planId, fromDate.toString(), now)
+        db.learningDao().updatePlan(plan.copy(status = "PAUSED", updatedAt = now))
+        events.record(
+            profileId = plan.profileId,
+            eventType = EventRecorder.PLAN_PAUSED,
+            aggregateType = "plan",
+            aggregateId = planId,
+            payloadJson = "{\"from_date\":\"$fromDate\"}",
+            now = now,
+        )
+        return true
+    }
+
+    /** 恢复计划：状态置回 ACTIVE，下次刷新 Today 时 `ensureInstancesForDate` 会从今天重新排。 */
+    suspend fun resumePlan(planId: String, now: Long = System.currentTimeMillis()): Boolean {
+        val plan = db.learningDao().getPlan(planId) ?: return false
+        if (plan.status != "PAUSED") return false
+        db.learningDao().updatePlan(plan.copy(status = "ACTIVE", updatedAt = now))
+        events.record(
+            profileId = plan.profileId,
+            eventType = EventRecorder.PLAN_RESUMED,
+            aggregateType = "plan",
+            aggregateId = planId,
+            payloadJson = "{\"resumed_at\":$now}",
+            now = now,
+        )
+        return true
     }
 
     /**

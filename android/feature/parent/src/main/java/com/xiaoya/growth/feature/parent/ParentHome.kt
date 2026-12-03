@@ -89,6 +89,13 @@ data class ParentRecordUi(
     val timeLabel: String,
 )
 
+/** 家长端计划行（可暂停/恢复）。 */
+data class ParentPlanUi(
+    val planId: String,
+    val name: String,
+    val paused: Boolean,
+)
+
 /** 家长端今日任务行（可跳过卡住的任务）。 */
 data class ParentTaskUi(
     val id: String,
@@ -132,6 +139,8 @@ fun ParentHome(
     packageProgress: List<ParentPackUi> = emptyList(),
     todayTasks: List<ParentTaskUi> = emptyList(),
     onSkipTask: (String) -> Unit = {},
+    plans: List<ParentPlanUi> = emptyList(),
+    onTogglePlan: (String, Boolean) -> Unit = { _, _ -> },
     onImportClick: () -> Unit,
     onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -148,7 +157,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         } else {
@@ -169,7 +178,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup)
                 }
             }
         }
@@ -219,6 +228,8 @@ private fun TabContent(
     packageProgress: List<ParentPackUi> = emptyList(),
     todayTasks: List<ParentTaskUi> = emptyList(),
     onSkipTask: (String) -> Unit = {},
+    plans: List<ParentPlanUi> = emptyList(),
+    onTogglePlan: (String, Boolean) -> Unit = { _, _ -> },
     onImportClick: () -> Unit,
     onCreateChild: (String, String?) -> Unit,
     onSelectChild: (String) -> Unit,
@@ -240,7 +251,7 @@ private fun TabContent(
         }
         when (tab) {
             0 -> ResourceTab(packages, importing, message, onImportClick)
-            1 -> RecordsTab(records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask)
+            1 -> RecordsTab(records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan)
             2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
             3 -> BackupTab(message, onExportBackup, onRestoreBackup)
             else -> AboutTab(packages)
@@ -256,9 +267,47 @@ private fun RecordsTab(
     packageProgress: List<ParentPackUi> = emptyList(),
     todayTasks: List<ParentTaskUi> = emptyList(),
     onSkipTask: (String) -> Unit = {},
+    plans: List<ParentPlanUi> = emptyList(),
+    onTogglePlan: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     Text("学习记录", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
     Text("最近完成的活动与得分（只读）", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+
+    if (plans.isNotEmpty()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("学习计划", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                plans.forEach { p ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, fontSize = 14.sp, color = Color(0xFF4E342E))
+                            Text(
+                                if (p.paused) "已暂停 · 不会安排新任务" else "进行中",
+                                fontSize = 12.sp,
+                                color = if (p.paused) Color(0xFFE08A3C) else Color(0xFF8D8D8D),
+                            )
+                        }
+                        TextButton(onClick = { onTogglePlan(p.planId, !p.paused) }) {
+                            Text(
+                                if (p.paused) "恢复" else "暂停",
+                                color = if (p.paused) Sprout else Color(0xFFE08A3C),
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    "出门、生病时可以暂停；恢复后从当天重新安排，之前的记录都保留。",
+                    fontSize = 12.sp,
+                    color = Color(0xFF9E9E9E),
+                )
+            }
+        }
+    }
 
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         StatCard("连续学习", if (streakDays > 0) "$streakDays 天" else "今天还没开始")

@@ -42,6 +42,8 @@ class EventRecorder(private val db: XiaoyaDatabase) {
         const val CHILD_CREATED = "CHILD_CREATED"
         const val PRODUCT_ENROLLED = "PRODUCT_ENROLLED"
         const val PLAN_CREATED = "PLAN_CREATED"
+        const val PLAN_PAUSED = "PLAN_PAUSED"
+        const val PLAN_RESUMED = "PLAN_RESUMED"
         const val TASK_CREATED = "TASK_CREATED"
         const val TASK_STARTED = "TASK_STARTED"
         const val TASK_COMPLETED = "TASK_COMPLETED"
