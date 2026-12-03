@@ -48,6 +48,7 @@ fun ChildHome(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Cream)) {
         val compact = maxWidth < 600.dp
+        val twoColumns = maxWidth >= 900.dp
         val pad = if (compact) 20.dp else 32.dp
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()),
@@ -93,7 +94,7 @@ fun ChildHome(
                 }
             } else {
                 // 大屏两列、窄屏单列；同一行卡片等高，避免长短标题把版面拉歪。
-                val columns = if (maxWidth >= 900.dp) 2 else 1
+                val columns = if (twoColumns) 2 else 1
                 val gap = if (compact) 16.dp else 20.dp
                 tasks.chunked(columns).forEach { rowTasks ->
                     Row(
