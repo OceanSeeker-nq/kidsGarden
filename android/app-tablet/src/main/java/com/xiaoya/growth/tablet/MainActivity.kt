@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun refreshChildren() {
         val pid = profileId ?: return
-        val householdId = db.householdDao().getProfile(pid)?.householdId ?: return
+        val householdId = db.householdDao().getChildByProfile(pid)?.householdId ?: return
         children = db.householdDao().listActiveChildren(householdId).mapNotNull { c ->
             db.householdDao().getActiveProfile(c.childId)?.let { ParentChildUi(c.childId, it.profileId, c.displayName) }
         }
@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
     private fun createChild(name: String) {
         scope.launch {
             val pid = profileId ?: return@launch
-            val householdId = db.householdDao().getProfile(pid)?.householdId ?: return@launch
+            val householdId = db.householdDao().getChildByProfile(pid)?.householdId ?: return@launch
             val ref = childRepo.createChildIn(householdId, name)
             db.curriculumDao().latestActiveRelease()?.let { rel ->
                 planRepo.createPlan(
