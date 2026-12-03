@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
                                 rounds = r.rounds,
                                 onPlayAudio = { play(it) },
                                 onFinished = { correct, total, accuracy, _ -> finishRunning(accuracy, correct, total) },
+                                onExit = { exitRunning() },
                             )
                             "image_choice" -> com.xiaoya.growth.activitycomponents.ImageChoiceActivity(
                                 rounds = r.rounds,
@@ -277,6 +278,12 @@ class MainActivity : ComponentActivity() {
             val session = activityRecorder.start(t.id)
             running = running?.copy(session = session)
         }
+    }
+
+    private fun exitRunning() {
+        running?.session?.let { s -> scope.launch { activityRecorder.abort(s) } }
+        running = null
+        scope.launch { refreshToday() }
     }
 
     private fun finishRunning(accuracy: Double = 1.0, correct: Int = 0, total: Int = 0) {
