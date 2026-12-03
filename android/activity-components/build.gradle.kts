@@ -21,6 +21,7 @@ dependencies {
     implementation(project(":domain"))
     implementation(project(":media"))
     implementation(libs.coil.compose)
+    implementation(libs.kotlinx.coroutines.core)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)

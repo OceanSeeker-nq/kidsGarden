@@ -103,6 +103,11 @@ class MainActivity : ComponentActivity() {
                                 onPlayAudio = { play(it) },
                                 onFinished = { correct, total, accuracy -> finishRunning(accuracy, correct, total) },
                             )
+                            "video_lesson" -> com.xiaoya.growth.activitycomponents.VideoLessonActivity(
+                                videoPath = r.video.orEmpty(),
+                                title = r.videoTitle,
+                                onFinished = { ratio -> finishRunning(ratio, 1, 1) },
+                            )
                             else -> VocabularyCardActivity(items = r.items, onPlayAudio = { play(it) }, onComplete = { finishRunning() })
                         }
                     }
@@ -202,6 +207,10 @@ class MainActivity : ComponentActivity() {
                 )
             } ?: emptyList()
             running = RunningTvActivity(t.id, activityType = type, questions = questions)
+        } else if (type == "video_lesson") {
+            val video = cfg?.get("video")?.jsonPrimitive?.content?.let { seeder.resolveResource(it) }
+            val title = cfg?.get("title")?.jsonPrimitive?.content
+            running = RunningTvActivity(t.id, activityType = type, video = video, videoTitle = title)
         } else {
             val items = cfg?.get("items")?.jsonArray?.map { el ->
                 val o = el.jsonObject
@@ -255,5 +264,7 @@ private data class RunningTvActivity(
     val items: List<VocabItem> = emptyList(),
     val rounds: List<AudioRound> = emptyList(),
     val questions: List<QuizQuestion> = emptyList(),
+    val video: String? = null,
+    val videoTitle: String? = null,
     val session: com.xiaoya.growth.data.ActiveSession? = null,
 )
