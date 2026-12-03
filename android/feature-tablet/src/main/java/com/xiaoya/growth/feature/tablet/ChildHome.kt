@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -95,7 +96,7 @@ private val CardPalette = listOf(
 )
 
 /** 3D 卡片底边比卡面深一档，做出厚度（设计稿是柔和一层，别做太黑）。 */
-private fun Color.edgeColor(): Color = Color(red * 0.80f, green * 0.80f, blue * 0.80f, alpha)
+private fun Color.edgeColor(): Color = Color(red * 0.88f, green * 0.88f, blue * 0.88f, alpha)
 
 /**
  * 儿童端首页（手机 / 平板通用，强制横屏沉浸，单屏到底，无纵向滚动）。
@@ -367,7 +368,8 @@ private fun ColumnScope.ModuleRow(
     onQuickStart: ((TodayTask) -> Unit)?,
 ) {
     val cardW = (242.5f * k).dp
-    val cardH = (217.5f * k).dp
+    // 卡高比设计稿 217.5 再高一截：补偿 3D 底边占掉的高度，并给底部两行字留呼吸。
+    val cardH = (232 * k).dp
     if (modules.isEmpty()) {
         Surface(
             shape = RoundedCornerShape((19 * k).dp),
@@ -387,7 +389,7 @@ private fun ColumnScope.ModuleRow(
     }
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy((12 * k).dp),
+        horizontalArrangement = Arrangement.spacedBy((18 * k).dp),
         verticalAlignment = Alignment.Top,
     ) {
         modules.forEach { m ->
@@ -412,10 +414,10 @@ private fun ModuleCard3D(
     onOpen: () -> Unit,
     onQuickStart: (() -> Unit)?,
 ) {
-    val shape = RoundedCornerShape((19 * k).dp)
-    val depth = (6 * k).dp
-    Box(modifier.clickable(onClick = onOpen)) {
-        // 底层：深一档同色，只露底部一条，形成厚度
+    val shape = RoundedCornerShape((26 * k).dp)
+    val depth = (5 * k).dp
+    Box(modifier.shadow((9 * k).dp, shape, clip = false).clickable(onClick = onOpen)) {
+        // 底层：同色浅一档，只在底部露一条，做出柔和厚度（不做硬黑边）
         Box(
             Modifier.matchParentSize().padding(top = depth).clip(shape).background(module.accent.edgeColor())
         )
@@ -443,9 +445,9 @@ private fun ModuleCard3D(
             }
             Spacer(Modifier.height((12.25f * k).dp))
 
-            // 图 202.5×99（= 卡内宽度 × 99）
+            // 图：占满中间剩余高度（设计稿 202.5×99，卡变高时图跟着长，文字区永不被裁）
             Box(
-                Modifier.fillMaxWidth().height((99 * k).dp).clip(RoundedCornerShape((12 * k).dp))
+                Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape((14 * k).dp))
                     .background(Color.White.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -463,15 +465,16 @@ private fun ModuleCard3D(
             }
             Spacer(Modifier.height((12.25f * k).dp))
 
-            // 信息区 37：左文案 + 右圆钮 26
+            // 信息区：左文案 + 右圆钮 26（不锁死高度，避免两行字被裁）
             Row(
-                Modifier.fillMaxWidth().height((37 * k).dp),
+                Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((2 * k).dp)) {
                     Text(
                         module.primary,
                         fontSize = (14.5f * k).sp,
+                        lineHeight = (18 * k).sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White,
                         maxLines = 1,
@@ -480,6 +483,7 @@ private fun ModuleCard3D(
                     Text(
                         module.secondary,
                         fontSize = (13 * k).sp,
+                        lineHeight = (16 * k).sp,
                         color = Color.White.copy(alpha = 0.88f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

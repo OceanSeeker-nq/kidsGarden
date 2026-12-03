@@ -122,7 +122,7 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
                 onClick = {},
             ),
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(modalW), horizontalAlignment = Alignment.CenterHorizontally) {
                 GateBanner(width = modalW, height = bannerH)
 
                 Spacer(Modifier.height(modalW * 0.045f))
