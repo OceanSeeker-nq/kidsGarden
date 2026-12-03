@@ -20,7 +20,7 @@ android {
     buildFeatures { compose = true }
     sourceSets {
         getByName("main") {
-            assets.srcDirs += rootProject.projectDir.parentFile.resolve("content/english-basic/1.0.0")
+            assets.srcDirs("src/main/assets", rootProject.projectDir.parentFile.resolve("content/english-basic/1.0.0"))
         }
     }
     compileOptions {
