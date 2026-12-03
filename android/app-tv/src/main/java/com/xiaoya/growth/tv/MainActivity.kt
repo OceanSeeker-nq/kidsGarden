@@ -10,6 +10,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.xiaoya.growth.activitycomponents.AudioOption
+import com.xiaoya.growth.activitycomponents.AudioRecognitionActivity
+import com.xiaoya.growth.activitycomponents.AudioRound
 import com.xiaoya.growth.activitycomponents.VocabItem
 import com.xiaoya.growth.activitycomponents.VocabularyCardActivity
 import com.xiaoya.growth.core.database.XiaoyaDatabase
@@ -80,7 +83,14 @@ class MainActivity : ComponentActivity() {
                 when {
                     r != null -> {
                         BackHandler { running = null }
-                        VocabularyCardActivity(items = r.items, onPlayAudio = { play(it) }, onComplete = { finishRunning() })
+                        when (r.activityType) {
+                            "audio_recognition" -> AudioRecognitionActivity(
+                                rounds = r.rounds,
+                                onPlayAudio = { play(it) },
+                                onFinished = { correct, total, accuracy, _ -> finishRunning(accuracy, correct, total) },
+                            )
+                            else -> VocabularyCardActivity(items = r.items, onPlayAudio = { play(it) }, onComplete = { finishRunning() })
+                        }
                     }
                     parentMode -> {
                         BackHandler { parentMode = false }
@@ -130,26 +140,52 @@ class MainActivity : ComponentActivity() {
 
     private fun openTask(t: TvTask) {
         val cfg = runCatching { Json.parseToJsonElement(t.configJson ?: "{}").jsonObject }.getOrNull()
-        val items = cfg?.get("items")?.jsonArray?.map { el ->
-            val o = el.jsonObject
-            VocabItem(
-                itemId = o["item_id"]?.jsonPrimitive?.content ?: "",
-                word = o["word"]?.jsonPrimitive?.content ?: "",
-                image = o["image"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
-                audio = o["audio"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
-            )
-        } ?: emptyList()
-        running = RunningTvActivity(t.id, items)
+        val type = t.activityType ?: "vocabulary_card"
+        if (type == "audio_recognition") {
+            val rounds = cfg?.get("rounds")?.jsonArray?.mapNotNull { el ->
+                val o = el.jsonObject
+                val id = o["round_id"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                val correct = o["correct_option_id"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                val options = o["options"]?.jsonArray?.map { op ->
+                    val ov = op.jsonObject
+                    AudioOption(
+                        optionId = ov["option_id"]?.jsonPrimitive?.content ?: "",
+                        image = ov["image"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
+                        label = ov["label"]?.jsonPrimitive?.content,
+                    )
+                } ?: emptyList()
+                AudioRound(
+                    roundId = id,
+                    audio = o["audio"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
+                    options = options,
+                    correctOptionId = correct,
+                )
+            } ?: emptyList()
+            running = RunningTvActivity(t.id, activityType = type, rounds = rounds)
+        } else {
+            val items = cfg?.get("items")?.jsonArray?.map { el ->
+                val o = el.jsonObject
+                VocabItem(
+                    itemId = o["item_id"]?.jsonPrimitive?.content ?: "",
+                    word = o["word"]?.jsonPrimitive?.content ?: "",
+                    image = o["image"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
+                    audio = o["audio"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
+                )
+            } ?: emptyList()
+            running = RunningTvActivity(t.id, activityType = type, items = items)
+        }
         scope.launch {
             val session = activityRecorder.start(t.id)
             running = running?.copy(session = session)
         }
     }
 
-    private fun finishRunning() {
+    private fun finishRunning(accuracy: Double = 1.0, correct: Int = 0, total: Int = 0) {
         val r = running ?: return
+        val totalCount = if (total > 0) total else r.items.size
+        val correctCount = if (total > 0) correct else r.items.size
         scope.launch {
-            r.session?.let { activityRecorder.complete(it, r.items.size, r.items.size, 1.0) }
+            r.session?.let { activityRecorder.complete(it, correctCount, totalCount, accuracy) }
             progressRecorder.recordCompletion(r.taskInstanceId)
             running = null
             refreshToday()
@@ -175,6 +211,8 @@ class MainActivity : ComponentActivity() {
 
 private data class RunningTvActivity(
     val taskInstanceId: String,
-    val items: List<VocabItem>,
+    val activityType: String = "vocabulary_card",
+    val items: List<VocabItem> = emptyList(),
+    val rounds: List<AudioRound> = emptyList(),
     val session: com.xiaoya.growth.data.ActiveSession? = null,
 )
