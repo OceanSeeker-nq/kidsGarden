@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -131,25 +132,31 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            // 儿童模式（首页 + 活动）强制横屏 + 沉浸式；家长模式恢复系统栏与自由方向。
-            val childMode = !parentMode && !showGate
-            LaunchedEffect(childMode) {
-                requestedOrientation = if (childMode) {
-                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                } else {
-                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                }
-                androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, !childMode)
+            // 方向由 manifest 锁 sensorLandscape，运行期不改方向：
+            // 改 requestedOrientation 会触发 Activity 重建，把 showGate/parentMode 这些界面状态
+            // 全部清掉——表现就是「点了齿轮闪一下竖屏、验证弹窗也没了」。
+            // 这里只切换系统栏显隐：儿童模式（含验证弹窗）沉浸，家长模式显示系统栏。
+            LaunchedEffect(parentMode) {
+                androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, !parentMode)
                 val controller = androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
-                if (childMode) {
+                if (parentMode) {
+                    controller.isAppearanceLightStatusBars = true
+                    controller.isAppearanceLightNavigationBars = true
+                    controller.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                } else {
                     controller.systemBarsBehavior =
                         androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                     controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-                } else {
-                    controller.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
                 }
             }
 
+            // 背景通铺到刘海/系统栏区域，只有内容避让安全区。
+            Box(
+                Modifier.fillMaxSize().background(
+                    if (parentMode) androidx.compose.ui.graphics.Color(0xFFFAFAFA)
+                    else androidx.compose.ui.graphics.Color(0xFFFFFBF0)
+                )
+            ) {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             BackHandler(enabled = running != null || parentMode || showGate) {
                 when {
@@ -276,6 +283,7 @@ class MainActivity : ComponentActivity() {
 
             if (showGate) {
                 ParentGate(onPass = { showGate = false; parentMode = true }, onCancel = { showGate = false })
+            }
             }
             }
         }

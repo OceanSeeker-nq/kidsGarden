@@ -69,7 +69,7 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFFF9EC)), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xE6FFFBF0)), contentAlignment = Alignment.Center) {
         // 单屏弹窗：按可用高度整体缩放，任何屏幕都不出现纵向滚动。
         val s = (maxHeight.value / 640f).coerceIn(0.5f, 1.15f)
         val keySize = (66 * s).dp
