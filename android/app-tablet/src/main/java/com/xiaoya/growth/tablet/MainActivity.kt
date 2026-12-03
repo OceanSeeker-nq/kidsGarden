@@ -291,7 +291,8 @@ class MainActivity : ComponentActivity() {
                 paused = it.status == "PAUSED",
             )
         }
-        childName = db.householdDao().getChildByProfile(pid)?.displayName ?: "小朋友"        avatarKey = db.householdDao().getChildByProfile(pid)?.avatarPath
+        childName = db.householdDao().getChildByProfile(pid)?.displayName ?: "小朋友"
+        avatarKey = db.householdDao().getChildByProfile(pid)?.avatarPath
         stageLabel = buildString {
             val names = db.packageDao().listActiveInstallations().map { it.packageName }.distinct()
             if (names.isNotEmpty()) append(names.joinToString(" + "))
