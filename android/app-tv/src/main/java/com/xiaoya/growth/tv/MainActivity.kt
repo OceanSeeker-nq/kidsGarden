@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var db: XiaoyaDatabase
     @Inject lateinit var progressRecorder: com.xiaoya.growth.data.ProgressRecorder
     @Inject lateinit var installer: com.xiaoya.growth.data.PackageInstaller
+    @Inject lateinit var activityRecorder: com.xiaoya.growth.data.ActivityRecorder
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var profileId by mutableStateOf<String?>(null)
@@ -139,11 +140,16 @@ class MainActivity : ComponentActivity() {
             )
         } ?: emptyList()
         running = RunningTvActivity(t.id, items)
+        scope.launch {
+            val session = activityRecorder.start(t.id)
+            running = running?.copy(session = session)
+        }
     }
 
     private fun finishRunning() {
         val r = running ?: return
         scope.launch {
+            r.session?.let { activityRecorder.complete(it, r.items.size, r.items.size, 1.0) }
             progressRecorder.recordCompletion(r.taskInstanceId)
             running = null
             refreshToday()
@@ -167,4 +173,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class RunningTvActivity(val taskInstanceId: String, val items: List<VocabItem>)
+private data class RunningTvActivity(
+    val taskInstanceId: String,
+    val items: List<VocabItem>,
+    val session: com.xiaoya.growth.data.ActiveSession? = null,
+)

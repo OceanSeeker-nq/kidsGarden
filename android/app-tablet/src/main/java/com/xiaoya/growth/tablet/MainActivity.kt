@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var childRepo: com.xiaoya.growth.data.ChildRepository
     @Inject lateinit var planRepo: com.xiaoya.growth.data.PlanRepository
     @Inject lateinit var backupManager: com.xiaoya.growth.backup.BackupManager
+    @Inject lateinit var activityRecorder: com.xiaoya.growth.data.ActivityRecorder
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var profileId by mutableStateOf<String?>(null)
@@ -227,11 +228,16 @@ class MainActivity : ComponentActivity() {
             )
         } ?: emptyList()
         running = RunningActivity(t.id, items)
+        scope.launch {
+            val session = activityRecorder.start(t.id)
+            running = running?.copy(session = session)
+        }
     }
 
     private fun finishRunning() {
         val r = running ?: return
         scope.launch {
+            r.session?.let { activityRecorder.complete(it, r.items.size, r.items.size, 1.0) }
             progressRecorder.recordCompletion(r.taskInstanceId)
             running = null
             refreshToday()
@@ -255,6 +261,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class RunningActivity(val taskInstanceId: String, val items: List<VocabItem>)
+private data class RunningActivity(
+    val taskInstanceId: String,
+    val items: List<VocabItem>,
+    val session: com.xiaoya.growth.data.ActiveSession? = null,
+)
 
 private const val KEY_SELECTED_PROFILE = "selected_profile_id"
