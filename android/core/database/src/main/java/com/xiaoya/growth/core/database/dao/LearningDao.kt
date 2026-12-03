@@ -76,12 +76,16 @@ interface LearningDao {
             "ad.activity_code AS activityCode, ad.activity_type AS activityType, ad.config_json AS configJson, " +
             "COALESCE(tp.progress_value, 0.0) AS progressValue, " +
             "COALESCE(tp.completed_required_count, 0) AS completedRequiredCount, " +
-            "COALESCE(tp.total_required_count, 0) AS totalRequiredCount " +
+            "COALESCE(tp.total_required_count, 0) AS totalRequiredCount, " +
+            "p.package_code AS packageCode, p.package_name AS packageName " +
             "FROM task_instances ti " +
             "JOIN task_definitions td ON td.task_definition_id = ti.task_definition_id " +
             "LEFT JOIN task_activity_bindings tab ON tab.task_definition_id = td.task_definition_id " +
             "LEFT JOIN activity_definitions ad ON ad.activity_definition_id = tab.activity_definition_id " +
             "LEFT JOIN task_progress tp ON tp.task_instance_id = ti.task_instance_id " +
+            "JOIN curriculum_releases cr ON cr.curriculum_release_id = ti.curriculum_release_id " +
+            "JOIN package_releases pr ON pr.release_id = cr.package_release_id " +
+            "JOIN packages p ON p.package_id = pr.package_id " +
             "WHERE ti.profile_id = :profileId AND ti.scheduled_date = :date AND ti.status != 'CANCELLED' " +
             "ORDER BY td.sort_order, tab.sort_order"
     )
@@ -177,4 +181,7 @@ data class TodayTaskRow(
     val progressValue: Double,
     val completedRequiredCount: Int,
     val totalRequiredCount: Int,
+    /** 该任务所属资源包：首页按「包 = 模块」聚合卡片。 */
+    val packageCode: String? = null,
+    val packageName: String? = null,
 )

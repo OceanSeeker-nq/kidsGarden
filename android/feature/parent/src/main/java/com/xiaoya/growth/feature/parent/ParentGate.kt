@@ -72,7 +72,7 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xE6FFFBF0)), contentAlignment = Alignment.Center) {
         // 单屏弹窗：按可用高度整体缩放，任何屏幕都不出现纵向滚动。
         val s = (maxHeight.value / 640f).coerceIn(0.5f, 1.15f)
-        val keySize = (66 * s).dp
+        val keySize = (66 * s).dp.coerceIn(38.dp, 76.dp)
         Surface(shape = RoundedCornerShape(28.dp), color = Color.White, shadowElevation = 6.dp) {
             Column(
                 Modifier
@@ -105,16 +105,41 @@ private fun Keypad(keySize: Dp, enabled: Boolean, onDigit: (Int) -> Unit, onDele
         listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9)).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { d ->
-                    Button(onClick = { onDigit(d) }, enabled = enabled, modifier = Modifier.size(keySize), shape = RoundedCornerShape(16.dp)) {
-                        Text("$d", fontSize = if (keySize < 68.dp) 20.sp else 24.sp)
-                    }
+                    Key(keySize, "$d", enabled) { onDigit(d) }
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onDelete, enabled = enabled, modifier = Modifier.size(keySize), shape = RoundedCornerShape(16.dp)) { Text("删", fontSize = 16.sp) }
-            Button(onClick = { onDigit(0) }, enabled = enabled, modifier = Modifier.size(keySize), shape = RoundedCornerShape(16.dp)) { Text("0", fontSize = if (keySize < 68.dp) 20.sp else 24.sp) }
-            Button(onClick = onSubmit, enabled = enabled, modifier = Modifier.size(keySize), shape = RoundedCornerShape(16.dp)) { Text("确认", fontSize = 14.sp) }
+            Key(keySize, "删", enabled) { onDelete() }
+            Key(keySize, "0", enabled) { onDigit(0) }
+            Key(keySize, "确认", enabled) { onSubmit() }
+        }
+    }
+}
+
+/**
+ * 单个按键。不用 Material Button：它自带 24dp 横向 contentPadding 与 40dp 最小高度，
+ * 在横屏小手机上按键被压到 40dp 时会把文字整个挤没（父验证"没有数字"就是这个原因）。
+ */
+@Composable
+private fun Key(keySize: Dp, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val bg = if (enabled) Color(0xFFF1F8E9) else Color(0xFFF0F0F0)
+    val fg = if (enabled) Color(0xFF33691E) else Color(0xFFBDBDBD)
+    Surface(
+        onClick = { if (enabled) onClick() },
+        enabled = enabled,
+        shape = RoundedCornerShape(16.dp),
+        color = bg,
+        modifier = Modifier.size(keySize),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                fontSize = if (label.length > 1) (13).sp else (20).sp,
+                fontWeight = FontWeight.Bold,
+                color = fg,
+                maxLines = 1,
+            )
         }
     }
 }

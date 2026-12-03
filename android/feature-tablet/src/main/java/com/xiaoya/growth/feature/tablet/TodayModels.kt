@@ -20,6 +20,9 @@ data class TodayTask(
     val locked: Boolean = false,
     /** 卡位插画：取该活动 config 里的第一张图/封面，平台负责等比裁切。 */
     val coverPath: String? = null,
+    /** 所属资源包：首页以「包 = 模块」聚合卡片。 */
+    val packageCode: String? = null,
+    val packageName: String? = null,
 )
 
 /**

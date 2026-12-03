@@ -156,7 +156,7 @@ class MainActivity : ComponentActivity() {
             Box(
                 Modifier.fillMaxSize().background(
                     if (parentMode) androidx.compose.ui.graphics.Color(0xFFFAFAFA)
-                    else androidx.compose.ui.graphics.Color(0xFFFFFBF0)
+                    else androidx.compose.ui.graphics.Color(0xFFFFF9EC)
                 )
             ) {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -314,6 +314,8 @@ class MainActivity : ComponentActivity() {
                 retryable = it.status == "COMPLETED" && (scores[it.taskInstanceId] ?: 1.0) < 0.999,
                 locked = it.status == "LOCKED",
                 coverPath = coverOf(it.configJson),
+                packageCode = it.packageCode,
+                packageName = it.packageName,
             )
         }
         parentTasks = tasks.map {
