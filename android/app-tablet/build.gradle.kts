@@ -32,7 +32,7 @@ android {
     buildFeatures { compose = true }
     sourceSets {
         getByName("main") {
-            assets.srcDirs("src/main/assets", rootProject.projectDir.parentFile.resolve("content/english-basic/1.2.0"))
+            assets.srcDirs("src/main/assets", rootProject.projectDir.parentFile.resolve("content/builtin"))
         }
     }
     compileOptions {

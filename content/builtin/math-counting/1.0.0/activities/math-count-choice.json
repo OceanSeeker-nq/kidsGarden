@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "activity_code": "math-count-choice",
+  "activity_type": "image_choice",
+  "component_version": "1.0.0",
+  "title": "数一数苹果",
+  "capabilities": { "supported_inputs": ["touch", "dpad"], "pause": true, "resume": true, "checkpoint": true },
+  "completion_rule": { "type": "ROUNDS_ALL_ANSWERED", "rule_version": 1 },
+  "config": {
+    "rounds": [
+      {
+        "round_id": "c-2", "prompt_text": "哪一张有两个苹果？",
+        "options": [
+          { "option_id": "2", "image": "resources/images/count-2.png" },
+          { "option_id": "4", "image": "resources/images/count-4.png" },
+          { "option_id": "1", "image": "resources/images/count-1.png" }
+        ],
+        "correct_option_id": "2"
+      },
+      {
+        "round_id": "c-4", "prompt_text": "哪一张有四个苹果？",
+        "options": [
+          { "option_id": "3", "image": "resources/images/count-3.png" },
+          { "option_id": "5", "image": "resources/images/count-5.png" },
+          { "option_id": "4", "image": "resources/images/count-4.png" }
+        ],
+        "correct_option_id": "4"
+      },
+      {
+        "round_id": "c-3", "prompt_text": "哪一张有三个苹果？",
+        "options": [
+          { "option_id": "3", "image": "resources/images/count-3.png" },
+          { "option_id": "1", "image": "resources/images/count-1.png" },
+          { "option_id": "5", "image": "resources/images/count-5.png" }
+        ],
+        "correct_option_id": "3"
+      },
+      {
+        "round_id": "c-5", "prompt_text": "哪一张有五个苹果？",
+        "options": [
+          { "option_id": "2", "image": "resources/images/count-2.png" },
+          { "option_id": "4", "image": "resources/images/count-4.png" },
+          { "option_id": "5", "image": "resources/images/count-5.png" }
+        ],
+        "correct_option_id": "5"
+      }
+    ]
+  }
+}

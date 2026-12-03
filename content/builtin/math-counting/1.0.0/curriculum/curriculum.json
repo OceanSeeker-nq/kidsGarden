@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "curriculum_id": "math-counting",
+  "curriculum_name": "数学启蒙 · 数与量 1-5",
+  "version": "1.0.0",
+  "description": "认识 1 到 5，学会点数和简单加减，含数字卡、听音找数字、数一数和小问答。",
+  "nodes": [
+    { "node_code": "m1-numbers", "node_type": "LESSON", "parent_code": null, "title": "认数字", "sort_order": 1, "cover": "resources/images/digit-1.png" },
+    { "node_code": "m2-count", "node_type": "LESSON", "parent_code": null, "title": "数一数", "sort_order": 2, "cover": "resources/images/count-3.png" },
+    { "node_code": "m3-quiz", "node_type": "LESSON", "parent_code": null, "title": "小问答", "sort_order": 3, "cover": "resources/images/count-5.png" }
+  ],
+  "tasks": [
+    {
+      "task_code": "task-number-cards",
+      "node_code": "m1-numbers",
+      "title": "认识数字 1-5",
+      "description": "翻一翻数字卡，听一听怎么读。",
+      "required": true,
+      "sort_order": 1,
+      "estimated_duration_seconds": 120,
+      "completion_rule": { "type": "ALL_REQUIRED", "rule_version": 1 },
+      "activities": [
+        { "activity_code": "math-number-cards", "required": true, "sort_order": 1 }
+      ]
+    },
+    {
+      "task_code": "task-count-listening",
+      "node_code": "m1-numbers",
+      "title": "听音找数字",
+      "description": "听到哪个数字，就点出它。",
+      "required": true,
+      "sort_order": 2,
+      "estimated_duration_seconds": 120,
+      "completion_rule": { "type": "ALL_REQUIRED", "rule_version": 1 },
+      "activities": [
+        { "activity_code": "math-count-listening", "required": true, "sort_order": 1 }
+      ]
+    },
+    {
+      "task_code": "task-count-choice",
+      "node_code": "m2-count",
+      "title": "数一数苹果",
+      "description": "看苹果的个数，选出正确的那张图。",
+      "required": true,
+      "sort_order": 3,
+      "estimated_duration_seconds": 120,
+      "completion_rule": { "type": "ALL_REQUIRED", "rule_version": 1 },
+      "activities": [
+        { "activity_code": "math-count-choice", "required": true, "sort_order": 1 }
+      ]
+    },
+    {
+      "task_code": "task-count-quiz",
+      "node_code": "m3-quiz",
+      "title": "数的加减小问答",
+      "description": "回答几个关于数量的小问题。",
+      "required": true,
+      "sort_order": 4,
+      "estimated_duration_seconds": 90,
+      "completion_rule": { "type": "ALL_REQUIRED", "rule_version": 1 },
+      "activities": [
+        { "activity_code": "math-count-quiz", "required": true, "sort_order": 1 }
+      ]
+    }
+  ]
+}

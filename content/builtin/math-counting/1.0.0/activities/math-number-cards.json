@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "activity_code": "math-number-cards",
+  "activity_type": "vocabulary_card",
+  "component_version": "1.0.0",
+  "title": "数字卡 1-5",
+  "capabilities": { "supported_inputs": ["touch", "dpad"], "pause": true, "resume": true, "checkpoint": true },
+  "completion_rule": { "type": "CARDS_ALL_SEEN", "rule_version": 1 },
+  "config": {
+    "shuffle": false,
+    "items": [
+      { "item_id": "n1", "word": "1", "translation": "一个", "image": "resources/images/digit-1.png", "audio": "resources/audio/zh-1.wav" },
+      { "item_id": "n2", "word": "2", "translation": "两个", "image": "resources/images/digit-2.png", "audio": "resources/audio/zh-2.wav" },
+      { "item_id": "n3", "word": "3", "translation": "三个", "image": "resources/images/digit-3.png", "audio": "resources/audio/zh-3.wav" },
+      { "item_id": "n4", "word": "4", "translation": "四个", "image": "resources/images/digit-4.png", "audio": "resources/audio/zh-4.wav" },
+      { "item_id": "n5", "word": "5", "translation": "五个", "image": "resources/images/digit-5.png", "audio": "resources/audio/zh-5.wav" }
+    ]
+  }
+}

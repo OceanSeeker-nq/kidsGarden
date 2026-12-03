@@ -68,33 +68,43 @@ class PlanRepository(
         horizonDays: Int = 7,
         now: Long = System.currentTimeMillis(),
     ): Int {
-        if (db.learningDao().listInstancesForDate(profileId, date.toString()).isNotEmpty()) return 0
-        val plan = db.learningDao().listActivePlans(profileId).maxByOrNull { it.createdAt } ?: return 0
-        val taskDefs = db.curriculumDao().listTaskDefinitions(plan.curriculumReleaseId)
-        if (taskDefs.isEmpty()) return 0
-        val schedulable = taskDefs.map {
-            SchedulableTask(it.taskCode, it.sortOrder, it.required, it.estimatedDurationSeconds)
-        }
-        val dayPlans = generator.generate(schedulable, config, date).take(horizonDays)
-        val taskDefByCode = taskDefs.associateBy { it.taskCode }
+        val plans = db.learningDao().listActivePlans(profileId)
+        if (plans.isEmpty()) return 0
+        val todayInstances = db.learningDao().listInstancesForDate(profileId, date.toString())
         var created = 0
-        dayPlans.forEachIndexed { index, day ->
-            if (db.learningDao().listInstancesForDate(profileId, day.date.toString()).isNotEmpty()) {
-                return@forEachIndexed
+        // 平台化：一个孩子可同时持有多门课程（多个 ACTIVE 计划），逐个计划续排，互不干扰。
+        plans.forEach { plan ->
+            if (todayInstances.any { it.learningPlanId == plan.learningPlanId }) return@forEach
+            val taskDefs = db.curriculumDao().listTaskDefinitions(plan.curriculumReleaseId)
+            if (taskDefs.isEmpty()) return@forEach
+            val schedulable = taskDefs.map {
+                SchedulableTask(it.taskCode, it.sortOrder, it.required, it.estimatedDurationSeconds)
             }
-            val scheduleId = UUID.randomUUID().toString()
-            db.learningDao().insertSchedules(
-                listOf(Schedule(scheduleId, plan.learningPlanId, day.date.toString(), null, "ACTIVE", index, now))
-            )
-            val instances = day.taskCodes.mapNotNull { code ->
-                val td = taskDefByCode[code] ?: return@mapNotNull null
-                TaskInstance(
-                    UUID.randomUUID().toString(), profileId, plan.learningPlanId, plan.curriculumReleaseId,
-                    td.taskDefinitionId, scheduleId, null, day.date.toString(), "AVAILABLE", null, null, now, now,
+            val dayPlans = generator.generate(schedulable, config, date).take(horizonDays)
+            val taskDefByCode = taskDefs.associateBy { it.taskCode }
+            dayPlans.forEachIndexed { index, day ->
+                val dayInstances = if (day.date == date) {
+                    todayInstances
+                } else {
+                    db.learningDao().listInstancesForDate(profileId, day.date.toString())
+                }
+                if (dayInstances.any { it.learningPlanId == plan.learningPlanId }) {
+                    return@forEachIndexed
+                }
+                val scheduleId = UUID.randomUUID().toString()
+                db.learningDao().insertSchedules(
+                    listOf(Schedule(scheduleId, plan.learningPlanId, day.date.toString(), null, "ACTIVE", index, now))
                 )
+                val instances = day.taskCodes.mapNotNull { code ->
+                    val td = taskDefByCode[code] ?: return@mapNotNull null
+                    TaskInstance(
+                        UUID.randomUUID().toString(), profileId, plan.learningPlanId, plan.curriculumReleaseId,
+                        td.taskDefinitionId, scheduleId, null, day.date.toString(), "AVAILABLE", null, null, now, now,
+                    )
+                }
+                db.learningDao().insertTaskInstances(instances)
+                created += instances.size
             }
-            db.learningDao().insertTaskInstances(instances)
-            created += instances.size
         }
         return created
     }
@@ -134,13 +144,16 @@ class PlanRepository(
         profileId: String,
         fromDate: LocalDate,
         now: Long = System.currentTimeMillis(),
+        productId: String? = null,
     ): Int {
         var archived = 0
-        db.learningDao().listActivePlans(profileId).forEach { plan ->
-            db.learningDao().cancelUpcomingInstances(plan.learningPlanId, fromDate.toString(), now)
-            db.learningDao().updatePlan(plan.copy(status = "CANCELLED", updatedAt = now))
-            archived += 1
-        }
+        db.learningDao().listActivePlans(profileId)
+            .filter { productId == null || it.productId == productId }
+            .forEach { plan ->
+                db.learningDao().cancelUpcomingInstances(plan.learningPlanId, fromDate.toString(), now)
+                db.learningDao().updatePlan(plan.copy(status = "CANCELLED", updatedAt = now))
+                archived += 1
+            }
         return archived
     }
 

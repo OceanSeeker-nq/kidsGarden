@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "activity_code": "math-count-listening",
+  "activity_type": "audio_recognition",
+  "component_version": "1.0.0",
+  "title": "听音找数字",
+  "capabilities": { "supported_inputs": ["touch", "dpad"], "pause": true, "resume": true, "checkpoint": true },
+  "completion_rule": { "type": "ROUNDS_ALL_ANSWERED", "rule_version": 1 },
+  "config": {
+    "rounds": [
+      {
+        "round_id": "r-1", "audio": "resources/audio/zh-1.wav",
+        "options": [
+          { "option_id": "2", "image": "resources/images/digit-2.png" },
+          { "option_id": "1", "image": "resources/images/digit-1.png" },
+          { "option_id": "4", "image": "resources/images/digit-4.png" }
+        ],
+        "correct_option_id": "1"
+      },
+      {
+        "round_id": "r-2", "audio": "resources/audio/zh-2.wav",
+        "options": [
+          { "option_id": "3", "image": "resources/images/digit-3.png" },
+          { "option_id": "2", "image": "resources/images/digit-2.png" },
+          { "option_id": "5", "image": "resources/images/digit-5.png" }
+        ],
+        "correct_option_id": "2"
+      },
+      {
+        "round_id": "r-3", "audio": "resources/audio/zh-3.wav",
+        "options": [
+          { "option_id": "1", "image": "resources/images/digit-1.png" },
+          { "option_id": "3", "image": "resources/images/digit-3.png" },
+          { "option_id": "5", "image": "resources/images/digit-5.png" }
+        ],
+        "correct_option_id": "3"
+      },
+      {
+        "round_id": "r-4", "audio": "resources/audio/zh-4.wav",
+        "options": [
+          { "option_id": "4", "image": "resources/images/digit-4.png" },
+          { "option_id": "2", "image": "resources/images/digit-2.png" },
+          { "option_id": "3", "image": "resources/images/digit-3.png" }
+        ],
+        "correct_option_id": "4"
+      },
+      {
+        "round_id": "r-5", "audio": "resources/audio/zh-5.wav",
+        "options": [
+          { "option_id": "5", "image": "resources/images/digit-5.png" },
+          { "option_id": "1", "image": "resources/images/digit-1.png" },
+          { "option_id": "4", "image": "resources/images/digit-4.png" }
+        ],
+        "correct_option_id": "5"
+      }
+    ]
+  }
+}

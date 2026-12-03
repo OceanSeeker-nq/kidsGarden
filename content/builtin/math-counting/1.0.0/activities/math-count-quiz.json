@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "activity_code": "math-count-quiz",
+  "activity_type": "quiz",
+  "component_version": "1.0.0",
+  "title": "数的加减小问答",
+  "capabilities": { "supported_inputs": ["touch", "dpad"], "pause": true, "resume": true, "checkpoint": true },
+  "completion_rule": { "type": "MIN_SCORE", "rule_version": 1, "min_score": 0.6 },
+  "config": {
+    "questions": [
+      {
+        "question_id": "q1", "text": "两个苹果，再来一个，一共有几个？",
+        "options": [
+          { "option_id": "a", "text": "2" },
+          { "option_id": "b", "text": "3" },
+          { "option_id": "c", "text": "4" }
+        ],
+        "correct_option_id": "b"
+      },
+      {
+        "question_id": "q2", "text": "五个苹果，吃掉两个，还剩几个？",
+        "options": [
+          { "option_id": "a", "text": "3" },
+          { "option_id": "b", "text": "4" },
+          { "option_id": "c", "text": "2" }
+        ],
+        "correct_option_id": "a"
+      },
+      {
+        "question_id": "q3", "text": "哪个数比 4 大？",
+        "options": [
+          { "option_id": "a", "text": "3" },
+          { "option_id": "b", "text": "2" },
+          { "option_id": "c", "text": "5" }
+        ],
+        "correct_option_id": "c"
+      },
+      {
+        "question_id": "q4", "text": "哪个数最小？",
+        "options": [
+          { "option_id": "a", "text": "1" },
+          { "option_id": "b", "text": "4" },
+          { "option_id": "c", "text": "5" }
+        ],
+        "correct_option_id": "a"
+      }
+    ]
+  }
+}
