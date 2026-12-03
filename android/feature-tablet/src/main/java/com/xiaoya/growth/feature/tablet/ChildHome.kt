@@ -3,12 +3,15 @@ package com.xiaoya.growth.feature.tablet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
@@ -30,7 +33,10 @@ private val Cream = Color(0xFFFFF9EC)
 private val Sprout = Color(0xFF7CB342)
 private val DeepGreen = Color(0xFF33691E)
 
-/** 儿童端首页外壳（P1 起步）：奶油底 + 嫩芽绿。Today 数据驱动块将在接入 data 后填充。 */
+/**
+ * 儿童端首页外壳（手机+平板通用）。
+ * 以 600dp 宽度断点区分紧凑（手机竖屏）与展开（平板横屏）布局；可滚动保证小屏不溢出。
+ */
 @Composable
 fun ChildHome() {
     var showGate by remember { mutableStateOf(false) }
@@ -41,28 +47,31 @@ fun ChildHome() {
         return
     }
 
-    Box(Modifier.fillMaxSize().background(Cream)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Cream)) {
+        val compact = maxWidth < 600.dp
+        val pad = if (compact) 20.dp else 32.dp
         Column(
-            Modifier.fillMaxSize().padding(32.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("🌱", fontSize = 36.sp)
+                Text("🌱", fontSize = if (compact) 28.sp else 36.sp)
                 Column {
-                    Text("小芽成长", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-                    Text("今天也要加油呀", fontSize = 14.sp, color = Color(0xFF8D8D8D))
+                    Text("小芽成长", fontSize = if (compact) 22.sp else 28.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                    Text("今天也要加油呀", fontSize = if (compact) 12.sp else 14.sp, color = Color(0xFF8D8D8D))
                 }
             }
             Surface(shape = RoundedCornerShape(24.dp), color = Color.White, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("今日任务", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
-                    Text("还没有学习内容哦～请家长导入资源包后开始学习。", fontSize = 16.sp, color = Color(0xFF6D6D6D))
+                Column(Modifier.padding(if (compact) 20.dp else 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("今日任务", fontSize = if (compact) 18.sp else 20.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                    Text("还没有学习内容哦～请家长导入资源包后开始学习。", fontSize = if (compact) 14.sp else 16.sp, color = Color(0xFF6D6D6D))
                 }
             }
             Button(
                 onClick = { showGate = true },
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Sprout),
+                modifier = if (compact) Modifier.fillMaxWidth() else Modifier,
             ) { Text("家长入口", fontSize = 16.sp) }
         }
     }
@@ -75,7 +84,7 @@ fun ChildHome() {
 @Composable
 private fun ParentPlaceholder(onExit: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color(0xFFFAFAFA)), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(24.dp)) {
             Text("家长模式", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
             Text("资源管理 · 孩子管理 · 数据备份（即将上线）", fontSize = 15.sp, color = Color(0xFF8D8D8D))
             Button(onClick = onExit) { Text("退出家长模式") }

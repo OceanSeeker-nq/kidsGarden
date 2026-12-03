@@ -11,7 +11,7 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.xiaoya.growth.tablet"
-        minSdk = 29
+        minSdk = 24
         targetSdk = 35
         // CI 通过 -PappVersionCode/-PappVersionName 注入递增版本；本地构建用默认值。
         versionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 1

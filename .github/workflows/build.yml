@@ -58,7 +58,7 @@ jobs:
         run: |
           VER=1.0.${{ github.run_number }}
           mkdir -p dist
-          cp android/app-tablet/build/outputs/apk/debug/app-tablet-debug.apk dist/app-tablet-$VER.apk
+          cp android/app-tablet/build/outputs/apk/debug/app-tablet-debug.apk dist/app-touch-$VER.apk
           cp android/app-tv/build/outputs/apk/debug/app-tv-debug.apk dist/app-tv-$VER.apk
           ls -lh dist
 
@@ -80,8 +80,8 @@ jobs:
             版本：1.0.${{ github.run_number }}（versionCode ${{ github.run_number }}）
             构建提交：${{ github.sha }}
             由 CI 自动构建，debug 签名，可直接安装；版本号递增，可直接覆盖安装升级。
-            - Android 平板（minSdk 29，横屏）：app-tablet-1.0.${{ github.run_number }}.apk
+            - 手机+平板通用（minSdk 24，横竖屏自适应）：app-touch-1.0.${{ github.run_number }}.apk
             - Android TV（minSdk 23，leanback）：app-tv-1.0.${{ github.run_number }}.apk
           files: |
-            dist/app-tablet-1.0.${{ github.run_number }}.apk
+            dist/app-touch-1.0.${{ github.run_number }}.apk
             dist/app-tv-1.0.${{ github.run_number }}.apk

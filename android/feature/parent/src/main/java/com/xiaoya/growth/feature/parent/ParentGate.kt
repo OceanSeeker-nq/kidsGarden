@@ -3,15 +3,17 @@ package com.xiaoya.growth.feature.parent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -34,7 +37,7 @@ import kotlin.random.Random
 private val CN = listOf("壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖")
 
 /**
- * 家长门（2.4 冻结）：大写数字乘法，无密码。
+ * 家长门（2.4 冻结）：大写数字乘法，无密码。手机+平板通用，按宽度断点自适应。
  * 随机两个壹~玖因数，答对进入家长模式；答错换题，连错 3 次冷却 30 秒。
  */
 @Composable
@@ -66,25 +69,30 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFFF9EC)), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFFF9EC)), contentAlignment = Alignment.Center) {
+        val compact = maxWidth < 600.dp
+        val keySize = if (compact) 60.dp else 72.dp
         Surface(shape = RoundedCornerShape(28.dp), color = Color.White, shadowElevation = 6.dp) {
             Column(
-                Modifier.padding(32.dp).fillMaxWidth(0.6f),
+                Modifier
+                    .padding(if (compact) 20.dp else 32.dp)
+                    .fillMaxWidth(if (compact) 0.94f else 0.6f)
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
             ) {
-                Text("家长验证", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF33691E))
-                Text("请算出下面这道题", fontSize = 14.sp, color = Color(0xFF8D8D8D))
-                Text("${CN[a - 1]} × ${CN[b - 1]} = ?", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color(0xFF33691E))
+                Text("家长验证", fontSize = if (compact) 20.sp else 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF33691E))
+                Text("请算出下面这道题", fontSize = 13.sp, color = Color(0xFF8D8D8D))
+                Text("${CN[a - 1]} × ${CN[b - 1]} = ?", fontSize = if (compact) 30.sp else 40.sp, fontWeight = FontWeight.Bold, color = Color(0xFF33691E))
                 Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFF1F8E9)) {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        Text(if (input.isEmpty()) "＿" else input, fontSize = 32.sp, color = Color(0xFF33691E))
+                    Box(Modifier.fillMaxWidth().padding(14.dp), contentAlignment = Alignment.Center) {
+                        Text(if (input.isEmpty()) "＿" else input, fontSize = if (compact) 26.sp else 32.sp, color = Color(0xFF33691E))
                     }
                 }
                 if (cooldown > 0) {
                     Text("答错较多，请 $cooldown 秒后再试", color = Color(0xFFE57373), fontSize = 14.sp)
                 }
-                Keypad(enabled = cooldown == 0, onDigit = { if (input.length < 3) input += it }, onDelete = { input = input.dropLast(1) }, onSubmit = { submit() })
+                Keypad(keySize = keySize, enabled = cooldown == 0, onDigit = { if (input.length < 3) input += it }, onDelete = { input = input.dropLast(1) }, onSubmit = { submit() })
                 TextButton(onClick = onCancel) { Text("返回儿童模式", color = Color(0xFF8D8D8D)) }
             }
         }
@@ -92,21 +100,21 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun Keypad(enabled: Boolean, onDigit: (Int) -> Unit, onDelete: () -> Unit, onSubmit: () -> Unit) {
+private fun Keypad(keySize: Dp, enabled: Boolean, onDigit: (Int) -> Unit, onDelete: () -> Unit, onSubmit: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9)).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { d ->
-                    Button(onClick = { onDigit(d) }, enabled = enabled, modifier = Modifier.size(72.dp), shape = RoundedCornerShape(16.dp)) {
-                        Text("$d", fontSize = 24.sp)
+                    Button(onClick = { onDigit(d) }, enabled = enabled, modifier = Modifier.size(keySize), shape = RoundedCornerShape(16.dp)) {
+                        Text("$d", fontSize = if (keySize < 68.dp) 20.sp else 24.sp)
                     }
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onDelete, enabled = enabled, modifier = Modifier.size(72.dp), shape = RoundedCornerShape(16.dp)) { Text("删", fontSize = 18.sp) }
-            Button(onClick = { onDigit(0) }, enabled = enabled, modifier = Modifier.size(72.dp), shape = RoundedCornerShape(16.dp)) { Text("0", fontSize = 24.sp) }
-            Button(onClick = onSubmit, enabled = enabled, modifier = Modifier.size(72.dp), shape = RoundedCornerShape(16.dp)) { Text("确认", fontSize = 16.sp) }
+            Button(onClick = onDelete, enabled = enabled, modifier = Modifier.size(keySize), shape = RoundedCornerShape(16.dp)) { Text("删", fontSize = 16.sp) }
+            Button(onClick = { onDigit(0) }, enabled = enabled, modifier = Modifier.size(keySize), shape = RoundedCornerShape(16.dp)) { Text("0", fontSize = if (keySize < 68.dp) 20.sp else 24.sp) }
+            Button(onClick = onSubmit, enabled = enabled, modifier = Modifier.size(keySize), shape = RoundedCornerShape(16.dp)) { Text("确认", fontSize = 14.sp) }
         }
     }
 }
