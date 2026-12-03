@@ -93,7 +93,7 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
                     Text("答错较多，请 $cooldown 秒后再试", color = Color(0xFFE57373), fontSize = (13 * s).sp)
                 }
                 Keypad(keySize = keySize, enabled = cooldown == 0, onDigit = { if (input.length < 3) input += it }, onDelete = { input = input.dropLast(1) }, onSubmit = { submit() })
-                TextButton(onClick = onCancel) { Text("返回儿童模式", color = Color(0xFF8D8D8D), fontSize = (13 * s).sp) }
+                TextButton(onClick = onCancel) { Text("取消", color = Color(0xFF8D8D8D), fontSize = (13 * s).sp) }
             }
         }
     }
