@@ -36,16 +36,43 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var seeder: DemoSeeder
     @Inject lateinit var db: XiaoyaDatabase
     @Inject lateinit var progressRecorder: com.xiaoya.growth.data.ProgressRecorder
+    @Inject lateinit var installer: com.xiaoya.growth.data.PackageInstaller
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var profileId by mutableStateOf<String?>(null)
     private var tasks by mutableStateOf<List<TvTask>>(emptyList())
+    private var packages by mutableStateOf<List<com.xiaoya.growth.feature.tv.TvPackageUi>>(emptyList())
+    private var message by mutableStateOf<String?>(null)
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
     private var running by mutableStateOf<RunningTvActivity?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val pickZip = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    val tmp = java.io.File(cacheDir, "import-${System.currentTimeMillis()}.zip")
+                    try {
+                        kotlinx.coroutines.withContext(Dispatchers.IO) {
+                            contentResolver.openInputStream(uri)?.use { input ->
+                                tmp.outputStream().use { input.copyTo(it) }
+                            } ?: throw IllegalStateException("无法读取所选文件")
+                            installer.installFromZip(tmp)
+                        }
+                        message = "导入成功"
+                        refreshPackages()
+                        refreshToday()
+                    } catch (e: Exception) {
+                        message = "导入失败：${e.message ?: "未知错误"}"
+                    } finally {
+                        tmp.delete()
+                    }
+                }
+            }
+        }
+
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 val r = running
@@ -56,7 +83,12 @@ class MainActivity : ComponentActivity() {
                     }
                     parentMode -> {
                         BackHandler { parentMode = false }
-                        com.xiaoya.growth.feature.tv.TvParentPlaceholder(onExit = { parentMode = false })
+                        com.xiaoya.growth.feature.tv.TvParentHome(
+                            packages = packages,
+                            message = message,
+                            onImport = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                            onExit = { parentMode = false },
+                        )
                     }
                     else -> {
                         TvHome(
@@ -74,6 +106,13 @@ class MainActivity : ComponentActivity() {
         scope.launch {
             profileId = seeder.seedIfNeeded()
             refreshToday()
+            refreshPackages()
+        }
+    }
+
+    private suspend fun refreshPackages() {
+        packages = db.packageDao().listActiveInstallations().map {
+            com.xiaoya.growth.feature.tv.TvPackageUi(it.packageName, it.packageCode, it.version)
         }
     }
 

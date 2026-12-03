@@ -34,4 +34,7 @@ object TvModule {
 
     @Provides @Singleton
     fun progressRecorder(db: XiaoyaDatabase): com.xiaoya.growth.data.ProgressRecorder = com.xiaoya.growth.data.ProgressRecorder(db)
+
+    @Provides @Singleton
+    fun packageInstaller(db: XiaoyaDatabase, @ApplicationContext context: Context): com.xiaoya.growth.data.PackageInstaller = com.xiaoya.growth.data.PackageInstaller(db, context)
 }
