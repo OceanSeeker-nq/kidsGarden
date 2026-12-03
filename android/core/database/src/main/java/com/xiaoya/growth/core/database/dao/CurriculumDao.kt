@@ -37,6 +37,6 @@ interface CurriculumDao {
     @Query("SELECT * FROM task_activity_bindings WHERE task_definition_id = :taskId ORDER BY sort_order")
     suspend fun listBindings(taskId: String): List<TaskActivityBinding>
 
-    @Query("SELECT * FROM curriculum_releases WHERE status = 'ACTIVE' ORDER BY created_at DESC LIMIT 1")
+    @Query("SELECT * FROM curriculum_releases ORDER BY created_at DESC LIMIT 1")
     suspend fun latestActiveRelease(): CurriculumRelease?
 }
