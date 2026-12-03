@@ -7,9 +7,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import com.xiaoya.growth.activitycomponents.AudioOption
 import com.xiaoya.growth.activitycomponents.AudioRecognitionActivity
 import com.xiaoya.growth.activitycomponents.AudioRound
@@ -115,7 +122,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             BackHandler(enabled = running != null || parentMode || showGate) {
                 when {
-                    running != null -> running = null
+                    running != null -> {
+                        running?.session?.let { s -> scope.launch { activityRecorder.abort(s) } }
+                        running = null
+                        scope.launch { refreshToday() }
+                    }
                     showGate -> showGate = false
                     parentMode -> parentMode = false
                 }
@@ -146,21 +157,42 @@ class MainActivity : ComponentActivity() {
                     )
                     else -> VocabularyCardActivity(items = r.items, onPlayAudio = { play(it) }, onComplete = { finishRunning() })
                 }
-                parentMode -> ParentHome(
-                    packages = packages,
-                    children = children,
-                    activeProfileId = profileId,
-                    importing = importing,
-                    message = message,
-                    today = today,
-                    records = records,
-                    onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-                    onCreateChild = { name, avatar -> createChild(name, avatar) },
-                    onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
-                    onExportBackup = { exportBackup.launch("kidsgarden-backup-${LocalDate.now()}.db") },
-                    onRestoreBackup = { restoreBackup.launch(arrayOf("application/octet-stream", "*/*")) },
-                    onExit = { parentMode = false },
-                )
+                parentMode -> {
+                    // 家长模式无操作 5 分钟自动返回儿童模式（规格 2.5 §4）
+                    var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                    LaunchedEffect(parentMode) {
+                        while (parentMode) {
+                            kotlinx.coroutines.delay(15_000)
+                            if (System.currentTimeMillis() - lastTouch > 5 * 60 * 1000L) parentMode = false
+                        }
+                    }
+                    Box(
+                        Modifier.fillMaxSize().pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent()
+                                    lastTouch = System.currentTimeMillis()
+                                }
+                            }
+                        }
+                    ) {
+                        ParentHome(
+                            packages = packages,
+                            children = children,
+                            activeProfileId = profileId,
+                            importing = importing,
+                            message = message,
+                            today = today,
+                            records = records,
+                            onImportClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                            onCreateChild = { name, avatar -> createChild(name, avatar) },
+                            onSelectChild = { pid -> scope.launch { selectProfile(pid) } },
+                            onExportBackup = { exportBackup.launch("kidsgarden-backup-${LocalDate.now()}.db") },
+                            onRestoreBackup = { restoreBackup.launch(arrayOf("application/octet-stream", "*/*")) },
+                            onExit = { parentMode = false },
+                        )
+                    }
+                }
                 else -> ChildHome(
                     tasks = tasks,
                     onTaskClick = { openTask(it) },
@@ -194,6 +226,7 @@ class MainActivity : ComponentActivity() {
         val pid = profileId ?: return
         planRepo.ensureInstancesForDate(pid, LocalDate.now())
         planRepo.carryOverUnfinished(pid, LocalDate.now())
+        planRepo.syncLockStates(pid)
         val rows = db.learningDao().todayRows(pid, LocalDate.now().toString())
         val date = LocalDate.now().toString()
         val scores = db.learningDao().taskMinScores(pid, date).associate { it.taskInstanceId to it.minScore }
@@ -202,6 +235,7 @@ class MainActivity : ComponentActivity() {
                 it.taskInstanceId, it.title, it.status, it.activityType, it.configJson,
                 it.progressValue, it.completedRequiredCount, it.totalRequiredCount,
                 retryable = it.status == "COMPLETED" && (scores[it.taskInstanceId] ?: 1.0) < 0.999,
+                locked = it.status == "LOCKED",
             )
         }
         today = com.xiaoya.growth.feature.parent.ParentTodayUi(
@@ -262,6 +296,11 @@ class MainActivity : ComponentActivity() {
         scope.launch {
             val pid = profileId ?: return@launch
             val householdId = db.householdDao().getChildByProfile(pid)?.householdId ?: return@launch
+            // 规格 2.5 §4：每家庭最多 8 个孩子
+            if (db.householdDao().listActiveChildren(householdId).size >= 8) {
+                message = "每个家庭最多 8 个孩子，先删除不用的档案再加吧"
+                return@launch
+            }
             val ref = childRepo.createChildIn(householdId, name, avatarKey)
             db.curriculumDao().latestActiveRelease()?.let { rel ->
                 planRepo.createPlan(
@@ -284,7 +323,7 @@ class MainActivity : ComponentActivity() {
                 contentResolver.openInputStream(uri)?.use { input ->
                     tmp.outputStream().use { input.copyTo(it) }
                 } ?: throw IllegalStateException("无法读取所选文件")
-                val outcome = installer.installFromZip(tmp)
+                val outcome = installer.installFromZip(tmp, profileId = profileId)
                 message = "导入成功：${outcome.packageName} v${outcome.version}"
                 refreshPackages()
                 refreshToday()
@@ -362,6 +401,7 @@ class MainActivity : ComponentActivity() {
             running = RunningActivity(t.id, activityType = type, items = items)
         }
         scope.launch {
+            progressRecorder.recordStart(t.id)
             val session = activityRecorder.start(t.id)
             running = running?.copy(session = session)
         }

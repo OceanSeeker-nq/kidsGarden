@@ -90,10 +90,10 @@ fun ChildHome(
             } else {
                 tasks.forEach { t ->
                     Surface(
-                        onClick = { onTaskClick(t) },
+                        onClick = { if (!t.locked) onTaskClick(t) },
                         shape = RoundedCornerShape(24.dp),
-                        color = Color.White,
-                        shadowElevation = 3.dp,
+                        color = if (t.locked) Color(0xFFF7F7F7) else Color.White,
+                        shadowElevation = if (t.locked) 0.dp else 3.dp,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
@@ -102,13 +102,18 @@ fun ChildHome(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(t.title, fontSize = if (compact) 16.sp else 18.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
                                 Text(
-                                    progressLabel(t),
+                                    t.title,
+                                    fontSize = if (compact) 16.sp else 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (t.locked) Color(0xFF9E9E9E) else DeepGreen,
+                                )
+                                Text(
+                                    if (t.locked) "🔒 先完成前面的任务就解锁啦" else progressLabel(t),
                                     fontSize = if (compact) 12.sp else 13.sp,
                                     color = Color(0xFF8D8D8D),
                                 )
-                                if (t.totalRequiredCount > 0) {
+                                if (!t.locked && t.totalRequiredCount > 0) {
                                     LinearProgressIndicator(
                                         progress = { t.progressValue.toFloat() },
                                         modifier = Modifier.fillMaxWidth(0.7f).padding(top = 2.dp),
@@ -118,7 +123,14 @@ fun ChildHome(
                                 }
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text(if (t.status == "COMPLETED") "✅" else "▶", fontSize = if (compact) 20.sp else 24.sp)
+                                Text(
+                                    when {
+                                        t.locked -> "🔒"
+                                        t.status == "COMPLETED" -> "✅"
+                                        else -> "▶"
+                                    },
+                                    fontSize = if (compact) 20.sp else 24.sp,
+                                )
                                 if (t.retryable) {
                                     TextButton(onClick = { onRetry(t) }) {
                                         Text(

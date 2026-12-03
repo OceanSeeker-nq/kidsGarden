@@ -87,6 +87,36 @@ class MultiPackageTest {
         )
 
     @Test
+    fun sequentialUnlockAndEvents() = runBlocking {
+        val db = openDb()
+        val child = ChildRepository(db).createChild("家", "小宝")
+        val english = install(db, fixture("english-basic", "english", 4))
+        val repo = PlanRepository(db)
+        val start = LocalDate.of(2026, 12, 3)
+        repo.createPlan(child.profileId, english.productId, english.curriculumReleaseIds[0], "英语",
+            ScheduleConfig(tasksPerDay = 2, daysPerWeek = 7), start)
+
+        val day0 = repo.instancesForDate(child.profileId, start)
+        val day1 = repo.instancesForDate(child.profileId, start.plusDays(1))
+        assertTrue(day0.isNotEmpty() && day0.all { it.status == "AVAILABLE" })
+        assertTrue(day1.isNotEmpty() && day1.all { it.status == "LOCKED" })
+
+        // 第二天没完成前，第三天的也必须是锁着的
+        assertEquals(0, repo.syncLockStates(child.profileId))
+
+        // 完成第一天的全部任务后解锁第二天
+        day0.forEach { db.learningDao().updateTaskInstance(it.copy(status = "COMPLETED")) }
+        assertTrue(repo.syncLockStates(child.profileId) > 0)
+        assertTrue(repo.instancesForDate(child.profileId, start.plusDays(1)).all { it.status == "AVAILABLE" })
+        assertEquals(0, repo.instancesForDate(child.profileId, start.plusDays(2)).count { it.status == "AVAILABLE" })
+
+        // 事件流：建孩子、报名、建计划、建任务都要有记录
+        val types = db.eventDao().listForProfile(child.profileId).map { it.eventType }.toSet()
+        assertTrue(types.containsAll(listOf("CHILD_CREATED", "PRODUCT_ENROLLED", "PLAN_CREATED", "TASK_CREATED")))
+        db.close()
+    }
+
+    @Test
     fun twoSubjectsCoexist() = runBlocking {
         val db = openDb()
         val child = ChildRepository(db).createChild("家", "小宝")

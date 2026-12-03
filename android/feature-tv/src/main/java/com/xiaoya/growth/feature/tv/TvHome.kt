@@ -107,7 +107,7 @@ private fun TvTaskCard(task: TvTask, modifier: Modifier = Modifier, onClick: () 
     val scale by animateFloatAsState(if (focused) 1.06f else 1f, label = "focusScale")
 
     Surface(
-        onClick = onClick,
+        onClick = { if (!task.locked) onClick() },
         shape = RoundedCornerShape(24.dp),
         color = if (focused) Color(0xFF1F4E37) else Card,
         modifier = modifier
@@ -124,10 +124,27 @@ private fun TvTaskCard(task: TvTask, modifier: Modifier = Modifier, onClick: () 
             Modifier.fillMaxSize().padding(28.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(task.title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF1F8E9))
+            Text(
+                task.title,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (task.locked) Color(0xFF7E9C8B) else Color(0xFFF1F8E9),
+            )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(progressLabel(task), fontSize = 18.sp, color = Color(0xFF9CBBA9))
-                Text(if (focused) "按 OK 开始 ▶" else "▶", fontSize = 20.sp, color = if (focused) Mint else Sprout)
+                Text(
+                    if (task.locked) "🔒 先完成前面的任务" else progressLabel(task),
+                    fontSize = 18.sp,
+                    color = Color(0xFF9CBBA9),
+                )
+                Text(
+                    when {
+                        task.locked -> "🔒"
+                        focused -> "按 OK 开始 ▶"
+                        else -> "▶"
+                    },
+                    fontSize = 20.sp,
+                    color = if (focused && !task.locked) Mint else Sprout,
+                )
             }
         }
     }

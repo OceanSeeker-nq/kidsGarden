@@ -35,7 +35,7 @@ class PackageInstaller(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    suspend fun installFromZip(zipFile: File, now: Long = System.currentTimeMillis()): InstallOutcome {
+    suspend fun installFromZip(zipFile: File, now: Long = System.currentTimeMillis(), profileId: String? = null): InstallOutcome {
         val staging = File(context.cacheDir, "pkg-staging-${UUID.randomUUID()}")
         staging.mkdirs()
         try {
@@ -64,7 +64,7 @@ class PackageInstaller(
             target.parentFile?.mkdirs()
             if (!root.renameTo(target)) root.copyRecursively(target, overwrite = true)
 
-            val result = importer.import(manifest, curricula, activities, actualPaths, hash, now)
+            val result = importer.import(manifest, curricula, activities, actualPaths, hash, now, profileId)
             db.packageDao().deactivateInstallations(result.packageId)
             db.packageDao().insertInstallation(
                 PackageInstallation(

@@ -46,6 +46,80 @@ def collect_files(base: Path):
         files.append((rel, p))
     return files
 
+def check_platform_spec(base: Path, manifest, errors):
+    """平台布局规范：App 的每屏位是固定的，内容只能是这些位里的数据。
+    这些上限不是建议，是渲染约束——超了就会溢出/挤压，必须改内容。"""
+    MAX_TITLE = 24          # 活动标题：Today 卡片一行
+    MAX_OPTION_TEXT = 12    # 选项文字：2×2 网格单格
+    MAX_QUESTION_TEXT = 60  # 题干：一屏两行
+    CARD_ITEMS = (3, 8)     # 单词卡：一次学 3–8 张
+    ROUNDS = (3, 10)        # 听音/看图：一次 3–10 轮
+    QUESTIONS = (3, 10)     # 选择题：一次 3–10 题
+    OPTIONS = (3, 4)        # 每轮选项：网格正好 3–4 个
+    TASKS = (3, 8)          # 一个包 3–8 个任务
+    NODES = (1, 6)          # Today 最多 6 个块
+
+    for rel in manifest["activities"]:
+        p = base / rel
+        if not p.exists():
+            continue
+        act = json.loads(p.read_text(encoding="utf-8"))
+        title = act.get("title") or ""
+        if len(title) > MAX_TITLE:
+            errors.append(f"[规范] {rel} 标题 {len(title)} 字，超过 {MAX_TITLE}")
+        cfg = act.get("config", {})
+        kind = act.get("activity_type")
+
+        if kind == "vocabulary_card":
+            items = cfg.get("items", [])
+            if not (CARD_ITEMS[0] <= len(items) <= CARD_ITEMS[1]):
+                errors.append(f"[规范] {rel} 单词卡 {len(items)} 张，应为 {CARD_ITEMS[0]}–{CARD_ITEMS[1]}")
+            for it in items:
+                if len(it.get("word") or "") > 16:
+                    errors.append(f"[规范] {rel} 单词过长: {it.get('word')}")
+                if len(it.get("translation") or "") > 16:
+                    errors.append(f"[规范] {rel} 释义过长: {it.get('translation')}")
+
+        if kind in ("audio_recognition", "image_choice"):
+            rounds = cfg.get("rounds", [])
+            if not (ROUNDS[0] <= len(rounds) <= ROUNDS[1]):
+                errors.append(f"[规范] {rel} 轮数 {len(rounds)}，应为 {ROUNDS[0]}–{ROUNDS[1]}")
+            for r in rounds:
+                opts = r.get("options", [])
+                if not (OPTIONS[0] <= len(opts) <= OPTIONS[1]):
+                    errors.append(f"[规范] {rel} 轮 {r.get('round_id')} 选项 {len(opts)} 个，应为 {OPTIONS[0]}–{OPTIONS[1]}")
+                if len(r.get("prompt_text") or "") > MAX_OPTION_TEXT * 2:
+                    errors.append(f"[规范] {rel} 轮 {r.get('round_id')} 题干过长")
+
+        if kind == "quiz":
+            qs = cfg.get("questions", [])
+            if not (QUESTIONS[0] <= len(qs) <= QUESTIONS[1]):
+                errors.append(f"[规范] {rel} 题目 {len(qs)} 道，应为 {QUESTIONS[0]}–{QUESTIONS[1]}")
+            for q in qs:
+                if len(q.get("text") or "") > MAX_QUESTION_TEXT:
+                    errors.append(f"[规范] {rel} 题 {q.get('question_id')} 题干 {len(q.get('text') or '')} 字，超过 {MAX_QUESTION_TEXT}")
+                for o in q.get("options", []):
+                    if len(o.get("text") or "") > MAX_OPTION_TEXT:
+                        errors.append(f"[规范] {rel} 题 {q.get('question_id')} 选项文字过长: {o.get('text')}")
+
+    for rel in manifest["curricula"]:
+        p = base / rel
+        if not p.exists():
+            continue
+        cur = json.loads(p.read_text(encoding="utf-8"))
+        tasks = cur.get("tasks", [])
+        nodes = cur.get("nodes", [])
+        if not (TASKS[0] <= len(tasks) <= TASKS[1]):
+            errors.append(f"[规范] {rel} 任务 {len(tasks)} 个，应为 {TASKS[0]}–{TASKS[1]}")
+        if not (NODES[0] <= len(nodes) <= NODES[1]):
+            errors.append(f"[规范] {rel} 节点 {len(nodes)} 个，Today 最多 {NODES[1]} 块")
+        for t in tasks:
+            if len(t.get("title") or "") > MAX_TITLE:
+                errors.append(f"[规范] {rel} 任务标题过长: {t.get('title')}")
+            if len(t.get("description") or "") > 60:
+                errors.append(f"[规范] {rel} 任务描述过长: {t.get('task_code')}")
+
+
 def check_references(base: Path, manifest, errors):
     """引用完整性：课程节点/任务/活动/媒体/答案。"""
     file_set = {f["path"] for f in manifest["files"]}
@@ -165,6 +239,7 @@ def validate_dir(base: Path, check_hash=True):
         if check_hash and sha256(p) != f["sha256"]:
             errors.append(f"[哈希] {rel} SHA-256 不符")
     check_references(base, manifest, errors)
+    check_platform_spec(base, manifest, errors)
     return errors
 
 def build(src: Path, out: Path):

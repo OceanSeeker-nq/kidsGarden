@@ -35,6 +35,10 @@ interface LearningDao {
     @Query("SELECT * FROM task_instances WHERE profile_id = :profileId AND scheduled_date = :date ORDER BY created_at")
     suspend fun listInstancesForDate(profileId: String, date: String): List<TaskInstance>
 
+    /** 顺序解锁用：某份计划下的全部实例（按计划日期升序）。 */
+    @Query("SELECT * FROM task_instances WHERE learning_plan_id = :planId ORDER BY scheduled_date ASC, created_at ASC")
+    suspend fun listInstancesForPlan(planId: String): List<TaskInstance>
+
     /** 结转候选：过去日期仍未被完成的任务实例。 */
     @Query(
         "SELECT * FROM task_instances WHERE profile_id = :profileId AND scheduled_date < :date " +

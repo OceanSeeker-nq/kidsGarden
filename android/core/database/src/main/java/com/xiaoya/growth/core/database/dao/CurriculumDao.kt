@@ -31,6 +31,9 @@ interface CurriculumDao {
     @Query("SELECT * FROM task_definitions WHERE curriculum_release_id = :releaseId ORDER BY sort_order")
     suspend fun listTaskDefinitions(releaseId: String): List<TaskDefinition>
 
+    @Query("SELECT * FROM task_definitions WHERE task_definition_id = :taskDefinitionId")
+    suspend fun getTaskDefinition(taskDefinitionId: String): TaskDefinition?
+
     @Query("SELECT * FROM activity_definitions WHERE package_release_id = :releaseId AND activity_code = :code")
     suspend fun getActivityDefinition(releaseId: String, code: String): ActivityDefinition?
 

@@ -23,6 +23,14 @@ class ChildRepository(private val db: XiaoyaDatabase) {
         db.householdDao().insertChild(Child(childId, householdId, displayName, null, avatarKey, createdAt = now, updatedAt = now))
         val profileId = UUID.randomUUID().toString()
         db.householdDao().insertProfile(LearningProfile(profileId, childId, createdAt = now, updatedAt = now))
+        EventRecorder(db).record(
+            profileId = profileId,
+            eventType = EventRecorder.CHILD_CREATED,
+            aggregateType = "child",
+            aggregateId = childId,
+            payloadJson = "{\"display_name\":\"$displayName\"}",
+            now = now,
+        )
         return ChildRef(householdId, childId, profileId)
     }
 
@@ -40,6 +48,14 @@ class ChildRepository(private val db: XiaoyaDatabase) {
         db.householdDao().insertChild(Child(childId, householdId, displayName, null, avatarKey, createdAt = now, updatedAt = now))
         val profileId = UUID.randomUUID().toString()
         db.householdDao().insertProfile(LearningProfile(profileId, childId, createdAt = now, updatedAt = now))
+        EventRecorder(db).record(
+            profileId = profileId,
+            eventType = EventRecorder.CHILD_CREATED,
+            aggregateType = "child",
+            aggregateId = childId,
+            payloadJson = "{\"display_name\":\"$displayName\"}",
+            now = now,
+        )
         return ChildRef(householdId, childId, profileId)
     }
 }

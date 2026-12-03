@@ -14,4 +14,6 @@ data class TodayTask(
     val retryable: Boolean = false,
     /** 该实例是否为重学实例（指回原任务）。 */
     val isRetry: Boolean = false,
+    /** 顺序推进：前面的学习日还没完成，本任务暂未解锁。 */
+    val locked: Boolean = false,
 )

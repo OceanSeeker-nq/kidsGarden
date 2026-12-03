@@ -11,11 +11,13 @@ import com.xiaoya.growth.engine.schedule.ScheduleGenerator
 import java.time.LocalDate
 import java.util.UUID
 
-/** 学习计划：报名 → 建计划 → 排课 → 生成任务实例。 */
+/** 学习计划：报名 → 建计划 → 排课 → 生成任务实例。任务按学习日顺序解锁（首日 AVAILABLE，其余 LOCKED）。 */
 class PlanRepository(
     private val db: XiaoyaDatabase,
     private val generator: ScheduleGenerator = ScheduleGenerator(),
 ) {
+    private val events = EventRecorder(db)
+
     suspend fun createPlan(
         profileId: String,
         productId: String,
@@ -25,31 +27,61 @@ class PlanRepository(
         startDate: LocalDate,
         now: Long = System.currentTimeMillis(),
     ): String {
-        val enrollmentId = db.packageDao().listActiveEnrollments(profileId)
-            .firstOrNull { it.productId == productId }?.enrollmentId
+        val existingEnrollment = db.packageDao().listActiveEnrollments(profileId).firstOrNull { it.productId == productId }
+        val enrollmentId = existingEnrollment?.enrollmentId
             ?: UUID.randomUUID().toString().also {
                 db.packageDao().insertEnrollment(ProductEnrollment(it, profileId, productId, enrolledAt = now, updatedAt = now))
+                events.record(
+                    profileId = profileId,
+                    eventType = EventRecorder.PRODUCT_ENROLLED,
+                    aggregateType = "enrollment",
+                    aggregateId = it,
+                    payloadJson = "{\"product_id\":\"$productId\"}",
+                    now = now,
+                )
             }
         val planId = UUID.randomUUID().toString()
         db.learningDao().insertPlan(
             LearningPlan(planId, profileId, enrollmentId, productId, curriculumReleaseId, planName, startDate.toString(), null, "ACTIVE", "{}", now, now)
         )
+        events.record(
+            profileId = profileId,
+            eventType = EventRecorder.PLAN_CREATED,
+            aggregateType = "plan",
+            aggregateId = planId,
+            payloadJson = "{\"curriculum_release_id\":\"$curriculumReleaseId\",\"plan_config\":{\"config_version\":1," +
+                "\"study_days_per_week\":${config.daysPerWeek},\"tasks_per_study_day\":${config.tasksPerDay}," +
+                "\"order\":\"SEQUENTIAL\",\"carry_over\":true}}",
+            now = now,
+        )
         val taskDefs = db.curriculumDao().listTaskDefinitions(curriculumReleaseId)
         val schedulable = taskDefs.map { SchedulableTask(it.taskCode, it.sortOrder, it.required, it.estimatedDurationSeconds) }
         val dayPlans = generator.generate(schedulable, config, startDate)
         val taskDefByCode = taskDefs.associateBy { it.taskCode }
+        // 顺序推进：第一学习日 AVAILABLE，其余 LOCKED，前一学习日完成后再解锁。
         dayPlans.forEachIndexed { index, day ->
             val scheduleId = UUID.randomUUID().toString()
+            val status = if (index == 0) "AVAILABLE" else "LOCKED"
             db.learningDao().insertSchedules(listOf(Schedule(scheduleId, planId, day.date.toString(), null, "ACTIVE", index, now)))
-            db.learningDao().insertTaskInstances(
-                day.taskCodes.map { code ->
-                    val td = taskDefByCode.getValue(code)
-                    TaskInstance(
-                        UUID.randomUUID().toString(), profileId, planId, curriculumReleaseId,
-                        td.taskDefinitionId, scheduleId, null, day.date.toString(), "AVAILABLE", null, null, now, now,
-                    )
-                }
-            )
+            val instances = day.taskCodes.map { code ->
+                val td = taskDefByCode.getValue(code)
+                TaskInstance(
+                    UUID.randomUUID().toString(), profileId, planId, curriculumReleaseId,
+                    td.taskDefinitionId, scheduleId, null, day.date.toString(), status, null, null, now, now,
+                )
+            }
+            db.learningDao().insertTaskInstances(instances)
+            instances.forEach { inst ->
+                events.record(
+                    profileId = profileId,
+                    eventType = EventRecorder.TASK_CREATED,
+                    aggregateType = "task_instance",
+                    aggregateId = inst.taskInstanceId,
+                    taskInstanceId = inst.taskInstanceId,
+                    payloadJson = "{\"task_definition_id\":\"${inst.taskDefinitionId}\",\"scheduled_date\":\"${inst.scheduledDate}\",\"retry_of\":null}",
+                    now = now,
+                )
+            }
         }
         return planId
     }
@@ -99,14 +131,45 @@ class PlanRepository(
                     val td = taskDefByCode[code] ?: return@mapNotNull null
                     TaskInstance(
                         UUID.randomUUID().toString(), profileId, plan.learningPlanId, plan.curriculumReleaseId,
-                        td.taskDefinitionId, scheduleId, null, day.date.toString(), "AVAILABLE", null, null, now, now,
+                        td.taskDefinitionId, scheduleId, null, day.date.toString(), "LOCKED", null, null, now, now,
                     )
                 }
                 db.learningDao().insertTaskInstances(instances)
                 created += instances.size
             }
         }
+        if (created > 0) syncLockStates(profileId, now)
         return created
+    }
+
+    /**
+     * 顺序解锁：每个 ACTIVE 计划按日期从早到晚找第一个未全部完成的学习日作为「前沿」，
+     * 该日未完成任务置 AVAILABLE，之后所有 LOCKED；已完成的日期不动。
+     * 幂等、可反复调用（每次刷新 Today 与任务完成时调用）。
+     */
+    suspend fun syncLockStates(profileId: String, now: Long = System.currentTimeMillis()): Int {
+        val doneStatuses = setOf("COMPLETED", "SKIPPED")
+        var changed = 0
+        db.learningDao().listActivePlans(profileId).forEach { plan ->
+            val byDate = db.learningDao().listInstancesForPlan(plan.learningPlanId)
+                .filter { it.status != "CANCELLED" }
+                .groupBy { it.scheduledDate }
+                .toSortedMap()
+            var frontierReached = false
+            byDate.forEach { (_, instances) ->
+                val incomplete = instances.filter { it.status !in doneStatuses }
+                val isFrontier = !frontierReached && incomplete.isNotEmpty()
+                if (isFrontier) frontierReached = true
+                val target = if (isFrontier) "AVAILABLE" else "LOCKED"
+                incomplete.forEach { inst ->
+                    if (inst.status != target && (inst.status == "AVAILABLE" || inst.status == "LOCKED")) {
+                        db.learningDao().updateTaskInstance(inst.copy(status = target, updatedAt = now))
+                        changed++
+                    }
+                }
+            }
+        }
+        return changed
     }
 
     /**
@@ -182,6 +245,15 @@ class PlanRepository(
                     updatedAt = now,
                 )
             )
+        )
+        events.record(
+            profileId = origin.profileId,
+            eventType = EventRecorder.TASK_RELEARN_CREATED,
+            aggregateType = "task_instance",
+            aggregateId = newId,
+            taskInstanceId = newId,
+            payloadJson = "{\"retry_of_task_instance_id\":\"${origin.taskInstanceId}\",\"initiated_by\":\"parent\"}",
+            now = now,
         )
         return newId
     }

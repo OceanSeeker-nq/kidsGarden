@@ -10,4 +10,6 @@ data class TvTask(
     val progressValue: Double = 0.0,
     val completedRequiredCount: Int = 0,
     val totalRequiredCount: Int = 0,
+    /** 顺序推进：前面的学习日还没完成，本任务暂未解锁。 */
+    val locked: Boolean = false,
 )

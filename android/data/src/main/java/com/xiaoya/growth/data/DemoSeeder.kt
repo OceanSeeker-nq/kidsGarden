@@ -93,7 +93,7 @@ class DemoSeeder(private val db: XiaoyaDatabase, private val context: Context) {
             .digest(json.encodeToString(ManifestDto.serializer(), manifest).toByteArray())
             .joinToString("") { "%02x".format(it) }
 
-        val result = PackageImporter(db).import(manifest, curricula, activities, filePaths, hash, now)
+        val result = PackageImporter(db).import(manifest, curricula, activities, filePaths, hash, now, profileId)
         val repo = PlanRepository(db)
         if (installedVersion != null) {
             // 仅归档同一学科的旧计划，其他课程照常进行

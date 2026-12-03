@@ -40,6 +40,7 @@ class PackageImporter(
         filePaths: Set<String>,
         manifestHash: String,
         now: Long = System.currentTimeMillis(),
+        profileId: String? = null,
     ): ImportResult {
         val errors = validator.validate(manifest, curricula, activities, filePaths)
         require(errors.isEmpty()) { "资源包校验失败: ${errors.joinToString("; ")}" }
@@ -123,7 +124,18 @@ class PackageImporter(
                 )
             }
         }
-        return ImportResult(productId, packageId, releaseId, curriculumReleaseIds)
+        return ImportResult(productId, packageId, releaseId, curriculumReleaseIds).also {
+            if (profileId != null) {
+                EventRecorder(db).record(
+                    profileId = profileId,
+                    eventType = EventRecorder.PACKAGE_INSTALLED,
+                    aggregateType = "package_release",
+                    aggregateId = releaseId,
+                    payloadJson = "{\"package_code\":\"${manifest.packageId}\",\"version\":\"${manifest.packageVersion}\"}",
+                    now = now,
+                )
+            }
+        }
     }
 
     private fun fileType(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {

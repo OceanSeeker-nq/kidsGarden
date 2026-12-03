@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -70,7 +71,7 @@ class MainActivity : ComponentActivity() {
                             contentResolver.openInputStream(uri)?.use { input ->
                                 tmp.outputStream().use { input.copyTo(it) }
                             } ?: throw IllegalStateException("无法读取所选文件")
-                            installer.installFromZip(tmp)
+                            installer.installFromZip(tmp, profileId = profileId)
                         }
                         message = "导入成功"
                         refreshPackages()
@@ -89,7 +90,11 @@ class MainActivity : ComponentActivity() {
                 val r = running
                 when {
                     r != null -> {
-                        BackHandler { running = null }
+                        BackHandler {
+                            r.session?.let { s -> scope.launch { activityRecorder.abort(s) } }
+                            running = null
+                            scope.launch { refreshToday() }
+                        }
                         when (r.activityType) {
                             "audio_recognition" -> AudioRecognitionActivity(
                                 rounds = r.rounds,
@@ -116,6 +121,12 @@ class MainActivity : ComponentActivity() {
                     }
                     parentMode -> {
                         BackHandler { parentMode = false }
+                        // 家长模式 5 分钟自动退出（电视端无触摸，按硬时限处理）
+                        LaunchedEffect(parentMode) {
+                            kotlinx.coroutines.delay(5 * 60 * 1000L)
+                            parentMode = false
+                            showGate = false
+                        }
                         com.xiaoya.growth.feature.tv.TvParentHome(
                             packages = packages,
                             message = message,
@@ -157,11 +168,13 @@ class MainActivity : ComponentActivity() {
         val pid = profileId ?: return
         planRepo.ensureInstancesForDate(pid, LocalDate.now())
         planRepo.carryOverUnfinished(pid, LocalDate.now())
+        planRepo.syncLockStates(pid)
         val rows = db.learningDao().todayRows(pid, LocalDate.now().toString())
         tasks = rows.map {
             TvTask(
                 it.taskInstanceId, it.title, it.status, it.activityType, it.configJson,
                 it.progressValue, it.completedRequiredCount, it.totalRequiredCount,
+                locked = it.status == "LOCKED",
             )
         }
         tomorrowCount = db.learningDao()
@@ -259,6 +272,7 @@ class MainActivity : ComponentActivity() {
             running = RunningTvActivity(t.id, activityType = type, items = items)
         }
         scope.launch {
+            progressRecorder.recordStart(t.id)
             val session = activityRecorder.start(t.id)
             running = running?.copy(session = session)
         }
