@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -109,9 +110,9 @@ fun TvHome(
                 Spacer(Modifier.width((8 * s).dp))
                 Text("小芽成长", fontSize = (26 * s).sp, fontWeight = FontWeight.Bold, color = Mint)
                 Spacer(Modifier.width((40 * s).dp))
-                TvTab("Today", selected = tab == 0, s = s) { tab = 0; openedCode = null }
+                TvTab("Today", selected = tab == 0, s = s, tag = "tv-tab-today") { tab = 0; openedCode = null }
                 Spacer(Modifier.width((12 * s).dp))
-                TvTab("探索", selected = tab == 1, s = s) { tab = 1; openedCode = null }
+                TvTab("探索", selected = tab == 1, s = s, tag = "tv-tab-explore") { tab = 1; openedCode = null }
                 Spacer(Modifier.weight(1f))
                 if (screenLimitMinutes > 0) {
                     val over = screenMinutes >= screenLimitMinutes
@@ -292,7 +293,7 @@ private fun TvChildChip(name: String, canSwitch: Boolean, s: Float, onClick: () 
             else -> Card
         },
         border = if (focused) androidx.compose.foundation.BorderStroke((3 * s).dp, Mint) else null,
-        modifier = Modifier.onFocusChanged { focused = it.isFocused },
+        modifier = Modifier.onFocusChanged { focused = it.isFocused }.testTag("tv-child-chip"),
     ) {
         Row(
             Modifier.padding(start = (16 * s).dp, end = (14 * s).dp, top = (7 * s).dp, bottom = (7 * s).dp),
@@ -335,7 +336,8 @@ private fun TvChildSwitcher(
                             shape = RoundedCornerShape((20 * s).dp),
                             color = if (selected) Mint else if (focused) Color(0xFF2A5B44) else Card,
                             border = if (focused) androidx.compose.foundation.BorderStroke((3 * s).dp, Mint) else null,
-                            modifier = Modifier.onFocusChanged { focused = it.isFocused },
+                            modifier = Modifier.onFocusChanged { focused = it.isFocused }
+                                .testTag("tv-child-${c.profileId}"),
                         ) {
                             Column(
                                 Modifier.padding(horizontal = (28 * s).dp, vertical = (18 * s).dp),
@@ -393,7 +395,7 @@ private fun buildTvModules(tasks: List<TvTask>, free: Boolean = false): List<TvM
 
 /** 顶部导航胶囊：Today / 探索（遥控器可聚焦）。 */
 @Composable
-private fun TvTab(label: String, selected: Boolean, s: Float, onClick: () -> Unit) {
+private fun TvTab(label: String, selected: Boolean, s: Float, tag: String, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
@@ -403,7 +405,7 @@ private fun TvTab(label: String, selected: Boolean, s: Float, onClick: () -> Uni
             focused -> Color(0xFF2A5B44)
             else -> Color(0xFF17301F)
         },
-        modifier = Modifier.onFocusChanged { focused = it.isFocused },
+        modifier = Modifier.onFocusChanged { focused = it.isFocused }.testTag(tag),
     ) {
         Text(
             label,
@@ -438,7 +440,7 @@ private fun TvModuleCard(module: TvModule, s: Float, modifier: Modifier, onClick
     val shape = RoundedCornerShape((26 * s).dp)
     val depth = (6 * s).dp
 
-    Box(modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
+    Box(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.testTag("tv-module-${module.code}")) {
         Box(
             Modifier.matchParentSize().padding(top = depth).clip(shape)
                 .background(if (module.locked) Card else module.accent.edge())
@@ -534,7 +536,7 @@ private fun TvItemCard(task: TvTask, accent: Color, s: Float, modifier: Modifier
     val scale by animateFloatAsState(if (focused) 1.05f else 1f, label = "itemFocus")
     val shape = RoundedCornerShape((20 * s).dp)
 
-    Box(modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
+    Box(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.testTag("tv-item-${task.id}")) {
         Box(
             Modifier.matchParentSize().padding(top = (5 * s).dp).clip(shape)
                 .background(Color(0xFF0B1F14))
