@@ -21,6 +21,13 @@ data class TvTask(
     val freePlay: Boolean = false,
 )
 
+/** TV 孩子切换项：profileId 是真正要切换的档案 id。 */
+data class TvChildUi(
+    val childId: String,
+    val profileId: String,
+    val name: String,
+)
+
 /** TV 模块卡：一个资源包一张卡，卡内是包里的任务。 */
 data class TvModule(
     val code: String,

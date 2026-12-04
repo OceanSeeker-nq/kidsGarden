@@ -19,6 +19,7 @@ import com.xiaoya.growth.activitycomponents.QuizQuestion
 import com.xiaoya.growth.activitycomponents.VocabItem
 import com.xiaoya.growth.activitycomponents.VocabularyCardActivity
 import com.xiaoya.growth.core.database.XiaoyaDatabase
+import com.xiaoya.growth.core.database.entity.AppSetting
 import com.xiaoya.growth.data.DemoSeeder
 import com.xiaoya.growth.feature.tv.TvHome
 import com.xiaoya.growth.feature.tv.TvParentGate
@@ -59,6 +60,12 @@ class MainActivity : ComponentActivity() {
     private var childName by mutableStateOf("小朋友")
     private var tvToday by mutableStateOf<com.xiaoya.growth.feature.tv.TvTodayUi?>(null)
     private var tvRecords by mutableStateOf<List<com.xiaoya.growth.feature.tv.TvRecordUi>>(emptyList())
+    private var children by mutableStateOf<List<com.xiaoya.growth.feature.tv.TvChildUi>>(emptyList())
+    // 跨包每日总配额（与平板同一套口径：AppSetting("daily_screen_minutes")）
+    private var todayMinutes by mutableStateOf(0)
+    private var dailyLimitMinutes by mutableStateOf(0)
+    private var quotaGate by mutableStateOf(false)
+    private var pendingTask by mutableStateOf<TvTask?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -157,11 +164,28 @@ class MainActivity : ComponentActivity() {
                             tomorrowCount = tomorrowCount,
                             childName = childName,
                             exploreTasks = exploreTasks,
+                            children = children,
+                            childId = children.firstOrNull { it.profileId == profileId }?.profileId,
+                            onSwitchChild = { pid -> scope.launch { selectProfile(pid) } },
+                            screenMinutes = todayMinutes,
+                            screenLimitMinutes = dailyLimitMinutes,
                         )
                     }
                 }
                 if (showGate) {
                     TvParentGate(onPass = { showGate = false; parentMode = true }, onCancel = { showGate = false })
+                }
+                if (quotaGate) {
+                    TvParentGate(
+                        onPass = {
+                            quotaGate = false
+                            val t = pendingTask
+                            pendingTask = null
+                            t?.let { startTask(it) }
+                        },
+                        onCancel = { quotaGate = false; pendingTask = null },
+                        hint = "屏幕时间用完啦，确认后本次可以继续",
+                    )
                 }
             }
         }
@@ -205,6 +229,23 @@ class MainActivity : ComponentActivity() {
         exploreTasks = list
     }
 
+    /** TV 也可以切孩子：档案/计划/进度全挂在 profile 上，切完刷新即可。 */
+    private suspend fun refreshChildren() {
+        val pid = profileId ?: return
+        val householdId = db.householdDao().getChildByProfile(pid)?.householdId ?: return
+        children = db.householdDao().listActiveChildren(householdId).mapNotNull { c ->
+            db.householdDao().getActiveProfile(c.childId)?.let {
+                com.xiaoya.growth.feature.tv.TvChildUi(c.childId, it.profileId, c.displayName)
+            }
+        }
+    }
+
+    private suspend fun selectProfile(pid: String) {
+        profileId = pid
+        db.householdDao().upsertSetting(AppSetting(KEY_SELECTED_PROFILE, pid, updatedAt = System.currentTimeMillis()))
+        refreshToday()
+    }
+
     private suspend fun refreshToday() {
         val pid = profileId ?: return
         planRepo.ensureInstancesForDate(pid, LocalDate.now())
@@ -222,6 +263,13 @@ class MainActivity : ComponentActivity() {
             )
         }
         childName = db.householdDao().getChildByProfile(pid)?.displayName ?: "小朋友"
+        // 配额：今天所有包的有效时长相加 / 家长设置的上限（0 = 不限）
+        val zone = java.time.ZoneId.systemDefault()
+        val dayStart = LocalDate.now().atStartOfDay(zone).toInstant().toEpochMilli()
+        val dayEnd = LocalDate.now().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        todayMinutes = (db.learningDao().activeMsBetween(pid, dayStart, dayEnd) / 60_000L).toInt()
+        dailyLimitMinutes = db.householdDao().getSetting(KEY_DAILY_LIMIT)?.settingValue?.toIntOrNull() ?: 0
+        refreshChildren()
         tomorrowCount = db.learningDao()
             .listInstancesForDate(pid, LocalDate.now().plusDays(1).toString()).size
         tvToday = com.xiaoya.growth.feature.tv.TvTodayUi(
@@ -272,6 +320,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openTask(t: TvTask) {
+        // 探索页试玩：不判配额、不写记录（和家长端“配额只拦学习任务”一致）
+        if (!t.freePlay && dailyLimitMinutes > 0 && todayMinutes >= dailyLimitMinutes) {
+            pendingTask = t
+            quotaGate = true
+            return
+        }
+        startTask(t)
+    }
+
+    private fun startTask(t: TvTask) {
         val cfg = runCatching { Json.parseToJsonElement(t.configJson ?: "{}").jsonObject }.getOrNull()
         val type = t.activityType ?: "vocabulary_card"
         if (type == "audio_recognition" || type == "image_choice") {
@@ -379,6 +437,11 @@ class MainActivity : ComponentActivity() {
         audioPlayer.release()
         scope.cancel()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val KEY_DAILY_LIMIT = "daily_screen_minutes"
+        const val KEY_SELECTED_PROFILE = "selected_profile_id"
     }
 }
 

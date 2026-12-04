@@ -54,7 +54,7 @@ private val KeyFaceOff = Color(0xFFEFEFEF)
  * 连错 3 次冷却 30 秒；点遮罩空白处退出。
  */
 @Composable
-fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
+fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit, hint: String? = null) {
     var a by remember { mutableIntStateOf(Random.nextInt(1, 10)) }
     var b by remember { mutableIntStateOf(Random.nextInt(1, 10)) }
     var input by remember { mutableStateOf("") }
@@ -133,6 +133,16 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
                     color = Color(0xFF2B2B2B),
                 )
                 Spacer(Modifier.height(modalW * 0.035f))
+                if (!hint.isNullOrBlank()) {
+                    Text(
+                        hint,
+                        fontSize = (wv * 0.052f).sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFD9534F),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(modalW * 0.03f))
+                }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

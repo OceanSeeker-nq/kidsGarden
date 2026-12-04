@@ -78,8 +78,16 @@ fun TvHome(
     childName: String = "小朋友",
     /** 探索页：已装包里的全部活动（试玩，不计进度）。 */
     exploreTasks: List<TvTask> = emptyList(),
+    /** 多孩家庭：电视上也能切，孩子 ≥2 才弹面板。 */
+    children: List<TvChildUi> = emptyList(),
+    childId: String? = null,
+    onSwitchChild: (String) -> Unit = {},
+    /** 今日已用屏幕分钟 / 家长设置的上限（0 = 不限）。 */
+    screenMinutes: Int = 0,
+    screenLimitMinutes: Int = 0,
 ) {
     var tab by remember { mutableStateOf(0) } // 0 = Today，1 = 探索
+    var showSwitcher by remember { mutableStateOf(false) }
     var openedCode by remember { mutableStateOf<String?>(null) }
     val todayModules = remember(tasks) { buildTvModules(tasks) }
     val exploreModules = remember(exploreTasks) { buildTvModules(exploreTasks, free = true) }
@@ -105,11 +113,22 @@ fun TvHome(
                 Spacer(Modifier.width((12 * s).dp))
                 TvTab("探索", selected = tab == 1, s = s) { tab = 1; openedCode = null }
                 Spacer(Modifier.weight(1f))
-                Text(childName, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold, color = Color(0xFFE8F5E9))
-                Spacer(Modifier.width((10 * s).dp))
-                Surface(shape = CircleShape, color = Card, modifier = Modifier.size((40 * s).dp)) {
-                    Box(contentAlignment = Alignment.Center) { Text("🌱", fontSize = (20 * s).sp) }
+                if (screenLimitMinutes > 0) {
+                    val over = screenMinutes >= screenLimitMinutes
+                    Text(
+                        "屏幕 $screenMinutes/$screenLimitMinutes 分钟",
+                        fontSize = (17 * s).sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (over) Color(0xFFFF8A80) else Color(0xFF9CBBA9),
+                    )
+                    Spacer(Modifier.width((18 * s).dp))
                 }
+                TvChildChip(
+                    name = childName,
+                    canSwitch = children.size >= 2,
+                    s = s,
+                    onClick = { if (children.size >= 2) showSwitcher = true },
+                )
             }
 
             Spacer(Modifier.height((14 * s).dp))
@@ -244,6 +263,108 @@ fun TvHome(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Sprout, contentColor = Color.White),
                     ) { Text("家长模式", fontSize = (16 * s).sp) }
+                }
+            }
+        }
+
+        if (showSwitcher) {
+            TvChildSwitcher(
+                children = children,
+                currentId = childId,
+                s = s,
+                onPick = { onSwitchChild(it); showSwitcher = false },
+                onClose = { showSwitcher = false },
+            )
+        }
+    }
+}
+
+/** 顶部孩子胶囊：孩子 ≥2 时可点开切换面板。 */
+@Composable
+private fun TvChildChip(name: String, canSwitch: Boolean, s: Float, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Surface(
+        onClick = onClick,
+        enabled = canSwitch,
+        shape = RoundedCornerShape((24 * s).dp),
+        color = when {
+            focused -> Color(0xFF2A5B44)
+            else -> Card
+        },
+        border = if (focused) androidx.compose.foundation.BorderStroke((3 * s).dp, Mint) else null,
+        modifier = Modifier.onFocusChanged { focused = it.isFocused },
+    ) {
+        Row(
+            Modifier.padding(start = (16 * s).dp, end = (14 * s).dp, top = (7 * s).dp, bottom = (7 * s).dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(name, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold, color = Color(0xFFE8F5E9))
+            Spacer(Modifier.width((8 * s).dp))
+            Text("🌱", fontSize = (20 * s).sp)
+            if (canSwitch) {
+                Spacer(Modifier.width((6 * s).dp))
+                Text("⌄", fontSize = (18 * s).sp, color = Color(0xFF9CBBA9))
+            }
+        }
+    }
+}
+
+/** 「谁在学？」面板：遥控器左右选、OK 确认。 */
+@Composable
+private fun TvChildSwitcher(
+    children: List<TvChildUi>,
+    currentId: String?,
+    s: Float,
+    onPick: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
+        Surface(shape = RoundedCornerShape((28 * s).dp), color = Color(0xFF14301F)) {
+            Column(
+                Modifier.padding((36 * s).dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("谁在学？", fontSize = (34 * s).sp, fontWeight = FontWeight.Black, color = Color.White)
+                Spacer(Modifier.height((20 * s).dp))
+                Row(horizontalArrangement = Arrangement.spacedBy((16 * s).dp)) {
+                    children.forEach { c ->
+                        val selected = c.profileId == currentId
+                        var focused by remember { mutableStateOf(false) }
+                        Surface(
+                            onClick = { onPick(c.profileId) },
+                            shape = RoundedCornerShape((20 * s).dp),
+                            color = if (selected) Mint else if (focused) Color(0xFF2A5B44) else Card,
+                            border = if (focused) androidx.compose.foundation.BorderStroke((3 * s).dp, Mint) else null,
+                            modifier = Modifier.onFocusChanged { focused = it.isFocused },
+                        ) {
+                            Column(
+                                Modifier.padding(horizontal = (28 * s).dp, vertical = (18 * s).dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text("🌱", fontSize = (34 * s).sp)
+                                Spacer(Modifier.height((6 * s).dp))
+                                Text(
+                                    c.name,
+                                    fontSize = (20 * s).sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) Ink else Color.White,
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height((18 * s).dp))
+                Surface(
+                    onClick = onClose,
+                    shape = RoundedCornerShape((16 * s).dp),
+                    color = Color(0xFF2A5B44),
+                ) {
+                    Text(
+                        "返回",
+                        fontSize = (18 * s).sp,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = (24 * s).dp, vertical = (8 * s).dp),
+                    )
                 }
             }
         }
@@ -476,8 +597,8 @@ private fun TvItemCard(task: TvTask, accent: Color, s: Float, modifier: Modifier
 
 /** TV 家长门：复用统一的大写数字乘法门（遥控器可聚焦按键操作）。 */
 @Composable
-fun TvParentGate(onPass: () -> Unit, onCancel: () -> Unit) {
-    com.xiaoya.growth.feature.parent.ParentGate(onPass = onPass, onCancel = onCancel)
+fun TvParentGate(onPass: () -> Unit, onCancel: () -> Unit, hint: String? = null) {
+    com.xiaoya.growth.feature.parent.ParentGate(onPass = onPass, onCancel = onCancel, hint = hint)
 }
 
 /** TV 家长模式占位（实际使用 TvParentHome）。 */

@@ -126,6 +126,7 @@ fun ChildHome(
     var tab by remember { mutableStateOf(0) }
     var openedCode by remember { mutableStateOf<String?>(null) }
     var showSwitcher by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(false) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Cream)) {
         val k = minOf(maxWidth.value / BASE_W, maxHeight.value / BASE_H).coerceIn(0.55f, 3f)
@@ -154,6 +155,7 @@ fun ChildHome(
                     onTab = { tab = it },
                     onParentEntry = onParentEntry,
                     onAvatarClick = { if (children.size > 1) showSwitcher = true },
+                    onSearch = { showSearch = true },
                 )
                 Spacer(Modifier.height((32 * k).dp))
                 if (tab == 0) {
@@ -185,6 +187,17 @@ fun ChildHome(
                 onDismiss = { showSwitcher = false },
             )
         }
+
+        if (showSearch) {
+            SearchOverlay(
+                k = k,
+                tasks = tasks,
+                packs = packs,
+                onDismiss = { showSearch = false },
+                onOpenTask = { t -> showSearch = false; onTaskClick(t) },
+                onOpenActivity = { a -> showSearch = false; onFreePlay(a) },
+            )
+        }
     }
 }
 
@@ -199,6 +212,7 @@ private fun TopBar(
     onTab: (Int) -> Unit,
     onParentEntry: () -> Unit,
     onAvatarClick: () -> Unit = {},
+    onSearch: () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().height((48.5f * k).dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.clickable(onClick = onAvatarClick)) {
@@ -236,7 +250,7 @@ private fun TopBar(
         Segmented(tab, k, onTab)
         Spacer(Modifier.weight(1f))
 
-        CircleIcon("🔍", k, onClick = null)
+        CircleIcon("🔍", k, onClick = onSearch)
         Spacer(Modifier.width((4 * k).dp))
         Text("搜索", fontSize = (13 * k).sp, color = Color(0xFF4A4A4A))
         Spacer(Modifier.width((13 * k).dp))
@@ -867,3 +881,165 @@ private fun buildExploreModules(packs: List<DiscoverPack>): List<HomeModule> =
             activities = p.activities,
         )
     }
+
+// ---------------------------------------------------------------- 搜索
+
+/**
+ * 搜索浮层：范围是「今天的任务 + 所有已装包里的活动」，按标题/包名模糊匹配。
+ * 点今日任务 = 正常开跑（判锁与配额）；点包内活动 = 试玩（不落库）。
+ */
+@Composable
+private fun SearchOverlay(
+    k: Float,
+    tasks: List<TodayTask>,
+    packs: List<DiscoverPack>,
+    onDismiss: () -> Unit,
+    onOpenTask: (TodayTask) -> Unit,
+    onOpenActivity: (DiscoverActivity) -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val q = query.trim()
+    val taskHits = remember(q, tasks) {
+        (if (q.isEmpty()) tasks else tasks.filter { it.title.contains(q, true) }).take(10)
+    }
+    val activityHits = remember(q, packs) {
+        packs.flatMap { p -> p.activities.map { p to it } }
+            .distinctBy { it.second.code }
+            .filter { (p, a) -> q.isEmpty() || a.title.contains(q, true) || p.packageName.contains(q, true) }
+            .take(12)
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().background(Color(0xB3000000)).clickable(onClick = onDismiss))
+        Surface(
+            shape = RoundedCornerShape((26 * k).dp),
+            color = Color.White,
+            shadowElevation = (12 * k).dp,
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.66f)
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                ) {},
+        ) {
+            Column(Modifier.padding(horizontal = (30 * k).dp, vertical = (24 * k).dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("搜索", fontSize = (22 * k).sp, fontWeight = FontWeight.Black, color = Brown)
+                    Spacer(Modifier.weight(1f))
+                    Surface(
+                        onClick = onDismiss,
+                        shape = CircleShape,
+                        color = Color(0xFFF1EADB),
+                        modifier = Modifier.size((36 * k).dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("✕", fontSize = (16 * k).sp, color = Brown)
+                        }
+                    }
+                }
+                Spacer(Modifier.height((12 * k).dp))
+                Surface(
+                    shape = RoundedCornerShape((16 * k).dp),
+                    color = Color(0xFFF7F3EA),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontSize = (17 * k).sp,
+                            color = Brown,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = (16 * k).dp, vertical = (12 * k).dp),
+                        decorationBox = { inner ->
+                            if (query.isEmpty()) {
+                                Text("搜任务、活动，比如「字母」「水果」", fontSize = (16 * k).sp, color = Color(0xFF9A9A9A))
+                            }
+                            inner()
+                        },
+                    )
+                }
+                Spacer(Modifier.height((16 * k).dp))
+                if (taskHits.isEmpty() && activityHits.isEmpty()) {
+                    Text("没有找到「$q」，换个词试试？", fontSize = (16 * k).sp, color = Color(0xFF8D8D8D))
+                } else {
+                    if (taskHits.isNotEmpty()) {
+                        Text("今天的任务", fontSize = (13 * k).sp, color = Color(0xFF8D8D8D))
+                        Spacer(Modifier.height((8 * k).dp))
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy((12 * k).dp),
+                        ) {
+                            taskHits.forEach { t ->
+                                SearchHitCard(
+                                    k = k,
+                                    emoji = ActivityStyles.emojiOf(t.activityType),
+                                    title = t.title,
+                                    sub = if (t.locked) "🔒 还没解锁" else if (t.status == "COMPLETED") "已完成" else "开始 ▶",
+                                    onClick = { onOpenTask(t) },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height((16 * k).dp))
+                    }
+                    if (activityHits.isNotEmpty()) {
+                        Text("所有内容", fontSize = (13 * k).sp, color = Color(0xFF8D8D8D))
+                        Spacer(Modifier.height((8 * k).dp))
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy((12 * k).dp),
+                        ) {
+                            activityHits.forEach { (p, a) ->
+                                SearchHitCard(
+                                    k = k,
+                                    emoji = a.emoji,
+                                    title = a.title,
+                                    sub = "${p.packageName} · 试玩",
+                                    onClick = { onOpenActivity(a) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchHitCard(
+    k: Float,
+    emoji: String,
+    title: String,
+    sub: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape((18 * k).dp),
+        color = Color(0xFFF7F3EA),
+        modifier = Modifier.width((168 * k).dp),
+    ) {
+        Column(Modifier.padding((14 * k).dp)) {
+            Text(emoji, fontSize = (24 * k).sp)
+            Spacer(Modifier.height((8 * k).dp))
+            Text(
+                title,
+                fontSize = (15 * k).sp,
+                fontWeight = FontWeight.Black,
+                color = Brown,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height((4 * k).dp))
+            Text(
+                sub,
+                fontSize = (12 * k).sp,
+                color = Color(0xFF8D8D8D),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
