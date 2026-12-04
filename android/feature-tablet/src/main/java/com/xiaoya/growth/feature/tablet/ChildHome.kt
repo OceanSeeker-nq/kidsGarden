@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -502,20 +503,47 @@ private fun ColumnScope.ModuleRow(
         }
         return
     }
-    Row(
-        Modifier.fillMaxWidth().weight(1f).heightIn(max = cardMaxH)
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy((18 * k).dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        modules.forEach { m ->
-            ModuleCard3D(
-                module = m,
-                k = k,
-                modifier = Modifier.width(cardW).fillMaxHeight(),
-                onOpen = { onOpen(m) },
-                onQuickStart = onQuickStart?.let { cb -> { m.nextTask?.let { cb(it) } } },
-            )
+    // 卡片多了要能横向拖：内容超宽时右边露一道渐隐 + 箭头，
+    // 否则孩子只看得到眼前三张，以为没有更多了。
+    val scroll = rememberScrollState()
+    Box(Modifier.fillMaxWidth().weight(1f).heightIn(max = cardMaxH)) {
+        Row(
+            Modifier.fillMaxSize().horizontalScroll(scroll),
+            horizontalArrangement = Arrangement.spacedBy((18 * k).dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            modules.forEach { m ->
+                ModuleCard3D(
+                    module = m,
+                    k = k,
+                    modifier = Modifier.width(cardW).fillMaxHeight(),
+                    onOpen = { onOpen(m) },
+                    onQuickStart = onQuickStart?.let { cb -> { m.nextTask?.let { cb(it) } } },
+                )
+            }
+        }
+        if (scroll.canScrollForward) {
+            Box(
+                Modifier.align(Alignment.CenterEnd).fillMaxHeight().width((64 * k).dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            0f to Cream.copy(alpha = 0f),
+                            1f to Cream.copy(alpha = 0.96f),
+                        ),
+                    ),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White,
+                    shadowElevation = (2 * k).dp,
+                    modifier = Modifier.size((34 * k).dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("›", fontSize = (22 * k).sp, fontWeight = FontWeight.Bold, color = Brown)
+                    }
+                }
+            }
         }
     }
 }
