@@ -120,6 +120,8 @@ fun ChildHome(
     children: List<ChildOption> = emptyList(),
     currentProfileId: String? = null,
     onSwitchChild: (String) -> Unit = {},
+    screenMinutes: Int = 0,
+    screenLimitMinutes: Int = 0,
 ) {
     var tab by remember { mutableStateOf(0) }
     var openedCode by remember { mutableStateOf<String?>(null) }
@@ -161,6 +163,8 @@ fun ChildHome(
                         k = k,
                         onOpen = { openedCode = it.code },
                         onQuickStart = { onTaskClick(it) },
+                        screenMinutes = screenMinutes,
+                        screenLimitMinutes = screenLimitMinutes,
                     )
                 } else {
                     ExploreSection(
@@ -313,10 +317,13 @@ private fun ColumnScope.TodaySection(
     k: Float,
     onOpen: (HomeModule) -> Unit,
     onQuickStart: (TodayTask) -> Unit,
+    screenMinutes: Int = 0,
+    screenLimitMinutes: Int = 0,
 ) {
     val total = tasks.size
     val done = tasks.count { it.status == "COMPLETED" }
     val pct = if (total > 0) (done * 100 / total) else 0
+    val overLimit = screenLimitMinutes > 0 && screenMinutes >= screenLimitMinutes
 
     Row(
         Modifier.height((18 * k).dp),
@@ -340,6 +347,17 @@ private fun ColumnScope.TodaySection(
         )
         Spacer(Modifier.width((7 * k).dp))
         Text("$pct%", fontSize = (11 * k).sp, color = Color(0xFF5E5E5E))
+        if (screenLimitMinutes > 0) {
+            Spacer(Modifier.width((14 * k).dp))
+            Text(
+                if (overLimit) "屏幕时间用完啦 · $screenMinutes/$screenLimitMinutes 分钟"
+                else "屏幕 $screenMinutes/$screenLimitMinutes 分钟",
+                fontSize = (12 * k).sp,
+                fontWeight = if (overLimit) FontWeight.Bold else FontWeight.Normal,
+                color = if (overLimit) Color(0xFFD9534F) else Color(0xFF8D8D8D),
+                maxLines = 1,
+            )
+        }
     }
 
     Spacer(Modifier.height((17 * k).dp))

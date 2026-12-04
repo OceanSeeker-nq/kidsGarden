@@ -143,6 +143,18 @@ interface LearningDao {
             "WHERE ti.profile_id = :profileId"
     )
     suspend fun totalActiveMs(profileId: String): Long
+
+    /**
+     * 某个自然日内跨包累计有效学习时长（毫秒）。
+     * 家长端「每日总配额」用这个判定，不再按单个资源包各自限额。
+     */
+    @Query(
+        "SELECT COALESCE(SUM(ar.active_duration_ms), 0) FROM activity_results ar " +
+            "JOIN task_instances ti ON ti.task_instance_id = ar.task_instance_id " +
+            "WHERE ti.profile_id = :profileId " +
+            "AND ar.completed_at >= :dayStartMs AND ar.completed_at < :dayEndMs"
+    )
+    suspend fun activeMsBetween(profileId: String, dayStartMs: Long, dayEndMs: Long): Long
 }
 
 /** 资源包进度投影。 */

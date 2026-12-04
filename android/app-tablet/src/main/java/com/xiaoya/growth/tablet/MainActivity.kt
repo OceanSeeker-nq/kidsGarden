@@ -90,6 +90,10 @@ class MainActivity : ComponentActivity() {
     private var parentMode by mutableStateOf(false)
     private var importing by mutableStateOf(false)
     private var message by mutableStateOf<String?>(null)
+    private var todayMinutes by mutableStateOf(0)
+    private var dailyLimitMinutes by mutableStateOf(0)
+    private var quotaGate by mutableStateOf(false)
+    private var pendingTask by mutableStateOf<TodayTask?>(null)
     private var running by mutableStateOf<RunningActivity?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -283,6 +287,17 @@ class MainActivity : ComponentActivity() {
                             onExportBackup = { exportBackup.launch("kidsgarden-backup-${LocalDate.now()}.db") },
                             onRestoreBackup = { restoreBackup.launch(arrayOf("application/octet-stream", "*/*")) },
                             onExportReport = { exportReport.launch("学习报告-${LocalDate.now()}.csv") },
+                            todayMinutes = todayMinutes,
+                            dailyLimitMinutes = dailyLimitMinutes,
+                            onSetDailyLimit = { m ->
+                                scope.launch {
+                                    db.householdDao().upsertSetting(
+                                        AppSetting(KEY_DAILY_LIMIT, m.toString(), updatedAt = System.currentTimeMillis())
+                                    )
+                                    dailyLimitMinutes = m
+                                    message = if (m <= 0) "已取消每日时长上限" else "每日上限设为 $m 分钟"
+                                }
+                            },
                             onExit = { parentMode = false },
                         )
                     }
@@ -307,11 +322,23 @@ class MainActivity : ComponentActivity() {
                     children = children.map { com.xiaoya.growth.feature.tablet.ChildOption(it.profileId, it.name) },
                     currentProfileId = profileId,
                     onSwitchChild = { pid -> scope.launch { selectProfile(pid) } },
+                    screenMinutes = todayMinutes,
+                    screenLimitMinutes = dailyLimitMinutes,
                 )
             }
 
             if (showGate) {
                 ParentGate(onPass = { showGate = false; parentMode = true }, onCancel = { showGate = false })
+            }
+            if (quotaGate) {
+                ParentGate(
+                    onPass = {
+                        quotaGate = false
+                        pendingTask?.let { startTask(it) }
+                        pendingTask = null
+                    },
+                    onCancel = { quotaGate = false; pendingTask = null },
+                )
             }
             }
             }
@@ -373,6 +400,13 @@ class MainActivity : ComponentActivity() {
             completed = rows.count { it.status == "COMPLETED" },
             rate = progressRecorder.todayCompletionRate(pid, date),
         )
+
+        // 每日总配额：今天的活动有效时长（跨包合并）+ 家长设置的上限
+        val zone = java.time.ZoneId.systemDefault()
+        val dayStart = LocalDate.now().atStartOfDay(zone).toInstant().toEpochMilli()
+        val dayEnd = LocalDate.now().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        todayMinutes = (db.learningDao().activeMsBetween(pid, dayStart, dayEnd) / 60_000L).toInt()
+        dailyLimitMinutes = db.householdDao().getSetting(KEY_DAILY_LIMIT)?.settingValue?.toIntOrNull() ?: 0
         refreshRecords()
         streakDays = progressRecorder.streakDays(pid, date)
         studyMinutes = (db.learningDao().totalActiveMs(pid) / 60_000L).toInt()
@@ -532,6 +566,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openTask(t: TodayTask) {
+        // 每日总配额（跨包累计）：到点后先过家长确认，确认通过本次继续
+        if (dailyLimitMinutes > 0 && todayMinutes >= dailyLimitMinutes) {
+            pendingTask = t
+            quotaGate = true
+            return
+        }
+        startTask(t)
+    }
+
+    private fun startTask(t: TodayTask) {
         val type = t.activityType ?: "vocabulary_card"
         running = buildRunning(t.id, type, t.configJson)
         scope.launch {
@@ -676,3 +720,4 @@ private data class RunningActivity(
 )
 
 private const val KEY_SELECTED_PROFILE = "selected_profile_id"
+private const val KEY_DAILY_LIMIT = "daily_screen_minutes"

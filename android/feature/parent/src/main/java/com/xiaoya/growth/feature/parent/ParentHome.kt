@@ -150,6 +150,9 @@ fun ParentHome(
     onExportBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
     onExportReport: () -> Unit = {},
+    todayMinutes: Int = 0,
+    dailyLimitMinutes: Int = 0,
+    onSetDailyLimit: (Int) -> Unit = {},
     onExit: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(0) }
@@ -161,7 +164,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport, todayMinutes, dailyLimitMinutes, onSetDailyLimit)
                 }
             }
         } else {
@@ -182,7 +185,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport, todayMinutes, dailyLimitMinutes, onSetDailyLimit)
                 }
             }
         }
@@ -240,6 +243,9 @@ private fun TabContent(
     onExportBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
     onExportReport: () -> Unit = {},
+    todayMinutes: Int = 0,
+    dailyLimitMinutes: Int = 0,
+    onSetDailyLimit: (Int) -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().padding(20.dp),
@@ -258,7 +264,10 @@ private fun TabContent(
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when (tab) {
                 0 -> ResourceTab(packages, importing, message, onImportClick)
-                1 -> RecordsTab(records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan)
+                1 -> RecordsTab(
+                    records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan,
+                    todayMinutes = todayMinutes, dailyLimitMinutes = dailyLimitMinutes, onSetDailyLimit = onSetDailyLimit,
+                )
                 2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
                 3 -> BackupTab(message, onExportBackup, onRestoreBackup, onExportReport)
                 else -> AboutTab(packages)
@@ -277,6 +286,9 @@ private fun RecordsTab(
     onSkipTask: (String) -> Unit = {},
     plans: List<ParentPlanUi> = emptyList(),
     onTogglePlan: (String, Boolean) -> Unit = { _, _ -> },
+    todayMinutes: Int = 0,
+    dailyLimitMinutes: Int = 0,
+    onSetDailyLimit: (Int) -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -291,6 +303,43 @@ private fun RecordsTab(
             Column(Modifier.width(170.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatCard("连续学习", if (streakDays > 0) "$streakDays 天" else "今天还没开始")
                 StatCard("累计时长", if (studyMinutes >= 60) "${studyMinutes / 60} 时 ${studyMinutes % 60} 分" else "$studyMinutes 分钟")
+            }
+
+            // 每日总时长（跨所有资源包累计），超限后孩子端点卡要家长确认
+            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.width(300.dp).fillMaxHeight()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("每日屏幕时间", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                    Text(
+                        if (dailyLimitMinutes <= 0) "今日已用 $todayMinutes 分钟 · 未设上限"
+                        else "今日已用 $todayMinutes / $dailyLimitMinutes 分钟",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (dailyLimitMinutes > 0 && todayMinutes >= dailyLimitMinutes) Color(0xFFD9534F) else DeepGreen,
+                    )
+                    Text(
+                        "所有资源包合并计算。到点后孩子点任何任务都要先过家长确认。",
+                        fontSize = 11.sp,
+                        color = Color(0xFF9E9E9E),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(15, 30, 45, 60, 0).forEach { m ->
+                            val active = dailyLimitMinutes == m
+                            Surface(
+                                onClick = { onSetDailyLimit(m) },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (active) Sprout else Color(0xFFF1F8E9),
+                            ) {
+                                Text(
+                                    if (m == 0) "不限" else "$m 分",
+                                    fontSize = 12.sp,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (active) Color.White else DeepGreen,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             if (plans.isNotEmpty()) {
