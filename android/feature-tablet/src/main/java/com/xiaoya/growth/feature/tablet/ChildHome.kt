@@ -123,6 +123,8 @@ fun ChildHome(
     onSwitchChild: (String) -> Unit = {},
     screenMinutes: Int = 0,
     screenLimitMinutes: Int = 0,
+    /** 左侧安全区（刘海/挖孔）宽度，由宿主量好后传入；刘海本身已是一段留白，不再叠加设计留白。 */
+    leftInsetDp: Float = 0f,
 ) {
     var tab by remember { mutableStateOf(0) }
     var openedCode by remember { mutableStateOf<String?>(null) }
@@ -139,14 +141,18 @@ fun ChildHome(
             ModuleDetail(
                 module = opened,
                 k = k,
+                leftInsetDp = leftInsetDp,
                 onBack = { openedCode = null },
                 onTaskClick = onTaskClick,
                 onFreePlay = onFreePlay,
             )
         } else {
+            // 左侧：刘海/挖孔已经由外层避让过一次，再叠设计留白就成了「刘海 + 一段空白」两段。
+            // 有刘海时只补一点呼吸位；没有刘海的设备仍按设计稿的 59k。
+            val startPad = if (leftInsetDp > 0.5f) (16 * k).coerceIn(10f, 26f) else (59 * k)
             Column(
                 Modifier.fillMaxSize()
-                    .padding(start = (59 * k).dp, end = (62 * k).dp, top = (26 * k).dp),
+                    .padding(start = startPad.dp, end = (62 * k).dp, top = (26 * k).dp),
             ) {
                 TopBar(
                     childName = childName,
@@ -573,13 +579,15 @@ private fun ModuleCard3D(
 private fun ModuleDetail(
     module: HomeModule,
     k: Float,
+    leftInsetDp: Float,
     onBack: () -> Unit,
     onTaskClick: (TodayTask) -> Unit,
     onFreePlay: (DiscoverActivity) -> Unit,
 ) {
+    val startPad = if (leftInsetDp > 0.5f) (16 * k).coerceIn(10f, 26f) else (59 * k)
     Column(
         Modifier.fillMaxSize()
-            .padding(start = (59 * k).dp, end = (62 * k).dp, top = (26 * k).dp),
+            .padding(start = startPad.dp, end = (62 * k).dp, top = (26 * k).dp),
     ) {
         Row(Modifier.fillMaxWidth().height((48.5f * k).dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(

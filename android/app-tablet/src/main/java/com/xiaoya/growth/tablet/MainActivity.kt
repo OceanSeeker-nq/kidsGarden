@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import com.xiaoya.growth.activitycomponents.AudioOption
 import com.xiaoya.growth.activitycomponents.AudioRecognitionActivity
 import com.xiaoya.growth.activitycomponents.AudioRound
@@ -158,6 +161,12 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            // 刘海/挖孔已经在外层 safeDrawingPadding 里避让过一次了。
+            // 这里把这段宽度量出来交给儿童首页：首页那套设计留白要减掉它，
+            // 否则「刘海 + 设计留白」会叠成两段间隙，左侧看着特别宽。
+            val safeLeftDp = with(LocalDensity.current) {
+                WindowInsets.safeDrawing.getLeft(this).toDp().value
+            }
             // 方向由 manifest 锁 sensorLandscape，运行期不改方向：
             // 改 requestedOrientation 会触发 Activity 重建，把 showGate/parentMode 这些界面状态
             // 全部清掉——表现就是「点了齿轮闪一下竖屏、验证弹窗也没了」。
@@ -326,6 +335,7 @@ class MainActivity : ComponentActivity() {
                     onSwitchChild = { pid -> scope.launch { selectProfile(pid) } },
                     screenMinutes = todayMinutes,
                     screenLimitMinutes = dailyLimitMinutes,
+                    leftInsetDp = safeLeftDp,
                 )
             }
 
