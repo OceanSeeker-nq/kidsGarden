@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 启动页底色：与 Compose 里 BrandSplash 的背景严格一致，系统屏切自绘屏看不出接缝 -->
+    <color name="launch_bg">#FFF9EC</color>
+</resources>

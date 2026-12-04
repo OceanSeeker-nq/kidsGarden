@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.XiaoyaTv" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.XiaoyaTv" parent="android:Theme.Material.NoActionBar">
+        <!-- 冷启动第一帧就用墨绿底，避免电视上先闪一屏白 -->
+        <item name="android:windowBackground">@color/launch_bg</item>
+    </style>
 </resources>

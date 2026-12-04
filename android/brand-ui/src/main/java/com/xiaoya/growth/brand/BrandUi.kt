@@ -62,47 +62,27 @@ object BrandColors {
 }
 
 /**
- * 启动页：整屏铺底 + 居中 Lottie 动画 + 品牌名。
+ * 启动页：整屏铺底 + 居中 Lottie 动画，**不叠任何文字**（动画自己就是画面）。
  * 只负责「长什么样」，什么时候消失由宿主控制（数据就绪 + 最短停留时间）。
+ * 底色要和 Activity 主题里的 `windowSplashScreenBackground` 一致，系统屏切过来才看不出接缝。
  */
 @Composable
 fun BrandSplash(
     modifier: Modifier = Modifier,
     background: Color = BrandColors.Cream,
-    title: String = "小芽成长",
-    subtitle: String? = "每天一点点，慢慢长高高",
-    titleColor: Color = BrandColors.DeepGreen,
-    subtitleColor: Color = Color(0xFF8D8D8D),
 ) {
     BoxWithConstraints(
         modifier.fillMaxSize().background(background),
         contentAlignment = Alignment.Center,
     ) {
-        // 启动页动画宽度取短边 58%，夹在 200–440dp；横版动画按宽度走，占屏更饱满
-        val artWidth = clampSize(min(maxWidth.value, maxHeight.value) * 0.58f, 200f, 440f)
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BrandLottie(
-                asset = ASSET_SPLASH,
-                width = artWidth.dp,
-                loop = true,
-                fallback = { SplashFallback((artWidth * 0.56f).dp) },
-            )
-            Spacer(Modifier.height((artWidth * 0.035f).coerceIn(8f, 18f).dp))
-            Text(
-                title,
-                fontSize = (artWidth * 0.072f).coerceIn(18f, 32f).sp,
-                fontWeight = FontWeight.Black,
-                color = titleColor,
-            )
-            if (subtitle != null) {
-                Spacer(Modifier.height((artWidth * 0.016f).coerceIn(4f, 8f).dp))
-                Text(
-                    subtitle,
-                    fontSize = (artWidth * 0.028f).coerceIn(11f, 16f).sp,
-                    color = subtitleColor,
-                )
-            }
-        }
+        // 没有文字后动画可以做大：宽取短边 62%，夹在 220–560dp；横版动画按宽度走
+        val artWidth = clampSize(min(maxWidth.value, maxHeight.value) * 0.62f, 220f, 560f)
+        BrandLottie(
+            asset = ASSET_SPLASH,
+            width = artWidth.dp,
+            loop = true,
+            fallback = { SplashFallback((artWidth * 0.5f).dp) },
+        )
     }
 }
 

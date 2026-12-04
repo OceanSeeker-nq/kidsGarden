@@ -163,10 +163,6 @@ class MainActivity : ComponentActivity() {
                     // 启动页优先：电视开机慢，先给个动效，别让家长以为没反应
                     !booted -> com.xiaoya.growth.brand.BrandSplash(
                         background = com.xiaoya.growth.brand.BrandColors.Ink,
-                        title = "小芽成长",
-                        subtitle = "按遥控器左右键选内容",
-                        titleColor = com.xiaoya.growth.brand.BrandColors.Mint,
-                        subtitleColor = androidx.compose.ui.graphics.Color(0xFF9CBBA9),
                     )
                     r != null -> {
                         BackHandler {

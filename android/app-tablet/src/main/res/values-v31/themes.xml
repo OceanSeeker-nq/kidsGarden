@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Android 12+ 强制显示系统启动屏：默认会把应用图标摆在中间。
+      这里把图标换成全透明、底色换成品牌米色，于是系统这一屏只剩纯底色，
+      紧接着 Compose 的 Lottie 启动页在同一底色上接管，观感上"没有第二张图"。
+    -->
+    <style name="Theme.Xiaoya" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launch_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/launch_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_icon_blank</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>

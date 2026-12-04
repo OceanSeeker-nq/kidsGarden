@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Xiaoya" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Xiaoya" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- 冷启动第一帧就用品牌底色，避免默认白/黑一闪 -->
+        <item name="android:windowBackground">@color/launch_bg</item>
+    </style>
 </resources>
