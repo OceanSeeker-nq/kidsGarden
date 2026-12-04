@@ -89,6 +89,8 @@ class MainActivity : ComponentActivity() {
     private var showGate by mutableStateOf(false)
     private var parentMode by mutableStateOf(false)
     private var importing by mutableStateOf(false)
+    /** 启动页是否已经退场（数据就绪 + 最短停留时间到） */
+    private var booted by mutableStateOf(false)
     private var message by mutableStateOf<String?>(null)
     private var todayMinutes by mutableStateOf(0)
     private var dailyLimitMinutes by mutableStateOf(0)
@@ -194,6 +196,8 @@ class MainActivity : ComponentActivity() {
 
             val r = running
             when {
+                // 启动页优先：数据在后台就绪后自动切走（最短停留 0.9s，避免闪一下）
+                !booted -> com.xiaoya.growth.brand.BrandSplash()
                 r != null -> when (r.activityType) {
                     "audio_recognition" -> AudioRecognitionActivity(
                         rounds = r.rounds,
@@ -343,11 +347,16 @@ class MainActivity : ComponentActivity() {
         }
 
         scope.launch {
+            val startedAt = System.currentTimeMillis()
             val saved = db.householdDao().getSetting(KEY_SELECTED_PROFILE)?.settingValue
             profileId = if (saved != null && db.householdDao().getProfile(saved) != null) saved else seeder.seedIfNeeded()
             refreshToday()
             refreshPackages()
             refreshChildren()
+            // 启动页最短停留 900ms：太快像闪屏，太慢孩子会以为卡住
+            val rest = 900L - (System.currentTimeMillis() - startedAt)
+            if (rest > 0) kotlinx.coroutines.delay(rest)
+            booted = true
         }
     }
 

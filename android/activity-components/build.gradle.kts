@@ -18,6 +18,7 @@ android {
 
 dependencies {
     implementation(project(":core:common"))
+    implementation(project(":brand-ui"))
     implementation(project(":domain"))
     implementation(project(":media"))
     implementation(libs.coil.compose)

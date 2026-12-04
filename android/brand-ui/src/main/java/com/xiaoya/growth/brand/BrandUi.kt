@@ -1,0 +1,228 @@
+package com.xiaoya.growth.brand
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
+import kotlin.math.min
+
+/**
+ * 品牌动效的单一入口（手机 / 平板 / TV 共用，全部是 **Lottie JSON**，不用视频、不用 GIF）。
+ *
+ * 动画文件：`assets/lottie/splash.json`（启动页）与 `assets/lottie/loading.json`（加载中）。
+ * 换成任意 Lottie JSON 都不用改代码；文件缺失时才回退到内置的轻量动效，避免出现空屏。
+ *
+ * 尺寸口径：一律按**屏幕短边**取比例并夹上下限，所以 5 寸手机、10 寸平板、55 寸电视上
+ * 占屏比例一致，不会出现电视上小得像颗芝麻。
+ */
+
+private const val ASSET_SPLASH = "lottie/splash.json"
+private const val ASSET_LOADING = "lottie/loading.json"
+
+/** 双端各取一套底色，默认给触屏端。 */
+object BrandColors {
+    val Cream = Color(0xFFFFF9EC)
+    val Ink = Color(0xFF0F2419)
+    val Sprout = Color(0xFF7CB342)
+    val DeepGreen = Color(0xFF2E7D32)
+    val Mint = Color(0xFFB9F6CA)
+}
+
+/**
+ * 启动页：整屏铺底 + 居中 Lottie 动画 + 品牌名。
+ * 只负责「长什么样」，什么时候消失由宿主控制（数据就绪 + 最短停留时间）。
+ */
+@Composable
+fun BrandSplash(
+    modifier: Modifier = Modifier,
+    background: Color = BrandColors.Cream,
+    title: String = "小芽成长",
+    subtitle: String? = "每天一点点，慢慢长高高",
+    titleColor: Color = BrandColors.DeepGreen,
+    subtitleColor: Color = Color(0xFF8D8D8D),
+) {
+    BoxWithConstraints(
+        modifier.fillMaxSize().background(background),
+        contentAlignment = Alignment.Center,
+    ) {
+        // 启动页动画占短边 22%，夹在 120–240dp
+        val side = clampSize(min(maxWidth.value, maxHeight.value) * 0.22f, 120f, 240f)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            BrandLottie(
+                asset = ASSET_SPLASH,
+                size = side.dp,
+                loop = true,
+                fallback = { SplashFallback(side.dp) },
+            )
+            Spacer(Modifier.height((side * 0.09f).dp.coerceIn(8.dp, 18.dp)))
+            Text(
+                title,
+                fontSize = (side * 0.15f).sp.coerceIn(18.sp, 32.sp),
+                fontWeight = FontWeight.Black,
+                color = titleColor,
+            )
+            if (subtitle != null) {
+                Spacer(Modifier.height((side * 0.03f).dp.coerceIn(4.dp, 8.dp)))
+                Text(
+                    subtitle,
+                    fontSize = (side * 0.058f).sp.coerceIn(11.sp, 16.sp),
+                    color = subtitleColor,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 加载动效（视频缓冲、导入资源包、首屏等统一用它）。
+ * 居中由调用方保证；尺寸给默认值即可，需要按容器算时用 [loadingSize]。
+ */
+@Composable
+fun BrandLoading(
+    modifier: Modifier = Modifier,
+    size: Dp = 96.dp,
+    tint: Color = BrandColors.Sprout,
+    label: String? = null,
+    labelColor: Color = Color(0xFF8D8D8D),
+) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        BrandLottie(
+            asset = ASSET_LOADING,
+            size = size,
+            loop = true,
+            tint = tint,
+            fallback = { LoadingFallback(size, tint) },
+        )
+        if (label != null) {
+            Spacer(Modifier.height((size.value * 0.08f).dp.coerceAtLeast(4.dp)))
+            Text(label, fontSize = (size.value * 0.14f).sp.coerceIn(10.sp, 15.sp), color = labelColor)
+        }
+    }
+}
+
+/** 按容器短边比例算加载动效尺寸，夹在 72–160dp。 */
+@Composable
+fun BoxWithConstraintsScope.loadingSize(ratio: Float = 0.16f): Dp =
+    clampSize(min(maxWidth.value, maxHeight.value) * ratio, 72f, 160f).dp
+
+private fun clampSize(value: Float, minValue: Float, maxValue: Float): Float =
+    value.coerceIn(minValue, maxValue)
+
+@Composable
+private fun BrandLottie(
+    asset: String,
+    size: Dp,
+    loop: Boolean,
+    tint: Color = Color.Unspecified,
+    fallback: @Composable () -> Unit,
+) {
+    val composition = rememberLottieComposition(LottieCompositionSpec.Asset(asset)).value
+    if (composition != null) {
+        val progress by animateLottieCompositionAsState(
+            composition = composition,
+            iterations = if (loop) LottieConstants.IterateForever else 1,
+        )
+        // 着色用 SrcIn：只要动画不是纯白底，就能被主题色统一染过来
+        LottieAnimation(
+            composition = composition,
+            progress = { progress },
+            colorFilter = if (tint == Color.Unspecified) null else ColorFilter.tint(tint, BlendMode.SrcIn),
+            modifier = Modifier.size(size),
+        )
+    } else {
+        fallback()
+    }
+}
+
+/** 兜底：一颗呼吸的小芽（没有动画文件时也不至于空屏）。 */
+@Composable
+private fun SplashFallback(size: Dp) {
+    val t = rememberInfiniteTransition(label = "splash")
+    val scale by t.animateFloat(
+        initialValue = 0.92f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "splashScale",
+    )
+    val ring by t.animateFloat(
+        initialValue = 0.55f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        label = "splashRing",
+    )
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(size)
+                .alpha((1f - ring) * 0.35f)
+                .clip(CircleShape)
+                .background(BrandColors.Mint),
+        )
+        Box(Modifier.size(size * 0.72f).clip(CircleShape).background(Color(0xFFE9F7E4)))
+        Text("🌱", fontSize = (size.value * 0.40f).sp, modifier = Modifier.scale(scale))
+    }
+}
+
+/** 兜底：三颗依次落下的小绿点。 */
+@Composable
+private fun LoadingFallback(size: Dp, tint: Color) {
+    val t = rememberInfiniteTransition(label = "loading")
+    val dot = size.value * 0.22f
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy((dot * 0.45f).dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(3) { index ->
+                val bounce by t.animateFloat(
+                    initialValue = 0.55f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        tween(520, delayMillis = index * 130, easing = FastOutSlowInEasing),
+                        RepeatMode.Reverse,
+                    ),
+                    label = "dot$index",
+                )
+                Box(
+                    Modifier.size(dot.dp)
+                        .scale(1f, bounce)
+                        .clip(CircleShape)
+                        .background(tint.copy(alpha = if (bounce > 0.8f) 1f else 0.65f)),
+                )
+            }
+        }
+    }
+}

@@ -53,6 +53,7 @@ fun VideoLessonActivity(
     val context = LocalContext.current
     var watched by remember(videoPath) { mutableStateOf(0.0) }
     var error by remember(videoPath) { mutableStateOf<String?>(null) }
+    var buffering by remember(videoPath) { mutableStateOf(true) }
     val reached = watched >= watchRatio
 
     val exoPlayer = remember(videoPath, subtitlePath, subtitleOffsetMs) {
@@ -68,6 +69,13 @@ fun VideoLessonActivity(
         val listener = object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) {
                 error = "视频无法播放"
+                buffering = false
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                // 缓冲中显示品牌动效；READY/ENDED 就收起来
+                buffering = playbackState == Player.STATE_BUFFERING ||
+                    (playbackState == Player.STATE_IDLE && error == null)
             }
         }
         exoPlayer.addListener(listener)
@@ -121,17 +129,26 @@ fun VideoLessonActivity(
                 Text("已观看 ${(watched * 100).toInt()}%", fontSize = (13 * s).sp, color = Color(0xFF8D8D8D))
             }
 
-            AndroidView(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        player = exoPlayer
-                        useController = true
-                        setShowSubtitleButton(false)
-                        subtitleView?.setFractionalTextSize(0.06f)
-                    }
-                },
-            )
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        PlayerView(ctx).apply {
+                            player = exoPlayer
+                            useController = true
+                            setShowSubtitleButton(false)
+                            subtitleView?.setFractionalTextSize(0.06f)
+                        }
+                    },
+                )
+                // 资源加载（视频缓冲）统一用品牌 Lottie 动效，居中、适中大小
+                if (buffering) {
+                    com.xiaoya.growth.brand.BrandLoading(
+                        size = (maxHeight.value * 0.16f).dp.coerceIn(72.dp, 160.dp),
+                        label = "准备中…",
+                    )
+                }
+            }
 
             LinearProgressIndicator(
                 progress = { watched.toFloat() },

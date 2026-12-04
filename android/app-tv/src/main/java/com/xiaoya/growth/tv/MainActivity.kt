@@ -67,6 +67,8 @@ class MainActivity : ComponentActivity() {
     private var dailyLimitMinutes by mutableStateOf(0)
     private var quotaGate by mutableStateOf(false)
     private var pendingTask by mutableStateOf<TvTask?>(null)
+    /** 启动页是否已经退场（数据就绪 + 最短停留时间到） */
+    private var booted by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -158,6 +160,14 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 val r = running
                 when {
+                    // 启动页优先：电视开机慢，先给个动效，别让家长以为没反应
+                    !booted -> com.xiaoya.growth.brand.BrandSplash(
+                        background = com.xiaoya.growth.brand.BrandColors.Ink,
+                        title = "小芽成长",
+                        subtitle = "按遥控器左右键选内容",
+                        titleColor = com.xiaoya.growth.brand.BrandColors.Mint,
+                        subtitleColor = androidx.compose.ui.graphics.Color(0xFF9CBBA9),
+                    )
                     r != null -> {
                         BackHandler {
                             r.session?.let { s -> scope.launch { activityRecorder.abort(s) } }
@@ -260,9 +270,14 @@ class MainActivity : ComponentActivity() {
             }
         }
         scope.launch {
+            val startedAt = System.currentTimeMillis()
             profileId = seeder.seedIfNeeded()
             refreshToday()
             refreshPackages()
+            // 启动页最短停留 1100ms：电视首帧本来就慢，太快切走会闪
+            val rest = 1100L - (System.currentTimeMillis() - startedAt)
+            if (rest > 0) kotlinx.coroutines.delay(rest)
+            booted = true
         }
     }
 
