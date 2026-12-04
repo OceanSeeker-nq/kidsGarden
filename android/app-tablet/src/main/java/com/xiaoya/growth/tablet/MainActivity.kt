@@ -158,8 +158,6 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            // 全局字体：标题走站酷快乐体、正文走 Nunito（中文由系统字体兜底）
-            com.xiaoya.growth.brand.XiaoyaTheme {
             // 方向由 manifest 锁 sensorLandscape，运行期不改方向：
             // 改 requestedOrientation 会触发 Activity 重建，把 showGate/parentMode 这些界面状态
             // 全部清掉——表现就是「点了齿轮闪一下竖屏、验证弹窗也没了」。
@@ -343,7 +341,6 @@ class MainActivity : ComponentActivity() {
                     },
                     onCancel = { quotaGate = false; pendingTask = null },
                 )
-            }
             }
             }
             }

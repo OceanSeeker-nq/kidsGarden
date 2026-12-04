@@ -115,7 +115,6 @@ fun VocabularyCardActivity(
                                     fontWeight = FontWeight.Black,
                                     color = Color(0xFFD84315),
                                     maxLines = 2,
-                                    fontFamily = com.xiaoya.growth.brand.XiaoyaFonts.Reading,
                                 )
                                 item.audio?.let { a ->
                                     Surface(

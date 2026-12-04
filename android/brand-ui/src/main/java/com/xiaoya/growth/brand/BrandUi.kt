@@ -93,7 +93,6 @@ fun BrandSplash(
                 fontSize = (artWidth * 0.072f).coerceIn(18f, 32f).sp,
                 fontWeight = FontWeight.Black,
                 color = titleColor,
-                fontFamily = XiaoyaFonts.Display,
             )
             if (subtitle != null) {
                 Spacer(Modifier.height((artWidth * 0.016f).coerceIn(4f, 8f).dp))

@@ -157,10 +157,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(),
-                typography = com.xiaoya.growth.brand.xiaoyaTypography(),
-            ) {
+            MaterialTheme(colorScheme = darkColorScheme()) {
                 val r = running
                 when {
                     // 启动页优先：电视开机慢，先给个动效，别让家长以为没反应
