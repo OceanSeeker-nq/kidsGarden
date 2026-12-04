@@ -70,6 +70,35 @@ private val LevelGreen = Color(0xFF8BC34A)
 private const val BASE_W = 928f
 private const val BASE_H = 384f
 
+/**
+ * 首页 / 模块详情的尺寸口径：把随屏幕比例变化的外边距、顶栏高度、标题间距集中算一次，
+ * 各组件只消费结果，不再到处写 `(26 * k).dp`。紧凑档给手机横屏这类矮屏用（可用高度 < 420dp）。
+ */
+internal data class HomeDims(
+    val compact: Boolean,
+    /** 有刘海时左侧的呼吸位（刘海本身已算一段留白）。 */
+    val padStartCompact: Float,
+    val padEnd: Float,
+    val padTop: Float,
+    val padBottom: Float,
+    val gapHeader: Float,
+    val gapList: Float,
+    val barHeight: Dp,
+) {
+    companion object {
+        fun of(k: Float, compact: Boolean): HomeDims = HomeDims(
+            compact = compact,
+            padStartCompact = (16 * k).coerceIn(10f, 26f),
+            padEnd = (if (compact) 40f else 62f) * k,
+            padTop = (if (compact) 16f else 26f) * k,
+            padBottom = (if (compact) 14f else 24f) * k,
+            gapHeader = (if (compact) 18f else 32f) * k,
+            gapList = (if (compact) 10f else 17f) * k,
+            barHeight = ((if (compact) 44f else 48.5f) * k).dp,
+        )
+    }
+}
+
 /** 首页一张模块卡 = 一个资源包（内容由包决定，平台只按模块排版）。 */
 private data class HomeModule(
     val code: String,
@@ -133,7 +162,11 @@ fun ChildHome(
     var showSearch by remember { mutableStateOf(false) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Cream)) {
-        val k = minOf(maxWidth.value / BASE_W, maxHeight.value / BASE_H).coerceIn(0.55f, 3f)
+        val k = minOf(maxWidth.value / BASE_W, maxHeight.value / BASE_H).coerceIn(0.45f, 3f)
+        // 手机横屏这类矮屏（可用高度 < 420dp）走紧凑口径：收窄顶/底/外侧边距与标题间距，
+        // 把省下来的高度让给卡片；平板保持设计稿比例。
+        val compact = maxHeight.value < 420f
+        val dims = remember(k, compact) { HomeDims.of(k, compact) }
         val todayModules = remember(tasks, packs) { buildTodayModules(tasks, packs) }
         val exploreModules = remember(packs) { buildExploreModules(packs) }
         val opened = (todayModules + exploreModules).firstOrNull { it.code == openedCode }
@@ -142,6 +175,7 @@ fun ChildHome(
             ModuleDetail(
                 module = opened,
                 k = k,
+                dims = dims,
                 leftInsetDp = leftInsetDp,
                 onBack = { openedCode = null },
                 onTaskClick = onTaskClick,
@@ -150,32 +184,34 @@ fun ChildHome(
         } else {
             // 左侧：刘海/挖孔已经由外层避让过一次，再叠设计留白就成了「刘海 + 一段空白」两段。
             // 有刘海时只补一点呼吸位；没有刘海的设备仍按设计稿的 59k。
-            val startPad = if (leftInsetDp > 0.5f) (16 * k).coerceIn(10f, 26f) else (59 * k)
+            val startPad = if (leftInsetDp > 0.5f) dims.padStartCompact else (59 * k)
             Column(
                 Modifier.fillMaxSize()
                     .padding(
                         start = startPad.dp,
-                        end = (62 * k).dp,
-                        top = (26 * k).dp,
-                        bottom = (24 * k).dp,
+                        end = dims.padEnd.dp,
+                        top = dims.padTop.dp,
+                        bottom = dims.padBottom.dp,
                     ),
             ) {
                 TopBar(
                     childName = childName,
                     avatarKey = avatarKey,
                     k = k,
+                    height = dims.barHeight,
                     tab = tab,
                     onTab = { tab = it },
                     onParentEntry = onParentEntry,
                     onAvatarClick = { if (children.size > 1) showSwitcher = true },
                     onSearch = { showSearch = true },
                 )
-                Spacer(Modifier.height((32 * k).dp))
+                Spacer(Modifier.height(dims.gapHeader))
                 if (tab == 0) {
                     TodaySection(
                         modules = todayModules,
                         tasks = tasks,
                         k = k,
+                        dims = dims,
                         onOpen = { openedCode = it.code },
                         onQuickStart = { onTaskClick(it) },
                         screenMinutes = screenMinutes,
@@ -185,6 +221,7 @@ fun ChildHome(
                     ExploreSection(
                         modules = exploreModules,
                         k = k,
+                        dims = dims,
                         onOpen = { openedCode = it.code },
                     )
                 }
@@ -221,15 +258,16 @@ private fun TopBar(
     childName: String,
     avatarKey: String?,
     k: Float,
+    height: Dp,
     tab: Int,
     onTab: (Int) -> Unit,
     onParentEntry: () -> Unit,
     onAvatarClick: () -> Unit = {},
     onSearch: () -> Unit = {},
 ) {
-    Row(Modifier.fillMaxWidth().height((48.5f * k).dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.clickable(onClick = onAvatarClick).testTag("home-avatar")) {
-            AvatarBadge(avatarKey, (48.5f * k).dp, (16.5f * k).dp)
+            AvatarBadge(avatarKey, height, (16.5f * k).dp)
         }
         Spacer(Modifier.width((11 * k).dp))
         Column(verticalArrangement = Arrangement.spacedBy((3.5f * k).dp)) {
@@ -349,6 +387,7 @@ private fun ColumnScope.TodaySection(
     modules: List<HomeModule>,
     tasks: List<TodayTask>,
     k: Float,
+    dims: HomeDims,
     onOpen: (HomeModule) -> Unit,
     onQuickStart: (TodayTask) -> Unit,
     screenMinutes: Int = 0,
@@ -394,7 +433,7 @@ private fun ColumnScope.TodaySection(
         }
     }
 
-    Spacer(Modifier.height((17 * k).dp))
+    Spacer(Modifier.height(dims.gapList))
     ModuleRow(
         modules = modules,
         k = k,
@@ -408,6 +447,7 @@ private fun ColumnScope.TodaySection(
 private fun ColumnScope.ExploreSection(
     modules: List<HomeModule>,
     k: Float,
+    dims: HomeDims,
     onOpen: (HomeModule) -> Unit,
 ) {
     val activityCount = modules.sumOf { it.itemCount }
@@ -422,7 +462,7 @@ private fun ColumnScope.ExploreSection(
         )
     }
 
-    Spacer(Modifier.height((17 * k).dp))
+    Spacer(Modifier.height(dims.gapList))
     ModuleRow(
         modules = modules,
         k = k,
@@ -587,17 +627,23 @@ private fun ModuleCard3D(
 private fun ModuleDetail(
     module: HomeModule,
     k: Float,
+    dims: HomeDims,
     leftInsetDp: Float,
     onBack: () -> Unit,
     onTaskClick: (TodayTask) -> Unit,
     onFreePlay: (DiscoverActivity) -> Unit,
 ) {
-    val startPad = if (leftInsetDp > 0.5f) (16 * k).coerceIn(10f, 26f) else (59 * k)
+    val startPad = if (leftInsetDp > 0.5f) dims.padStartCompact else (59 * k)
     Column(
         Modifier.fillMaxSize()
-            .padding(start = startPad.dp, end = (62 * k).dp, top = (26 * k).dp),
+            .padding(
+                start = startPad.dp,
+                end = dims.padEnd.dp,
+                top = dims.padTop.dp,
+                bottom = dims.padBottom.dp,
+            ),
     ) {
-        Row(Modifier.fillMaxWidth().height((48.5f * k).dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(dims.barHeight), verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 onClick = onBack,
                 shape = CircleShape,

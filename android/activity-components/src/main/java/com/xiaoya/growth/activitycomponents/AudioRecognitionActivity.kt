@@ -132,66 +132,56 @@ fun AudioRecognitionActivity(
                     }
 
                     // 选项：一排铺满剩余高度，多了横向滚动
-                    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                        val n = round.options.size.coerceAtLeast(1)
-                        val visible = n.coerceAtMost(4)
-                        val byWidth = (maxWidth - gap * (visible - 1)) / visible
-                        val side = if (byWidth < maxHeight) byWidth else maxHeight
-                        val fits = side * n + gap * (n - 1) <= maxWidth
-                        Row(
-                            Modifier.fillMaxSize().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(
-                                gap,
-                                if (fits) Alignment.CenterHorizontally else Alignment.Start,
-                            ),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            round.options.forEach { option ->
-                                val picked = wrongPick == option.optionId
-                                Surface(
-                                    onClick = {
-                                        when (engine.answer(option.optionId)) {
-                                            AudioAnswer.FINISHED -> {
-                                                wrongPick = null
-                                                done = true
-                                                SfxPlayer.play(context, SfxPlayer.DONE)
-                                            }
-                                            AudioAnswer.ADVANCED -> {
-                                                wrongPick = null
-                                                idx = engine.index
-                                                SfxPlayer.play(context, SfxPlayer.CORRECT)
-                                            }
-                                            AudioAnswer.WRONG -> {
-                                                wrongPick = option.optionId
-                                                SfxPlayer.play(context, SfxPlayer.WRONG)
-                                            }
-                                            AudioAnswer.NO_ROUND -> Unit
-                                        }
-                                    },
-                                    shape = RoundedCornerShape((20 * s).dp),
-                                    color = Color.White,
-                                    border = BorderStroke(
-                                        width = if (picked) (4 * s).dp else 2.dp,
-                                        color = if (picked) Color(0xFF9CCC65) else Color(0xFFEFE6D2),
-                                    ),
-                                    shadowElevation = 3.dp,
-                                    modifier = Modifier.size(side),
-                                ) {
-                                    Box(Modifier.fillMaxSize().padding((8 * s).dp)) {
-                                        AsyncImage(
-                                            model = option.image,
-                                            contentDescription = option.label ?: option.optionId,
-                                            contentScale = ContentScale.Fit,
-                                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape((14 * s).dp)),
-                                        )
-                                        if (picked) {
-                                            Box(
-                                                Modifier.align(Alignment.TopEnd).size((32 * s).dp)
-                                                    .clip(CircleShape).background(Color(0xFF8BC34A)),
-                                                contentAlignment = Alignment.Center,
-                                            ) { Text("✓", fontSize = (17 * s).sp, color = Color.White, fontWeight = FontWeight.Bold) }
-                                        }
+                    OptionStrip(
+                        count = round.options.size,
+                        gap = gap,
+                        maxCardWidthRatio = 1f,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    ) { index, cardW ->
+                        val option = round.options[index]
+                        val picked = wrongPick == option.optionId
+                        Surface(
+                            onClick = {
+                                when (engine.answer(option.optionId)) {
+                                    AudioAnswer.FINISHED -> {
+                                        wrongPick = null
+                                        done = true
+                                        SfxPlayer.play(context, SfxPlayer.DONE)
                                     }
+                                    AudioAnswer.ADVANCED -> {
+                                        wrongPick = null
+                                        idx = engine.index
+                                        SfxPlayer.play(context, SfxPlayer.CORRECT)
+                                    }
+                                    AudioAnswer.WRONG -> {
+                                        wrongPick = option.optionId
+                                        SfxPlayer.play(context, SfxPlayer.WRONG)
+                                    }
+                                    AudioAnswer.NO_ROUND -> Unit
+                                }
+                            },
+                            shape = RoundedCornerShape((20 * s).dp),
+                            color = Color.White,
+                            border = BorderStroke(
+                                width = if (picked) (4 * s).dp else 2.dp,
+                                color = if (picked) Color(0xFF9CCC65) else Color(0xFFEFE6D2),
+                            ),
+                            shadowElevation = 3.dp,
+                            modifier = Modifier.size(cardW),
+                        ) {
+                            Box(Modifier.fillMaxSize().padding((8 * s).dp)) {
+                                AsyncImage(
+                                    model = option.image,
+                                    contentDescription = option.label ?: option.optionId,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape((14 * s).dp)),
+                                )
+                                if (picked) {
+                                    Box(
+                                        Modifier.align(Alignment.TopEnd).size((32 * s).dp)
+                                            .clip(CircleShape).background(Color(0xFF8BC34A)),
+                                        contentAlignment = Alignment.Center,
+                                    ) { Text("✓", fontSize = (17 * s).sp, color = Color.White, fontWeight = FontWeight.Bold) }
                                 }
                             }
                         }

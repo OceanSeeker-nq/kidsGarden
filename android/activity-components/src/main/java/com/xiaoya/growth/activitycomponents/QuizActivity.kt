@@ -133,71 +133,61 @@ fun QuizActivity(
                     }
 
                     // 选项横排
-                    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                        val n = q.options.size.coerceAtLeast(1)
-                        val visible = n.coerceAtMost(4)
-                        val byWidth = (maxWidth - gap * (visible - 1)) / visible
-                        val cardW = if (byWidth < maxHeight * 1.2f) byWidth else maxHeight * 1.2f
-                        val fits = cardW * n + gap * (n - 1) <= maxWidth
-                        Row(
-                            Modifier.fillMaxSize().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(
-                                gap,
-                                if (fits) Alignment.CenterHorizontally else Alignment.Start,
+                    OptionStrip(
+                        count = q.options.size,
+                        gap = gap,
+                        maxCardWidthRatio = 1.2f,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    ) { index, cardW ->
+                        val option = q.options[index]
+                        val isPicked = picked == option.optionId
+                        val isCorrect = option.optionId == q.correctOptionId
+                        val borderColor = when {
+                            picked == null -> Color(0xFFEFE6D2)
+                            isCorrect -> Color(0xFF66BB6A)
+                            isPicked -> Color(0xFFC62828)
+                            else -> Color(0xFFEFE6D2)
+                        }
+                        Surface(
+                            onClick = {
+                                if (picked != null) return@Surface
+                                picked = option.optionId
+                                engine.answer(option.optionId)
+                                SfxPlayer.play(
+                                    context,
+                                    if (option.optionId == q.correctOptionId) SfxPlayer.CORRECT else SfxPlayer.WRONG,
+                                )
+                            },
+                            shape = RoundedCornerShape((20 * s).dp),
+                            color = Color.White,
+                            border = BorderStroke(
+                                if (picked != null && (isCorrect || isPicked)) (4 * s).dp else 2.dp,
+                                borderColor,
                             ),
-                            verticalAlignment = Alignment.CenterVertically,
+                            shadowElevation = 3.dp,
+                            modifier = Modifier.width(cardW).fillMaxSize(),
                         ) {
-                            q.options.forEach { option ->
-                                val isPicked = picked == option.optionId
-                                val isCorrect = option.optionId == q.correctOptionId
-                                val borderColor = when {
-                                    picked == null -> Color(0xFFEFE6D2)
-                                    isCorrect -> Color(0xFF66BB6A)
-                                    isPicked -> Color(0xFFC62828)
-                                    else -> Color(0xFFEFE6D2)
+                            Column(
+                                Modifier.fillMaxSize().padding((12 * s).dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                option.image?.let {
+                                    AsyncImage(
+                                        model = it,
+                                        contentDescription = option.text,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    )
+                                    Spacer(Modifier.height((8 * s).dp))
                                 }
-                                Surface(
-                                    onClick = {
-                                        if (picked != null) return@Surface
-                                        picked = option.optionId
-                                        engine.answer(option.optionId)
-                                        SfxPlayer.play(
-                                            context,
-                                            if (option.optionId == q.correctOptionId) SfxPlayer.CORRECT else SfxPlayer.WRONG,
-                                        )
-                                    },
-                                    shape = RoundedCornerShape((20 * s).dp),
-                                    color = Color.White,
-                                    border = BorderStroke(
-                                        if (picked != null && (isCorrect || isPicked)) (4 * s).dp else 2.dp,
-                                        borderColor,
-                                    ),
-                                    shadowElevation = 3.dp,
-                                    modifier = Modifier.width(cardW).fillMaxSize(),
-                                ) {
-                                    Column(
-                                        Modifier.fillMaxSize().padding((12 * s).dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center,
-                                    ) {
-                                        option.image?.let {
-                                            AsyncImage(
-                                                model = it,
-                                                contentDescription = option.text,
-                                                contentScale = ContentScale.Fit,
-                                                modifier = Modifier.weight(1f).fillMaxWidth(),
-                                            )
-                                            Spacer(Modifier.height((8 * s).dp))
-                                        }
-                                        Text(
-                                            option.text,
-                                            fontSize = (18 * s).sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = ActivityChrome.Brown,
-                                            maxLines = 2,
-                                        )
-                                    }
-                                }
+                                Text(
+                                    option.text,
+                                    fontSize = (18 * s).sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ActivityChrome.Brown,
+                                    maxLines = 2,
+                                )
                             }
                         }
                     }
