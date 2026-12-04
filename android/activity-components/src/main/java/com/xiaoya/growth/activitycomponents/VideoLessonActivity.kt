@@ -129,7 +129,10 @@ fun VideoLessonActivity(
                 Text("已观看 ${(watched * 100).toInt()}%", fontSize = (13 * s).sp, color = Color(0xFF8D8D8D))
             }
 
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxWidth().weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
@@ -141,10 +144,10 @@ fun VideoLessonActivity(
                         }
                     },
                 )
-                // 资源加载（视频缓冲）统一用品牌 Lottie 动效，居中、适中大小
+                // 资源加载（视频缓冲）统一用品牌 Lottie 动效：居中、大小随屏幕比例走
                 if (buffering) {
                     com.xiaoya.growth.brand.BrandLoading(
-                        size = (maxHeight.value * 0.16f).dp.coerceIn(72.dp, 160.dp),
+                        size = ((140 * s).coerceIn(72f, 160f)).dp,
                         label = "准备中…",
                     )
                 }
