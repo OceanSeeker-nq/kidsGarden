@@ -141,7 +141,7 @@ private fun clampSize(value: Float, minValue: Float, maxValue: Float): Float =
     value.coerceIn(minValue, maxValue)
 
 /**
- * 只给宽度，高度按 composition 自己的宽高比算。
+ * 只给宽度，高度按动画自身宽高比算（比例常量由 `tools/import-brand-lottie.py` 生成）。
  * Lottie 6 的 `LottieAnimation` 没有 colorFilter 参数，要换色直接改 json（tint 只作用于兜底动效）。
  */
 @Composable
@@ -157,16 +157,12 @@ private fun BrandLottie(
             composition = composition,
             iterations = if (loop) LottieConstants.IterateForever else 1,
         )
-        val bounds = composition.bounds
-        val aspect = if (bounds.width() > 0f && bounds.height() > 0f) {
-            bounds.width() / bounds.height()
-        } else {
-            1f
-        }
+        val aspect = if (asset == ASSET_SPLASH) BrandAspect.SPLASH else BrandAspect.LOADING
+        val height = (width.value / (if (aspect > 0f) aspect else 1f)).dp
         LottieAnimation(
             composition = composition,
             progress = { progress },
-            modifier = Modifier.width(width).height((width.value / aspect).dp),
+            modifier = Modifier.width(width).height(height),
         )
     } else {
         fallback()

@@ -65,7 +65,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan ci-log
           git rm -rf . > /dev/null
-          tail -n 500 build.log > build-tail.log
+          { grep -n "^e: " build.log | head -n 60; echo "--- tail ---"; tail -n 500 build.log; } > build-tail.log
           git add -f build-tail.log
           git commit -m "CI failure log ${GITHUB_SHA::7}"
           git push -f origin ci-log

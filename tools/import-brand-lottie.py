@@ -19,6 +19,7 @@ TARGETS = [
     ROOT / "android/app-tablet/src/main/assets/lottie",
     ROOT / "android/app-tv/src/main/assets/lottie",
 ]
+ASPECT_KT = ROOT / "android/brand-ui/src/main/java/com/xiaoya/growth/brand/BrandAspect.kt"
 
 
 def round_floats(obj, digits=4):
@@ -57,6 +58,19 @@ def main():
     for name, data in files.items():
         print(f"{name}: {data['w']}x{data['h']} @{data.get('fr')}fps "
               f"frames {data.get('ip')}..{data.get('op')}")
+
+    # 宽高比写进 Kotlin 常量：UI 只给宽度，高度按比例推，横版动画才不会被压扁
+    splash, loading = files["splash.json"], files["loading.json"]
+    ASPECT_KT.write_text(
+        "package com.xiaoya.growth.brand\n\n"
+        "/** 由 tools/import-brand-lottie.py 生成，勿手改；换动画请重跑脚本。 */\n"
+        "internal object BrandAspect {\n"
+        f"    const val SPLASH = {splash['w'] / splash['h']:.4f}f\n"
+        f"    const val LOADING = {loading['w'] / loading['h']:.4f}f\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    print(f"wrote {ASPECT_KT}")
 
 
 if __name__ == "__main__":
