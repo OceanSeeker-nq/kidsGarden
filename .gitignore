@@ -35,3 +35,5 @@ node_modules/
 
 # fig 中间产物
 tools/fig-inspect/*.bin
+
+lottie/

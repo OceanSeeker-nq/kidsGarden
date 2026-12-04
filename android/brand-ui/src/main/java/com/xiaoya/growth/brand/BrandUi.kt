@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,10 +43,10 @@ import kotlin.math.min
  * 品牌动效的单一入口（手机 / 平板 / TV 共用，全部是 **Lottie JSON**，不用视频、不用 GIF）。
  *
  * 动画文件：`assets/lottie/splash.json`（启动页）与 `assets/lottie/loading.json`（加载中）。
- * 换成任意 Lottie JSON 都不用改代码；文件缺失时才回退到内置的轻量动效，避免出现空屏。
+ * 只给宽度、高度按动画自身宽高比推出来，所以横版（556×240）和方形（600×600）都不会被压扁；
+ * 想换动画只覆盖这两个 json，代码不用改。文件缺失时才回退到内置轻量动效，避免空屏。
  *
- * 尺寸口径：一律按**屏幕短边**取比例并夹上下限，所以 5 寸手机、10 寸平板、55 寸电视上
- * 占屏比例一致，不会出现电视上小得像颗芝麻。
+ * 尺寸口径：一律按**屏幕短边**取比例并夹上下限，5 寸手机、10 寸平板、55 寸电视占屏比例一致。
  */
 
 private const val ASSET_SPLASH = "lottie/splash.json"
@@ -77,27 +78,27 @@ fun BrandSplash(
         modifier.fillMaxSize().background(background),
         contentAlignment = Alignment.Center,
     ) {
-        // 启动页动画占短边 22%，夹在 120–240dp
-        val side = clampSize(min(maxWidth.value, maxHeight.value) * 0.22f, 120f, 240f)
+        // 启动页动画宽度取短边 52%，夹在 180–420dp；横版动画按宽度走，占屏更饱满
+        val artWidth = clampSize(min(maxWidth.value, maxHeight.value) * 0.52f, 180f, 420f)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             BrandLottie(
                 asset = ASSET_SPLASH,
-                size = side.dp,
+                width = artWidth.dp,
                 loop = true,
-                fallback = { SplashFallback(side.dp) },
+                fallback = { SplashFallback((artWidth * 0.56f).dp) },
             )
-            Spacer(Modifier.height((side * 0.09f).coerceIn(8f, 18f).dp))
+            Spacer(Modifier.height((artWidth * 0.035f).coerceIn(8f, 18f).dp))
             Text(
                 title,
-                fontSize = (side * 0.15f).coerceIn(18f, 32f).sp,
+                fontSize = (artWidth * 0.072f).coerceIn(18f, 32f).sp,
                 fontWeight = FontWeight.Black,
                 color = titleColor,
             )
             if (subtitle != null) {
-                Spacer(Modifier.height((side * 0.03f).coerceIn(4f, 8f).dp))
+                Spacer(Modifier.height((artWidth * 0.016f).coerceIn(4f, 8f).dp))
                 Text(
                     subtitle,
-                    fontSize = (side * 0.058f).coerceIn(11f, 16f).sp,
+                    fontSize = (artWidth * 0.028f).coerceIn(11f, 16f).sp,
                     color = subtitleColor,
                 )
             }
@@ -107,7 +108,7 @@ fun BrandSplash(
 
 /**
  * 加载动效（视频缓冲、导入资源包、首屏等统一用它）。
- * 居中由调用方保证；尺寸给默认值即可，需要按容器算时用 [loadingSize]。
+ * 居中由调用方保证；[size] 是动画宽度，方形动画高度与之相同。
  */
 @Composable
 fun BrandLoading(
@@ -120,7 +121,7 @@ fun BrandLoading(
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         BrandLottie(
             asset = ASSET_LOADING,
-            size = size,
+            width = size,
             loop = true,
             fallback = { LoadingFallback(size, tint) },
         )
@@ -139,10 +140,14 @@ fun BoxWithConstraintsScope.loadingSize(ratio: Float = 0.16f): Dp =
 private fun clampSize(value: Float, minValue: Float, maxValue: Float): Float =
     value.coerceIn(minValue, maxValue)
 
+/**
+ * 只给宽度，高度按 composition 自己的宽高比算。
+ * Lottie 6 的 `LottieAnimation` 没有 colorFilter 参数，要换色直接改 json（tint 只作用于兜底动效）。
+ */
 @Composable
 private fun BrandLottie(
     asset: String,
-    size: Dp,
+    width: Dp,
     loop: Boolean,
     fallback: @Composable () -> Unit,
 ) {
@@ -152,12 +157,16 @@ private fun BrandLottie(
             composition = composition,
             iterations = if (loop) LottieConstants.IterateForever else 1,
         )
-        // 动画自带品牌绿；Lottie 6 的 LottieAnimation 没有 colorFilter 参数，
-        // 需要换色时直接改 json 里的颜色即可（tint 只作用于兜底动效）
+        val bounds = composition.bounds
+        val aspect = if (bounds.width() > 0f && bounds.height() > 0f) {
+            bounds.width() / bounds.height()
+        } else {
+            1f
+        }
         LottieAnimation(
             composition = composition,
             progress = { progress },
-            modifier = Modifier.size(size),
+            modifier = Modifier.width(width).height((width.value / aspect).dp),
         )
     } else {
         fallback()
