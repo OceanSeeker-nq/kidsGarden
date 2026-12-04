@@ -45,6 +45,8 @@ fun VideoLessonActivity(
     subtitlePath: String? = null,
     title: String? = null,
     watchRatio: Double = 0.9,
+    /** 字幕整体平移（毫秒，正数=字幕延后）。内容包用 `subtitle_offset_ms` 声明。 */
+    subtitleOffsetMs: Long = 0L,
     onFinished: (watchedRatio: Double) -> Unit = {},
     onExit: () -> Unit = {},
 ) {
@@ -53,10 +55,10 @@ fun VideoLessonActivity(
     var error by remember(videoPath) { mutableStateOf<String?>(null) }
     val reached = watched >= watchRatio
 
-    val exoPlayer = remember(videoPath, subtitlePath) {
+    val exoPlayer = remember(videoPath, subtitlePath, subtitleOffsetMs) {
         ExoPlayer.Builder(context).build().apply {
             repeatMode = Player.REPEAT_MODE_OFF
-            setMediaItem(VideoSources.mediaItem(videoPath, subtitlePath))
+            setMediaItem(VideoSources.mediaItem(videoPath, subtitlePath, subtitleOffsetMs, context.cacheDir))
             prepare()
             playWhenReady = true
         }

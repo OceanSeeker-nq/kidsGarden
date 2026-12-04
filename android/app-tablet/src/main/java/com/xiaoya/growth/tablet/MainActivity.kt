@@ -220,6 +220,7 @@ class MainActivity : ComponentActivity() {
                         videoPath = r.video.orEmpty(),
                         subtitlePath = r.subtitle,
                         title = r.videoTitle,
+                        subtitleOffsetMs = r.subtitleOffsetMs,
                         onFinished = { ratio -> finishRunning(ratio, 1, 1) },
                         onExit = { exitRunning() },
                     )
@@ -649,9 +650,10 @@ class MainActivity : ComponentActivity() {
             val video = cfg?.get("video")?.jsonPrimitive?.content?.let { seeder.resolveResource(it) }
             val title = cfg?.get("title")?.jsonPrimitive?.content
             val subtitle = cfg?.get("subtitle")?.jsonPrimitive?.content?.let { seeder.resolveResource(it) }
+            val subOffset = cfg?.get("subtitle_offset_ms")?.jsonPrimitive?.content?.toLongOrNull() ?: 0L
             return RunningActivity(
                 instanceId, activityType = type, video = video, videoTitle = title,
-                subtitle = subtitle, freePlay = freePlay,
+                subtitle = subtitle, subtitleOffsetMs = subOffset, freePlay = freePlay,
             )
         }
         val items = cfg?.get("items")?.jsonArray?.map { el ->
@@ -714,6 +716,8 @@ private data class RunningActivity(
     val video: String? = null,
     val videoTitle: String? = null,
     val subtitle: String? = null,
+    /** 字幕整体平移毫秒（内容包 `subtitle_offset_ms`）。 */
+    val subtitleOffsetMs: Long = 0L,
     val session: com.xiaoya.growth.data.ActiveSession? = null,
     /** 发现页试玩：不落库、不记成绩。 */
     val freePlay: Boolean = false,

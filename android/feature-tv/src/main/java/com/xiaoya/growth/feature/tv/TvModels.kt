@@ -17,6 +17,8 @@ data class TvTask(
     /** 所属资源包（一张模块卡 = 一个包）。 */
     val packageCode: String? = null,
     val packageName: String? = null,
+    /** 探索页的试玩项：不计入今日进度、不写学习记录。 */
+    val freePlay: Boolean = false,
 )
 
 /** TV 模块卡：一个资源包一张卡，卡内是包里的任务。 */

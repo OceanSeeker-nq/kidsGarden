@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var profileId by mutableStateOf<String?>(null)
     private var tasks by mutableStateOf<List<TvTask>>(emptyList())
+    private var exploreTasks by mutableStateOf<List<TvTask>>(emptyList())
     private var packages by mutableStateOf<List<com.xiaoya.growth.feature.tv.TvPackageUi>>(emptyList())
     private var message by mutableStateOf<String?>(null)
     private var showGate by mutableStateOf(false)
@@ -118,6 +119,7 @@ class MainActivity : ComponentActivity() {
                                 videoPath = r.video.orEmpty(),
                                 subtitlePath = r.subtitle,
                                 title = r.videoTitle,
+                                subtitleOffsetMs = r.subtitleOffsetMs,
                                 onFinished = { ratio -> finishRunning(ratio, 1, 1) },
                                 onExit = { exitRunning() },
                             )
@@ -154,6 +156,7 @@ class MainActivity : ComponentActivity() {
                             allDone = tasks.isNotEmpty() && tasks.all { it.status == "COMPLETED" },
                             tomorrowCount = tomorrowCount,
                             childName = childName,
+                            exploreTasks = exploreTasks,
                         )
                     }
                 }
@@ -173,6 +176,33 @@ class MainActivity : ComponentActivity() {
         packages = db.packageDao().listActiveInstallations().map {
             com.xiaoya.growth.feature.tv.TvPackageUi(it.packageName, it.packageCode, it.version)
         }
+        refreshExplore()
+    }
+
+    /**
+     * 探索页数据：已装包里**全部活动**（不只今天排到的），一包一模块、活动按 code 去重。
+     * 试玩不写进度、不出现在 Today，所以状态统一标 FREE。
+     */
+    private suspend fun refreshExplore() {
+        val list = mutableListOf<TvTask>()
+        packages.forEach { p ->
+            val seen = mutableSetOf<String>()
+            db.curriculumDao().listActivitiesForPackage(p.packageCode).forEach { r ->
+                if (!seen.add(r.activityCode)) return@forEach
+                list += TvTask(
+                    id = "free:${p.packageCode}:${r.activityCode}",
+                    title = r.title,
+                    status = "FREE",
+                    activityType = r.activityType,
+                    configJson = r.configJson,
+                    coverPath = coverOf(r.configJson),
+                    packageCode = p.packageCode,
+                    packageName = p.packageName,
+                    freePlay = true,
+                )
+            }
+        }
+        exploreTasks = list
     }
 
     private suspend fun refreshToday() {
@@ -265,7 +295,7 @@ class MainActivity : ComponentActivity() {
                     promptText = o["prompt_text"]?.jsonPrimitive?.content,
                 )
             } ?: emptyList()
-            running = RunningTvActivity(t.id, activityType = type, rounds = rounds)
+            running = RunningTvActivity(t.id, activityType = type, freePlay = t.freePlay, rounds = rounds)
         } else if (type == "quiz") {
             val questions = cfg?.get("questions")?.jsonArray?.mapNotNull { el ->
                 val o = el.jsonObject
@@ -288,12 +318,13 @@ class MainActivity : ComponentActivity() {
                     correctOptionId = correct,
                 )
             } ?: emptyList()
-            running = RunningTvActivity(t.id, activityType = type, questions = questions)
+            running = RunningTvActivity(t.id, activityType = type, freePlay = t.freePlay, questions = questions)
         } else if (type == "video_lesson") {
             val video = cfg?.get("video")?.jsonPrimitive?.content?.let { seeder.resolveResource(it) }
             val title = cfg?.get("title")?.jsonPrimitive?.content
             val subtitle = cfg?.get("subtitle")?.jsonPrimitive?.content?.let { seeder.resolveResource(it) }
-            running = RunningTvActivity(t.id, activityType = type, video = video, videoTitle = title, subtitle = subtitle)
+            val subOffset = cfg?.get("subtitle_offset_ms")?.jsonPrimitive?.content?.toLongOrNull() ?: 0L
+            running = RunningTvActivity(t.id, activityType = type, freePlay = t.freePlay, video = video, videoTitle = title, subtitle = subtitle, subtitleOffsetMs = subOffset)
         } else {
             val items = cfg?.get("items")?.jsonArray?.map { el ->
                 val o = el.jsonObject
@@ -304,8 +335,10 @@ class MainActivity : ComponentActivity() {
                     audio = o["audio"]?.jsonPrimitive?.content?.let { seeder.resolveResource(it) },
                 )
             } ?: emptyList()
-            running = RunningTvActivity(t.id, activityType = type, items = items)
+            running = RunningTvActivity(t.id, activityType = type, freePlay = t.freePlay, items = items)
         }
+        // 探索页试玩：不写学习记录、不动今日进度
+        if (t.freePlay) return
         scope.launch {
             progressRecorder.recordStart(t.id)
             val session = activityRecorder.start(t.id)
@@ -321,6 +354,11 @@ class MainActivity : ComponentActivity() {
 
     private fun finishRunning(accuracy: Double = 1.0, correct: Int = 0, total: Int = 0) {
         val r = running ?: return
+        if (r.freePlay) {
+            // 试玩结束：只关掉，不落库
+            running = null
+            return
+        }
         val totalCount = if (total > 0) total else r.items.size
         val correctCount = if (total > 0) correct else r.items.size
         scope.launch {
@@ -347,11 +385,13 @@ class MainActivity : ComponentActivity() {
 private data class RunningTvActivity(
     val taskInstanceId: String,
     val activityType: String = "vocabulary_card",
+    val freePlay: Boolean = false,
     val items: List<VocabItem> = emptyList(),
     val rounds: List<AudioRound> = emptyList(),
     val questions: List<QuizQuestion> = emptyList(),
     val video: String? = null,
     val videoTitle: String? = null,
     val subtitle: String? = null,
+    val subtitleOffsetMs: Long = 0L,
     val session: com.xiaoya.growth.data.ActiveSession? = null,
 )

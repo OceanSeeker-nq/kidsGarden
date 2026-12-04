@@ -76,10 +76,16 @@ fun TvHome(
     allDone: Boolean = false,
     tomorrowCount: Int = 0,
     childName: String = "小朋友",
+    /** 探索页：已装包里的全部活动（试玩，不计进度）。 */
+    exploreTasks: List<TvTask> = emptyList(),
 ) {
+    var tab by remember { mutableStateOf(0) } // 0 = Today，1 = 探索
     var openedCode by remember { mutableStateOf<String?>(null) }
-    val modules = remember(tasks) { buildTvModules(tasks) }
+    val todayModules = remember(tasks) { buildTvModules(tasks) }
+    val exploreModules = remember(exploreTasks) { buildTvModules(exploreTasks, free = true) }
+    val modules = if (tab == 0) todayModules else exploreModules
     val opened = modules.firstOrNull { it.code == openedCode }
+    val free = tab == 1
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Ink)) {
         val s = (maxHeight.value / 540f).coerceIn(0.7f, 1.6f)
@@ -95,7 +101,9 @@ fun TvHome(
                 Spacer(Modifier.width((8 * s).dp))
                 Text("小芽成长", fontSize = (26 * s).sp, fontWeight = FontWeight.Bold, color = Mint)
                 Spacer(Modifier.width((40 * s).dp))
-                Text("Today", fontSize = (22 * s).sp, fontWeight = FontWeight.Bold, color = Color.White)
+                TvTab("Today", selected = tab == 0, s = s) { tab = 0; openedCode = null }
+                Spacer(Modifier.width((12 * s).dp))
+                TvTab("探索", selected = tab == 1, s = s) { tab = 1; openedCode = null }
                 Spacer(Modifier.weight(1f))
                 Text(childName, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold, color = Color(0xFFE8F5E9))
                 Spacer(Modifier.width((10 * s).dp))
@@ -121,7 +129,8 @@ fun TvHome(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            "今日 ${opened.total} 项 · 已完成 ${opened.done} 项",
+                            if (free) "${opened.total} 项 · 随便玩，不计入今日进度"
+                            else "今日 ${opened.total} 项 · 已完成 ${opened.done} 项",
                             fontSize = (17 * s).sp,
                             color = Color(0xFF9CBBA9),
                         )
@@ -151,10 +160,17 @@ fun TvHome(
             } else {
                 // —— 首页：标题行 + 模块卡横排
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("今日学习", fontSize = (44 * s).sp, fontWeight = FontWeight.Black, color = Color.White)
+                    Text(
+                        if (free) "探索" else "今日学习",
+                        fontSize = (44 * s).sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White,
+                    )
                     Spacer(Modifier.width((20 * s).dp))
                     Text(
                         when {
+                            free -> if (modules.isEmpty()) "还没有可玩的内容"
+                            else "${exploreTasks.size} 个活动 · 想玩哪个点哪个"
                             total == 0 -> "今天还没有任务"
                             allDone && tomorrowCount > 0 -> "🎉 全部完成 · 明天还有 $tomorrowCount 个"
                             allDone -> "🎉 今天的任务都完成啦"
@@ -162,16 +178,18 @@ fun TvHome(
                         },
                         fontSize = (20 * s).sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (allDone) Mint else Color(0xFFE8F5E9),
+                        color = if (!free && allDone) Mint else Color(0xFFE8F5E9),
                     )
                     Spacer(Modifier.weight(1f))
-                    LinearProgressIndicator(
-                        progress = { if (total > 0) done.toFloat() / total else 0f },
-                        modifier = Modifier.width((260 * s).dp).height((8 * s).dp)
-                            .clip(RoundedCornerShape(4.dp)),
-                        color = Sprout,
-                        trackColor = Color(0xFF2A5B44),
-                    )
+                    if (!free) {
+                        LinearProgressIndicator(
+                            progress = { if (total > 0) done.toFloat() / total else 0f },
+                            modifier = Modifier.width((260 * s).dp).height((8 * s).dp)
+                                .clip(RoundedCornerShape(4.dp)),
+                            color = Sprout,
+                            trackColor = Color(0xFF2A5B44),
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height((16 * s).dp))
@@ -180,7 +198,8 @@ fun TvHome(
                     if (modules.isEmpty()) {
                         Surface(shape = RoundedCornerShape(24.dp), color = Card, modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                "还没有学习内容，请家长进入家长模式导入资源包。",
+                                if (free) "还没有可玩的内容，请家长进入家长模式导入资源包。"
+                                else "还没有学习内容，请家长进入家长模式导入资源包。",
                                 fontSize = (20 * s).sp, color = Color(0xFF9CBBA9),
                                 modifier = Modifier.padding((28 * s).dp),
                             )
@@ -232,19 +251,45 @@ fun TvHome(
 }
 
 /** 按资源包分组：一个包一张模块卡（和手机/平板语义一致）。 */
-private fun buildTvModules(tasks: List<TvTask>): List<TvModule> {
+private fun buildTvModules(tasks: List<TvTask>, free: Boolean = false): List<TvModule> {
     val byPack = tasks.groupBy { it.packageCode ?: it.packageName ?: "module" }
     return byPack.entries.mapIndexed { index, entry ->
         val list = entry.value
         val first = list.first()
         TvModule(
-            code = entry.key,
+            code = if (free) "explore:${entry.key}" else entry.key,
             name = first.packageName ?: "学习模块",
             accent = TvPalette[index % TvPalette.size],
             coverPath = list.firstNotNullOfOrNull { it.coverPath },
-            primary = list.firstOrNull { it.status != "COMPLETED" }?.title ?: "今天的都完成啦",
-            secondary = "${list.size} 项 · 已完成 ${list.count { it.status == "COMPLETED" }}",
+            primary = if (free) "随便玩，不计进度"
+            else list.firstOrNull { it.status != "COMPLETED" }?.title ?: "今天的都完成啦",
+            secondary = if (free) "${list.size} 项 · 全部开放"
+            else "${list.size} 项 · 已完成 ${list.count { it.status == "COMPLETED" }}",
             tasks = list,
+        )
+    }
+}
+
+/** 顶部导航胶囊：Today / 探索（遥控器可聚焦）。 */
+@Composable
+private fun TvTab(label: String, selected: Boolean, s: Float, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape((18 * s).dp),
+        color = when {
+            selected -> Mint
+            focused -> Color(0xFF2A5B44)
+            else -> Color(0xFF17301F)
+        },
+        modifier = Modifier.onFocusChanged { focused = it.isFocused },
+    ) {
+        Text(
+            label,
+            fontSize = (21 * s).sp,
+            fontWeight = FontWeight.Bold,
+            color = if (selected) Ink else Color.White,
+            modifier = Modifier.padding(horizontal = (20 * s).dp, vertical = (7 * s).dp),
         )
     }
 }
@@ -415,6 +460,7 @@ private fun TvItemCard(task: TvTask, accent: Color, s: Float, modifier: Modifier
                 Spacer(Modifier.height((2 * s).dp))
                 Text(
                     when {
+                        task.freePlay -> "试玩 ▶"
                         task.status == "COMPLETED" -> "已完成 ✓"
                         task.locked -> "先完成前面的任务"
                         else -> "开始 ▶"
