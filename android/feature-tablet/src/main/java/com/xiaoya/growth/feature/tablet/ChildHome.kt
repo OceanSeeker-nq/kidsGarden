@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -215,7 +216,7 @@ private fun TopBar(
     onSearch: () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().height((48.5f * k).dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.clickable(onClick = onAvatarClick)) {
+        Box(Modifier.clickable(onClick = onAvatarClick).testTag("home-avatar")) {
             AvatarBadge(avatarKey, (48.5f * k).dp, (16.5f * k).dp)
         }
         Spacer(Modifier.width((11 * k).dp))
@@ -250,19 +251,19 @@ private fun TopBar(
         Segmented(tab, k, onTab)
         Spacer(Modifier.weight(1f))
 
-        CircleIcon("🔍", k, onClick = onSearch)
+        CircleIcon("🔍", k, onClick = onSearch, tag = "home-search")
         Spacer(Modifier.width((4 * k).dp))
         Text("搜索", fontSize = (13 * k).sp, color = Color(0xFF4A4A4A))
         Spacer(Modifier.width((13 * k).dp))
-        CircleIcon("👨‍👩‍👧", k, onClick = onParentEntry)
+        CircleIcon("👨‍👩‍👧", k, onClick = onParentEntry, tag = "home-parent")
         Spacer(Modifier.width((4 * k).dp))
         Text("家长", fontSize = (13 * k).sp, color = Color(0xFF4A4A4A))
     }
 }
 
 @Composable
-private fun CircleIcon(emoji: String, k: Float, onClick: (() -> Unit)?) {
-    val modifier = Modifier.size((45 * k).dp)
+private fun CircleIcon(emoji: String, k: Float, onClick: (() -> Unit)?, tag: String? = null) {
+    val modifier = Modifier.size((45 * k).dp).then(if (tag != null) Modifier.testTag(tag) else Modifier)
     if (onClick == null) {
         Surface(shape = CircleShape, color = Color.White, shadowElevation = (2 * k).dp, modifier = modifier) {
             Box(contentAlignment = Alignment.Center) { Text(emoji, fontSize = (17 * k).sp) }
@@ -289,20 +290,27 @@ private fun Segmented(tab: Int, k: Float, onTab: (Int) -> Unit) {
         shadowElevation = (3 * k).dp,
     ) {
         Row(Modifier.padding((4.25f * k).dp)) {
-            SegItem("🥕", "Today", tab == 0, k) { onTab(0) }
-            SegItem("🐟", "探索", tab == 1, k) { onTab(1) }
+            SegItem("🥕", "Today", tab == 0, k, tag = "home-tab-today") { onTab(0) }
+            SegItem("🐟", "探索", tab == 1, k, tag = "home-tab-explore") { onTab(1) }
         }
     }
 }
 
 @Composable
-private fun SegItem(emoji: String, label: String, active: Boolean, k: Float, onClick: () -> Unit) {
+private fun SegItem(
+    emoji: String,
+    label: String,
+    active: Boolean,
+    k: Float,
+    tag: String,
+    onClick: () -> Unit,
+) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = if (active) Color.White else Color.Transparent,
         shadowElevation = if (active) (2 * k).dp else 0.dp,
-        modifier = Modifier.width((148.5f * k).dp).height((50 * k).dp),
+        modifier = Modifier.width((148.5f * k).dp).height((50 * k).dp).testTag(tag),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -469,7 +477,8 @@ private fun ModuleCard3D(
 ) {
     val shape = RoundedCornerShape((26 * k).dp)
     val depth = (5 * k).dp
-    Box(modifier.shadow((9 * k).dp, shape, clip = false).clickable(onClick = onOpen)) {
+    Box(modifier.shadow((9 * k).dp, shape, clip = false).clickable(onClick = onOpen)
+        .testTag("home-module-${module.code}")) {
         // 底层：同色浅一档，只在底部露一条，做出柔和厚度（不做硬黑边）
         Box(
             Modifier.matchParentSize().padding(top = depth).clip(shape).background(module.accent.edgeColor())
@@ -648,6 +657,7 @@ private fun ModuleDetail(
                             k = k,
                             modifier = Modifier.width(cardW).height(cardH),
                             onClick = { if (!t.locked) onTaskClick(t) },
+                            tag = "home-item-${t.id}",
                         )
                     }
                 } else {
@@ -662,6 +672,7 @@ private fun ModuleDetail(
                             k = k,
                             modifier = Modifier.width(cardW).height(cardH),
                             onClick = { onFreePlay(a) },
+                            tag = "home-item-${a.code}",
                         )
                     }
                 }
@@ -681,10 +692,11 @@ private fun ItemCard3D(
     k: Float,
     modifier: Modifier,
     onClick: () -> Unit,
+    tag: String? = null,
 ) {
     val shape = RoundedCornerShape((16 * k).dp)
     val depth = (5 * k).dp
-    Box(modifier.clickable(onClick = onClick)) {
+    Box(modifier.clickable(onClick = onClick).then(if (tag != null) Modifier.testTag(tag) else Modifier)) {
         Box(Modifier.matchParentSize().padding(top = depth).clip(shape).background(accent.edgeColor()))
         Column(
             Modifier.fillMaxSize().padding(bottom = depth).clip(shape)
@@ -790,7 +802,8 @@ private fun ChildSwitcher(
                         shape = RoundedCornerShape((16 * k).dp),
                         color = if (active) Color(0xFFE8F5D8) else Color.White,
                         border = if (active) BorderStroke((2 * k).dp, LevelGreen) else null,
-                        modifier = Modifier.fillMaxWidth().height((60 * k).dp),
+                        modifier = Modifier.fillMaxWidth().height((60 * k).dp)
+                            .testTag("home-child-${c.profileId}"),
                     ) {
                         Row(
                             Modifier.fillMaxSize().padding(horizontal = (14 * k).dp),
@@ -951,7 +964,9 @@ private fun SearchOverlay(
                             color = Brown,
                             fontWeight = FontWeight.Bold,
                         ),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = (16 * k).dp, vertical = (12 * k).dp),
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = (16 * k).dp, vertical = (12 * k).dp)
+                            .testTag("home-search-input"),
                         decorationBox = { inner ->
                             if (query.isEmpty()) {
                                 Text("搜任务、活动，比如「字母」「水果」", fontSize = (16 * k).sp, color = Color(0xFF9A9A9A))
@@ -977,6 +992,7 @@ private fun SearchOverlay(
                                     emoji = ActivityStyles.emojiOf(t.activityType),
                                     title = t.title,
                                     sub = if (t.locked) "🔒 还没解锁" else if (t.status == "COMPLETED") "已完成" else "开始 ▶",
+                                    tag = "home-hit-task-${t.id}",
                                     onClick = { onOpenTask(t) },
                                 )
                             }
@@ -996,6 +1012,7 @@ private fun SearchOverlay(
                                     emoji = a.emoji,
                                     title = a.title,
                                     sub = "${p.packageName} · 试玩",
+                                    tag = "home-hit-act-${a.code}",
                                     onClick = { onOpenActivity(a) },
                                 )
                             }
@@ -1014,12 +1031,13 @@ private fun SearchHitCard(
     title: String,
     sub: String,
     onClick: () -> Unit,
+    tag: String? = null,
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape((18 * k).dp),
         color = Color(0xFFF7F3EA),
-        modifier = Modifier.width((168 * k).dp),
+        modifier = Modifier.width((168 * k).dp).then(if (tag != null) Modifier.testTag(tag) else Modifier),
     ) {
         Column(Modifier.padding((14 * k).dp)) {
             Text(emoji, fontSize = (24 * k).sp)
