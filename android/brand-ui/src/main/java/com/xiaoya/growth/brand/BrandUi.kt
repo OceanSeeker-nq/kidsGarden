@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -82,6 +85,10 @@ fun BrandSplash(
             width = artWidth.dp,
             loop = true,
             fallback = { SplashFallback((artWidth * 0.5f).dp) },
+            // 解析没完成时先顶一张「动画第 0 帧」的静态图：
+            // 画面立刻就有，解析完动画从第 0 帧接着走，接缝看不出来；
+            // 既不会空一段像卡死，也不会先闪一个多余的 logo。
+            placeholder = { SplashFirstFrame(artWidth.dp) },
         )
     }
 }
@@ -121,9 +128,10 @@ private fun clampSize(value: Float, minValue: Float, maxValue: Float): Float =
     value.coerceIn(minValue, maxValue)
 
 /**
- * 预热两段动画：在 Application.onCreate 里调一次，把 1MB 的 json 解析挪到启动页之前，
- * 否则解析慢的设备上启动页会先闪兜底动效再切真动画（看着就像「没生效」）。
- * Lottie 内部按 asset 名做缓存，这里解析完 `rememberLottieComposition` 直接命中缓存。
+ * 预热两段动画：在 Application.onCreate 里调一次，把 1MB 的 json 解析提前到启动页之前。
+ * 注意 `fromAsset` 是**异步**的，只负责把解析往前挪，并不保证首帧就有缓存；
+ * 解析没完成时 `BrandLottie` 保持宿主底色（不画兜底），所以不会闪出多余的 logo。
+ * Lottie 内部按 asset 名做缓存，解析完成后 `rememberLottieComposition` 会直接命中。
  */
 fun preloadBrandAnimations(context: android.content.Context) {
     val app = context.applicationContext
@@ -142,23 +150,46 @@ private fun BrandLottie(
     width: Dp,
     loop: Boolean,
     fallback: @Composable () -> Unit,
+    placeholder: @Composable () -> Unit = {},
 ) {
-    val composition = rememberLottieComposition(LottieCompositionSpec.Asset(asset)).value
-    if (composition != null) {
-        val progress by animateLottieCompositionAsState(
-            composition = composition,
-            iterations = if (loop) LottieConstants.IterateForever else 1,
-        )
-        val aspect = if (asset == ASSET_SPLASH) BrandAspect.SPLASH else BrandAspect.LOADING
-        val height = (width.value / (if (aspect > 0f) aspect else 1f)).dp
-        LottieAnimation(
-            composition = composition,
-            progress = { progress },
-            modifier = Modifier.width(width).height(height),
-        )
-    } else {
-        fallback()
+    val state = rememberLottieComposition(LottieCompositionSpec.Asset(asset))
+    val composition = state.value
+    when {
+        composition != null -> {
+            val progress by animateLottieCompositionAsState(
+                composition = composition,
+                iterations = if (loop) LottieConstants.IterateForever else 1,
+            )
+            val aspect = if (asset == ASSET_SPLASH) BrandAspect.SPLASH else BrandAspect.LOADING
+            val height = (width.value / (if (aspect > 0f) aspect else 1f)).dp
+            LottieAnimation(
+                composition = composition,
+                progress = { progress },
+                modifier = Modifier.width(width).height(height),
+            )
+        }
+        // 还在解析：交给调用方决定先放什么（启动页放静态首帧，加载动效放空）。
+        !state.isFailure -> placeholder()
+        // 只有 json 真的解析失败（文件缺失/损坏）才退回兜底动效，避免永远空屏
+        else -> fallback()
     }
+}
+
+/**
+ * 启动动画第 0 帧的静态快照，从 `assets/lottie/splash.json` 渲染导出（见 `tools/render-splash-frame.js`）。
+ * 尺寸口径与 [BrandLottie] 完全一致，所以切到真动画时人物位置分毫不差。
+ */
+@Composable
+private fun SplashFirstFrame(width: Dp) {
+    val aspect = BrandAspect.SPLASH
+    Image(
+        painter = painterResource(R.drawable.splash_first_frame),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        modifier = Modifier
+            .width(width)
+            .height((width.value / (if (aspect > 0f) aspect else 1f)).dp),
+    )
 }
 
 /** 兜底：一颗呼吸的小芽（没有动画文件时也不至于空屏）。 */
