@@ -26,9 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -88,18 +86,18 @@ fun BrandSplash(
                 loop = true,
                 fallback = { SplashFallback(side.dp) },
             )
-            Spacer(Modifier.height((side * 0.09f).dp.coerceIn(8.dp, 18.dp)))
+            Spacer(Modifier.height((side * 0.09f).coerceIn(8f, 18f).dp))
             Text(
                 title,
-                fontSize = (side * 0.15f).sp.coerceIn(18.sp, 32.sp),
+                fontSize = (side * 0.15f).coerceIn(18f, 32f).sp,
                 fontWeight = FontWeight.Black,
                 color = titleColor,
             )
             if (subtitle != null) {
-                Spacer(Modifier.height((side * 0.03f).dp.coerceIn(4.dp, 8.dp)))
+                Spacer(Modifier.height((side * 0.03f).coerceIn(4f, 8f).dp))
                 Text(
                     subtitle,
-                    fontSize = (side * 0.058f).sp.coerceIn(11.sp, 16.sp),
+                    fontSize = (side * 0.058f).coerceIn(11f, 16f).sp,
                     color = subtitleColor,
                 )
             }
@@ -124,12 +122,11 @@ fun BrandLoading(
             asset = ASSET_LOADING,
             size = size,
             loop = true,
-            tint = tint,
             fallback = { LoadingFallback(size, tint) },
         )
         if (label != null) {
-            Spacer(Modifier.height((size.value * 0.08f).dp.coerceAtLeast(4.dp)))
-            Text(label, fontSize = (size.value * 0.14f).sp.coerceIn(10.sp, 15.sp), color = labelColor)
+            Spacer(Modifier.height((size.value * 0.08f).coerceAtLeast(4f).dp))
+            Text(label, fontSize = (size.value * 0.14f).coerceIn(10f, 15f).sp, color = labelColor)
         }
     }
 }
@@ -147,7 +144,6 @@ private fun BrandLottie(
     asset: String,
     size: Dp,
     loop: Boolean,
-    tint: Color = Color.Unspecified,
     fallback: @Composable () -> Unit,
 ) {
     val composition = rememberLottieComposition(LottieCompositionSpec.Asset(asset)).value
@@ -156,11 +152,11 @@ private fun BrandLottie(
             composition = composition,
             iterations = if (loop) LottieConstants.IterateForever else 1,
         )
-        // 着色用 SrcIn：只要动画不是纯白底，就能被主题色统一染过来
+        // 动画自带品牌绿；Lottie 6 的 LottieAnimation 没有 colorFilter 参数，
+        // 需要换色时直接改 json 里的颜色即可（tint 只作用于兜底动效）
         LottieAnimation(
             composition = composition,
             progress = { progress },
-            colorFilter = if (tint == Color.Unspecified) null else ColorFilter.tint(tint, BlendMode.SrcIn),
             modifier = Modifier.size(size),
         )
     } else {
