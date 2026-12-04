@@ -27,7 +27,8 @@ class SrtShiftTest {
         val out = SrtShift.shift(sample, -2_000)
         // 0.6s - 2s 被夹到 0；4.2s - 2s = 2.2s
         assertEquals(true, out.contains("00:00:00,000 --> 00:00:02,200"))
-        assertEquals(false, out.contains("-"))
+        // 时间轴里不能出现负号（正文里的连字符不算）
+        assertEquals(false, out.contains("-00:"))
     }
 
     @Test
