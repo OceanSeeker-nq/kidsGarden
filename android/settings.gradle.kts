@@ -1,6 +1,10 @@
 pluginManagement {
     repositories {
         google()
+        // Maven Central 在 CI 上偶发 429（限流），镜像在前、官方在后兜底
+        maven("https://maven.aliyun.com/repository/google")
+        maven("https://maven.aliyun.com/repository/public")
+        maven("https://maven.aliyun.com/repository/gradle-plugin")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -9,6 +13,8 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        maven("https://maven.aliyun.com/repository/google")
+        maven("https://maven.aliyun.com/repository/public")
         mavenCentral()
     }
 }
