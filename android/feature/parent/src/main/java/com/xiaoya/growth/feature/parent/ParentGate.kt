@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -150,6 +151,7 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit, hint: String? = null) {
                         fontSize = (wv * 0.084f).sp,
                         fontWeight = FontWeight.Black,
                         color = Color(0xFF1F1F1F),
+                        modifier = Modifier.testTag("gate-formula"),
                     )
                     Spacer(Modifier.width(modalW * 0.03f))
                     Box(
@@ -174,6 +176,7 @@ fun ParentGate(onPass: () -> Unit, onCancel: () -> Unit, hint: String? = null) {
                         "答错较多，请 $cooldown 秒后再试",
                         fontSize = (wv * 0.036f).sp,
                         color = Color(0xFFE57373),
+                        modifier = Modifier.testTag("gate-cooldown"),
                     )
                 }
 
@@ -236,7 +239,7 @@ private fun Key(keySize: Dp, label: String, enabled: Boolean, onClick: () -> Uni
         enabled = enabled,
         shape = RoundedCornerShape(keySize * 0.24f),
         color = if (enabled) KeyFace else KeyFaceOff,
-        modifier = Modifier.size(keySize),
+        modifier = Modifier.size(keySize).testTag("gate-key-$label"),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
