@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var installer: com.xiaoya.growth.data.PackageInstaller
     @Inject lateinit var activityRecorder: com.xiaoya.growth.data.ActivityRecorder
     @Inject lateinit var planRepo: com.xiaoya.growth.data.PlanRepository
+    @Inject lateinit var backupManager: com.xiaoya.growth.backup.BackupManager
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var profileId by mutableStateOf<String?>(null)
@@ -88,6 +89,69 @@ class MainActivity : ComponentActivity() {
                         message = "导入失败：${e.message ?: "未知错误"}"
                     } finally {
                         tmp.delete()
+                    }
+                }
+            }
+        }
+
+        // 备份导出：走系统「另存为」，不申请任何存储权限（和平板同一套 BackupManager）
+        val exportBackup = registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream"),
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    try {
+                        val size = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                            contentResolver.openOutputStream(uri)?.use { backupManager.exportTo(it) }
+                                ?: throw IllegalStateException("无法写入所选位置")
+                        }
+                        message = "备份已导出（${size / 1024} KB）"
+                    } catch (e: Exception) {
+                        message = "导出失败：${e.message ?: "未知错误"}"
+                    }
+                }
+            }
+        }
+
+        // 备份还原：选文件后落到 stage，重启 App 生效（与平板一致，避免运行中换库）
+        val restoreBackup = registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    try {
+                        kotlinx.coroutines.withContext(Dispatchers.IO) {
+                            contentResolver.openInputStream(uri)?.use { backupManager.stageRestore(it) }
+                                ?: throw IllegalStateException("无法读取所选文件")
+                        }
+                        message = "备份已就绪，请重启 App 完成还原"
+                    } catch (e: Exception) {
+                        message = "还原失败：${e.message ?: "未知错误"}"
+                    }
+                }
+            }
+        }
+
+        // 学习报告：CSV + UTF-8 BOM，Excel/WPS 双击不乱码
+        val exportReport = registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv"),
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    try {
+                        val rows = tvReportRows()
+                        kotlinx.coroutines.withContext(Dispatchers.IO) {
+                            contentResolver.openOutputStream(uri)?.use { out ->
+                                val sb = StringBuilder()
+                                sb.append('\uFEFF')
+                                sb.append("孩子,日期,任务,类型,得分,时间\r\n")
+                                rows.forEach { sb.append(it).append("\r\n") }
+                                out.write(sb.toString().toByteArray(Charsets.UTF_8))
+                            } ?: throw IllegalStateException("无法写入所选位置")
+                        }
+                        message = "学习报告已导出（${rows.size} 条）"
+                    } catch (e: Exception) {
+                        message = "导出失败：${e.message ?: "未知错误"}"
                     }
                 }
             }
@@ -153,6 +217,15 @@ class MainActivity : ComponentActivity() {
                             onExit = { parentMode = false },
                             today = tvToday,
                             records = tvRecords,
+                            onExportBackup = {
+                                exportBackup.launch("kidsgarden-backup-${LocalDate.now()}.db")
+                            },
+                            onRestoreBackup = {
+                                restoreBackup.launch(arrayOf("application/octet-stream", "*/*"))
+                            },
+                            onExportReport = {
+                                exportReport.launch("学习报告-${LocalDate.now()}.csv")
+                            },
                         )
                     }
                     else -> {
@@ -317,6 +390,28 @@ class MainActivity : ComponentActivity() {
         "quiz" -> "小测验"
         "video_lesson" -> "视频课"
         else -> "学习活动"
+    }
+
+    /** 学习报告行（与平板同口径，CSV 列：孩子,日期,任务,类型,得分,时间）。 */
+    private suspend fun tvReportRows(): List<String> {
+        val pid = profileId ?: return emptyList()
+        val name = childName
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+        fun esc(s: String) = if (s.contains(',') || s.contains('"') || s.contains('\n')) {
+            "\"" + s.replace("\"", "\"\"") + "\""
+        } else s
+        return db.learningDao().recentResults(pid, 2000).map { r ->
+            val done = r.correctCount ?: 0
+            val all = r.totalCount ?: 0
+            listOf(
+                esc(name),
+                fmt.format(java.util.Date(r.completedAt)),
+                esc(activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: "")),
+                esc(r.activityType ?: ""),
+                if (all > 0) "$done/$all" else "已完成",
+                fmt.format(java.util.Date(r.completedAt)),
+            ).joinToString(",")
+        }
     }
 
     private fun openTask(t: TvTask) {

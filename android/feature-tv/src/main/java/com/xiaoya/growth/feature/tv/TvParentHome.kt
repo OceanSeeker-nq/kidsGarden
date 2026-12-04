@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +71,9 @@ fun TvParentHome(
     onExit: () -> Unit,
     today: TvTodayUi? = null,
     records: List<TvRecordUi> = emptyList(),
+    onExportBackup: () -> Unit = {},
+    onRestoreBackup: () -> Unit = {},
+    onExportReport: () -> Unit = {},
 ) {
     Box(Modifier.fillMaxSize().background(Ink)) {
         Column(
@@ -130,15 +134,18 @@ fun TvParentHome(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                FocusButton("导入资源包", Sprout) { onImport() }
-                FocusButton("退出家长模式", Color(0xFF2E5C46)) { onExit() }
+                FocusButton("导入资源包", Sprout, "tv-parent-import") { onImport() }
+                FocusButton("导出备份", Color(0xFF2E5C46), "tv-parent-export-backup") { onExportBackup() }
+                FocusButton("恢复备份", Color(0xFF2E5C46), "tv-parent-restore-backup") { onRestoreBackup() }
+                FocusButton("导出学习报告", Color(0xFF2E5C46), "tv-parent-export-report") { onExportReport() }
+                FocusButton("退出家长模式", Color(0xFF2E5C46), "tv-parent-exit") { onExit() }
             }
         }
     }
 }
 
 @Composable
-private fun FocusButton(label: String, color: Color, onClick: () -> Unit) {
+private fun FocusButton(label: String, color: Color, tag: String, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Button(
         onClick = onClick,
@@ -146,6 +153,7 @@ private fun FocusButton(label: String, color: Color, onClick: () -> Unit) {
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
         modifier = Modifier
             .onFocusChanged { focused = it.isFocused }
+            .testTag(tag)
             .border(
                 width = if (focused) 4.dp else 0.dp,
                 color = if (focused) Mint else Color.Transparent,
