@@ -37,13 +37,15 @@ class StudyReportCsvTest {
 
     @Test
     fun `逗号引号换行都做转义`() {
+        // 半角逗号才是 CSV 分隔符，必须整段加引号；全角「，」不影响
         val csv = StudyReportCsv.render(
-            listOf(row(task = "认一认，说一说", child = "小\"明")),
+            listOf(row(task = "认一认,说一说", child = "小\"明")),
             shanghai,
         )
         val line = csv.split("\r\n")[1]
-        assertTrue(line.startsWith("\"小\"\"明\",2026-12-04,\"认一认，说一说\""))
+        assertTrue(line.startsWith("\"小\"\"明\",2026-12-04,\"认一认,说一说\""))
         assertEquals("\"含\n换行\"", StudyReportCsv.escape("含\n换行"))
+        assertEquals("全角，不用转义", StudyReportCsv.escape("全角，不用转义"))
     }
 
     @Test

@@ -55,7 +55,7 @@ jobs:
           gradle --no-daemon --stacktrace \
             -PappVersionCode=${{ github.run_number }} \
             -PappVersionName=1.0.${{ github.run_number }} \
-            :core:database:testDebugUnitTest :engine:packaging:test :engine:schedule:test :engine:progress:test :engine:report:test :data:testDebugUnitTest :activity-components:testDebugUnitTest :media:testDebugUnitTest :feature:parent:testDebugUnitTest :feature-tablet:testDebugUnitTest :feature-tv:testDebugUnitTest :app-tablet:assembleDebug :app-tv:assembleDebug :app-tablet:assembleRelease :app-tv:assembleRelease 2>&1 | tee ../build.log
+            :core:database:testDebugUnitTest :engine:packaging:test :engine:schedule:test :engine:progress:test :engine:report:test :data:testDebugUnitTest :activity-components:testDebugUnitTest :media:testDebugUnitTest :feature:parent:testDebugUnitTest :feature-tablet:testDebugUnitTest :feature-tv:testDebugUnitTest :app-tablet:assembleDebug :app-tv:assembleDebug :app-tablet:assembleRelease :app-tv:assembleRelease :app-tablet:bundleRelease :app-tv:bundleRelease 2>&1 | tee ../build.log
 
       - name: Publish failure log to ci-log branch
         if: failure()
@@ -70,7 +70,7 @@ jobs:
           git commit -m "CI failure log ${GITHUB_SHA::7}"
           git push -f origin ci-log
 
-      - name: Collect APKs
+      - name: Collect APKs + AABs
         working-directory: ${{ github.workspace }}
         run: |
           VER=1.0.${{ github.run_number }}
@@ -79,13 +79,17 @@ jobs:
           cp android/app-tv/build/outputs/apk/debug/app-tv-debug.apk dist/app-tv-$VER.apk
           cp android/app-tablet/build/outputs/apk/release/app-tablet-release-unsigned.apk dist/app-touch-$VER-r8.apk 2>/dev/null || cp android/app-tablet/build/outputs/apk/release/app-tablet-release.apk dist/app-touch-$VER-r8.apk
           cp android/app-tv/build/outputs/apk/release/app-tv-release-unsigned.apk dist/app-tv-$VER-r8.apk 2>/dev/null || cp android/app-tv/build/outputs/apk/release/app-tv-release.apk dist/app-tv-$VER-r8.apk
+          cp android/app-tablet/build/outputs/bundle/release/app-tablet-release.aab dist/app-touch-$VER.aab
+          cp android/app-tv/build/outputs/bundle/release/app-tv-release.aab dist/app-tv-$VER.aab
           ls -lh dist
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: kidsGarden-apks-1.0.${{ github.run_number }}
-          path: dist/*.apk
+          path: |
+            dist/*.apk
+            dist/*.aab
           retention-days: 30
 
       - name: Publish APKs to GitHub Release
@@ -102,8 +106,11 @@ jobs:
             - 手机+平板通用（minSdk 24，横竖屏自适应）：app-touch-1.0.${{ github.run_number }}.apk
             - Android TV（minSdk 23，leanback）：app-tv-1.0.${{ github.run_number }}.apk
             - R8 瘦身版（体积更小，与上面同签名、可直接覆盖升级）：app-touch-1.0.${{ github.run_number }}-r8.apk / app-tv-1.0.${{ github.run_number }}-r8.apk
+            - 上架用 AAB（Google Play / 国内商店的 App Bundle 通道）：app-touch-1.0.${{ github.run_number }}.aab / app-tv-1.0.${{ github.run_number }}.aab
           files: |
             dist/app-touch-1.0.${{ github.run_number }}.apk
             dist/app-tv-1.0.${{ github.run_number }}.apk
             dist/app-touch-1.0.${{ github.run_number }}-r8.apk
             dist/app-tv-1.0.${{ github.run_number }}-r8.apk
+            dist/app-touch-1.0.${{ github.run_number }}.aab
+            dist/app-tv-1.0.${{ github.run_number }}.aab
