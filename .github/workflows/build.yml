@@ -55,7 +55,7 @@ jobs:
           gradle --no-daemon --stacktrace \
             -PappVersionCode=${{ github.run_number }} \
             -PappVersionName=1.0.${{ github.run_number }} \
-            :core:database:testDebugUnitTest :engine:packaging:test :engine:schedule:test :engine:progress:test :data:testDebugUnitTest :activity-components:testDebugUnitTest :media:testDebugUnitTest :app-tablet:assembleDebug :app-tv:assembleDebug :app-tablet:assembleRelease :app-tv:assembleRelease 2>&1 | tee ../build.log
+            :core:database:testDebugUnitTest :engine:packaging:test :engine:schedule:test :engine:progress:test :data:testDebugUnitTest :activity-components:testDebugUnitTest :media:testDebugUnitTest :feature:parent:testDebugUnitTest :app-tablet:assembleDebug :app-tv:assembleDebug :app-tablet:assembleRelease :app-tv:assembleRelease 2>&1 | tee ../build.log
 
       - name: Publish failure log to ci-log branch
         if: failure()
