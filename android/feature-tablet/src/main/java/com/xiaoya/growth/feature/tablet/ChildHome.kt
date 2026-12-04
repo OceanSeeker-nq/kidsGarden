@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -76,24 +77,24 @@ private const val BASE_H = 384f
  */
 internal data class HomeDims(
     val compact: Boolean,
-    /** 有刘海时左侧的呼吸位（刘海本身已算一段留白）。 */
+    /** 有刘海时左侧的呼吸位（刘海本身已算一段留白），单位 dp 的裸值，便于和 59k 比较。 */
     val padStartCompact: Float,
-    val padEnd: Float,
-    val padTop: Float,
-    val padBottom: Float,
-    val gapHeader: Float,
-    val gapList: Float,
+    val padEnd: Dp,
+    val padTop: Dp,
+    val padBottom: Dp,
+    val gapHeader: Dp,
+    val gapList: Dp,
     val barHeight: Dp,
 ) {
     companion object {
         fun of(k: Float, compact: Boolean): HomeDims = HomeDims(
             compact = compact,
             padStartCompact = (16 * k).coerceIn(10f, 26f),
-            padEnd = (if (compact) 40f else 62f) * k,
-            padTop = (if (compact) 16f else 26f) * k,
-            padBottom = (if (compact) 14f else 24f) * k,
-            gapHeader = (if (compact) 18f else 32f) * k,
-            gapList = (if (compact) 10f else 17f) * k,
+            padEnd = ((if (compact) 40f else 62f) * k).dp,
+            padTop = ((if (compact) 16f else 26f) * k).dp,
+            padBottom = ((if (compact) 14f else 24f) * k).dp,
+            gapHeader = ((if (compact) 18f else 32f) * k).dp,
+            gapList = ((if (compact) 10f else 17f) * k).dp,
             barHeight = ((if (compact) 44f else 48.5f) * k).dp,
         )
     }
@@ -189,9 +190,9 @@ fun ChildHome(
                 Modifier.fillMaxSize()
                     .padding(
                         start = startPad.dp,
-                        end = dims.padEnd.dp,
-                        top = dims.padTop.dp,
-                        bottom = dims.padBottom.dp,
+                        end = dims.padEnd,
+                        top = dims.padTop,
+                        bottom = dims.padBottom,
                     ),
             ) {
                 TopBar(
@@ -638,9 +639,9 @@ private fun ModuleDetail(
         Modifier.fillMaxSize()
             .padding(
                 start = startPad.dp,
-                end = dims.padEnd.dp,
-                top = dims.padTop.dp,
-                bottom = dims.padBottom.dp,
+                end = dims.padEnd,
+                top = dims.padTop,
+                bottom = dims.padBottom,
             ),
     ) {
         Row(Modifier.fillMaxWidth().height(dims.barHeight), verticalAlignment = Alignment.CenterVertically) {
