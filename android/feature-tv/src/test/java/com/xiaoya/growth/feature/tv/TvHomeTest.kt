@@ -120,7 +120,8 @@ class TvHomeTest {
             )
         }
         rule.onNodeWithTag("tv-switcher", useUnmergedTree = true).assertDoesNotExist()
-        rule.onNodeWithTag("tv-child-chip", useUnmergedTree = true).performClick()
+        rule.onNodeWithTag("tv-child-chip", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         rule.onNodeWithTag("tv-switcher", useUnmergedTree = true).assertExists()
         // Robolectric 下 overlay 的绘制边界不稳定，这里只验状态与回调，不验像素可见性
