@@ -32,6 +32,19 @@ def round_floats(obj, digits=4):
     return obj
 
 
+# 解析器的雷区：图层效果（阴影/模糊，`ef`）和设备相关的混合模式最容易被 lottie-android 跳过或报错，
+# 图层名（`nm` / `mn`）只给人看、纯占体积。这几个键删掉，画面基本无差，解析更快、包更小。
+DROP_KEYS = {"ef", "nm", "mn"}
+
+
+def sanitize(obj):
+    if isinstance(obj, list):
+        return [sanitize(v) for v in obj]
+    if isinstance(obj, dict):
+        return {k: sanitize(v) for k, v in obj.items() if k not in DROP_KEYS}
+    return obj
+
+
 def load(path: pathlib.Path):
     data = json.loads(path.read_text(encoding="utf-8"))
     for key in ("v", "w", "h", "layers"):
@@ -39,7 +52,7 @@ def load(path: pathlib.Path):
             raise SystemExit(f"{path.name} 不像 Lottie：缺少 {key}")
     if not data["layers"]:
         raise SystemExit(f"{path.name} 没有图层")
-    return round_floats(data)
+    return sanitize(round_floats(data))
 
 
 def main():

@@ -274,8 +274,8 @@ class MainActivity : ComponentActivity() {
             profileId = seeder.seedIfNeeded()
             refreshToday()
             refreshPackages()
-            // 启动页最短停留 1100ms：电视首帧本来就慢，太快切走会闪
-            val rest = 1100L - (System.currentTimeMillis() - startedAt)
+            // 启动页最短停留 1600ms：电视首帧慢，留够一整圈动画再切走
+            val rest = 1600L - (System.currentTimeMillis() - startedAt)
             if (rest > 0) kotlinx.coroutines.delay(rest)
             booted = true
         }

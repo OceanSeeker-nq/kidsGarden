@@ -78,8 +78,8 @@ fun BrandSplash(
         modifier.fillMaxSize().background(background),
         contentAlignment = Alignment.Center,
     ) {
-        // 启动页动画宽度取短边 52%，夹在 180–420dp；横版动画按宽度走，占屏更饱满
-        val artWidth = clampSize(min(maxWidth.value, maxHeight.value) * 0.52f, 180f, 420f)
+        // 启动页动画宽度取短边 58%，夹在 200–440dp；横版动画按宽度走，占屏更饱满
+        val artWidth = clampSize(min(maxWidth.value, maxHeight.value) * 0.58f, 200f, 440f)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             BrandLottie(
                 asset = ASSET_SPLASH,

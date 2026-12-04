@@ -353,8 +353,8 @@ class MainActivity : ComponentActivity() {
             refreshToday()
             refreshPackages()
             refreshChildren()
-            // 启动页最短停留 900ms：太快像闪屏，太慢孩子会以为卡住
-            val rest = 900L - (System.currentTimeMillis() - startedAt)
+            // 启动页最短停留 1300ms：动画一圈 0.84s，留够一整圈再走，太快像闪屏
+            val rest = 1300L - (System.currentTimeMillis() - startedAt)
             if (rest > 0) kotlinx.coroutines.delay(rest)
             booted = true
         }
