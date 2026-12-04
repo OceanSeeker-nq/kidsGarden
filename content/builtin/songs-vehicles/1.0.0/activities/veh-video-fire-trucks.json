@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "activity_code": "veh-video-fire-trucks",
+  "activity_type": "video_lesson",
+  "component_version": "1.0.0",
+  "title": "10 Little Fire Trucks",
+  "capabilities": {
+    "supported_inputs": [
+      "touch",
+      "dpad"
+    ],
+    "pause": true,
+    "resume": true,
+    "checkpoint": true
+  },
+  "completion_rule": {
+    "type": "WATCH_RATIO",
+    "rule_version": 1,
+    "watch_ratio": 0.8
+  },
+  "config": {
+    "video": "resources/video/10-little-fire-trucks.mp4",
+    "poster": "resources/images/10-little-fire-trucks.png",
+    "subtitle": "resources/video/10-little-fire-trucks.srt",
+    "title": "数一数消防车"
+  }
+}

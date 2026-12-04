@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "activity_code": "veh-cards",
+  "activity_type": "vocabulary_card",
+  "component_version": "1.0.0",
+  "title": "数字单词卡 1-5",
+  "capabilities": {
+    "supported_inputs": [
+      "touch",
+      "dpad"
+    ],
+    "pause": true,
+    "resume": true,
+    "checkpoint": true
+  },
+  "completion_rule": {
+    "type": "CARDS_ALL_SEEN",
+    "rule_version": 1
+  },
+  "config": {
+    "shuffle": false,
+    "items": [
+      {
+        "item_id": "one",
+        "word": "One",
+        "translation": "一",
+        "image": "resources/images/1.png",
+        "audio": "resources/audio/one.wav"
+      },
+      {
+        "item_id": "two",
+        "word": "Two",
+        "translation": "二",
+        "image": "resources/images/2.png",
+        "audio": "resources/audio/two.wav"
+      },
+      {
+        "item_id": "three",
+        "word": "Three",
+        "translation": "三",
+        "image": "resources/images/3.png",
+        "audio": "resources/audio/three.wav"
+      },
+      {
+        "item_id": "four",
+        "word": "Four",
+        "translation": "四",
+        "image": "resources/images/4.png",
+        "audio": "resources/audio/four.wav"
+      },
+      {
+        "item_id": "five",
+        "word": "Five",
+        "translation": "五",
+        "image": "resources/images/5.png",
+        "audio": "resources/audio/five.wav"
+      }
+    ]
+  }
+}

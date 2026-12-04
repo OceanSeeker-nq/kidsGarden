@@ -1,0 +1,155 @@
+1
+00:00:06,560 --> 00:00:08,160
+我们来数数小公交吧
+Let's count some buses!
+
+2
+00:00:09,760 --> 00:00:14,450
+1辆 2辆 3辆小公交
+One little, two little, three little buses...
+
+3
+00:00:14,580 --> 00:00:19,270
+4辆 5辆 6辆小公交
+Four little, five little, six little buses...
+
+4
+00:00:19,330 --> 00:00:23,800
+7辆 8辆 9辆小公交
+Seven little, eight little, nine little buses...
+
+5
+00:00:24,150 --> 00:00:26,510
+10辆小公交
+Ten little buses.
+
+6
+00:00:29,280 --> 00:00:30,680
+数得真棒 小朋友
+Great job, guys.
+
+7
+00:00:30,740 --> 00:00:32,960
+我们来一起倒着数吧
+Now let's count them backwards.
+
+8
+00:00:33,810 --> 00:00:38,430
+10辆 9辆 8辆小公交
+Ten little, nine little, eight little buses...
+
+9
+00:00:38,670 --> 00:00:43,070
+7辆 6辆 5辆小公交
+Seven little, six little, five little buses...
+
+10
+00:00:43,190 --> 00:00:48,050
+4辆 3辆 2辆小公交
+Four little, three little, two little buses...
+
+11
+00:00:48,160 --> 00:00:49,940
+1辆小公交
+One little bus.
+
+12
+00:00:52,860 --> 00:00:53,880
+1辆小公交
+One bus.
+
+13
+00:00:55,340 --> 00:00:56,840
+2辆小公交
+Two buses.
+
+14
+00:00:57,760 --> 00:00:58,990
+3辆小公交
+Three buses.
+
+15
+00:01:00,140 --> 00:01:01,640
+4辆小公交
+Four buses
+
+16
+00:01:02,500 --> 00:01:04,000
+5辆小公交
+Five buses
+
+17
+00:01:04,890 --> 00:01:06,300
+6辆小公交
+Six buses
+
+18
+00:01:07,050 --> 00:01:08,920
+7辆小公交
+Seven buses
+
+19
+00:01:09,680 --> 00:01:11,320
+8辆小公交
+Eight buses
+
+20
+00:01:12,140 --> 00:01:13,680
+9辆小公交
+Nine buses
+
+21
+00:01:14,440 --> 00:01:16,040
+10辆小公交
+Ten buses.
+
+22
+00:01:16,860 --> 00:01:21,440
+1辆 2辆 3辆小公交
+One little, two little, three little buses...
+
+23
+00:01:21,720 --> 00:01:26,460
+4辆 5辆 6辆小公交
+Four little, five little, six little buses...
+
+24
+00:01:26,540 --> 00:01:31,140
+7辆 8辆 9辆小公交
+Seven little, eight little, nine little buses...
+
+25
+00:01:31,320 --> 00:01:33,720
+10辆小公交
+Ten little buses.
+
+26
+00:01:34,400 --> 00:01:35,440
+倒着数
+Backwards!
+
+27
+00:01:36,140 --> 00:01:40,880
+10辆 9辆 8辆小公交
+Ten little, nine little, eight little buses...
+
+28
+00:01:40,940 --> 00:01:45,680
+7辆 6辆 5辆小公交
+Seven little, six little, five little buses...
+
+29
+00:01:45,740 --> 00:01:50,380
+4辆 3辆 2辆小公交
+Four little, three little, two little buses...
+
+30
+00:01:50,540 --> 00:01:52,300
+1辆小公交
+one little bus.
+
+31
+00:01:56,140 --> 00:01:58,500
+太有趣啦 谢谢跟我一起数
+That was fun! Thanks for counting with me!
+

@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "curriculum_id": "songs-vehicles",
+  "curriculum_name": "数一数 · 交通工具",
+  "version": "1.0.0",
+  "description": "跟着 Super Simple Songs 数 1-5，认识 bicycle / bus / fire truck 三种车。",
+  "nodes": [
+    {
+      "node_code": "l1-words",
+      "node_type": "LESSON",
+      "parent_code": null,
+      "title": "认数字",
+      "sort_order": 1,
+      "cover": "resources/images/cover.jpg"
+    },
+    {
+      "node_code": "l2-listen",
+      "node_type": "LESSON",
+      "parent_code": null,
+      "title": "磨耳朵",
+      "sort_order": 2,
+      "cover": "resources/images/1.png"
+    },
+    {
+      "node_code": "l3-choice",
+      "node_type": "LESSON",
+      "parent_code": null,
+      "title": "看数字选图",
+      "sort_order": 3,
+      "cover": "resources/images/2.png"
+    },
+    {
+      "node_code": "l4-quiz",
+      "node_type": "LESSON",
+      "parent_code": null,
+      "title": "小测验",
+      "sort_order": 4,
+      "cover": "resources/images/bicycle.png"
+    },
+    {
+      "node_code": "l5-video",
+      "node_type": "LESSON",
+      "parent_code": null,
+      "title": "看视频",
+      "sort_order": 5,
+      "cover": "resources/images/10-little-bicycles.jpg"
+    }
+  ],
+  "tasks": [
+    {
+      "task_code": "task-veh-cards",
+      "node_code": "l1-words",
+      "title": "认识数字 1-5",
+      "description": "翻一翻数字卡，听一听发音。",
+      "required": true,
+      "sort_order": 1,
+      "estimated_duration_seconds": 120,
+      "completion_rule": {
+        "type": "ALL_REQUIRED",
+        "rule_version": 1
+      },
+      "activities": [
+        {
+          "activity_code": "veh-cards",
+          "required": true,
+          "sort_order": 1
+        }
+      ]
+    },
+    {
+      "task_code": "task-veh-listening",
+      "node_code": "l2-listen",
+      "title": "听数字选图片",
+      "description": "听发音，点出对应的数字。",
+      "required": true,
+      "sort_order": 2,
+      "estimated_duration_seconds": 120,
+      "completion_rule": {
+        "type": "ALL_REQUIRED",
+        "rule_version": 1
+      },
+      "activities": [
+        {
+          "activity_code": "veh-listening",
+          "required": true,
+          "sort_order": 1
+        }
+      ]
+    },
+    {
+      "task_code": "task-veh-choice",
+      "node_code": "l3-choice",
+      "title": "看数字选图片",
+      "description": "看题目，点出正确的数字。",
+      "required": true,
+      "sort_order": 3,
+      "estimated_duration_seconds": 90,
+      "completion_rule": {
+        "type": "ALL_REQUIRED",
+        "rule_version": 1
+      },
+      "activities": [
+        {
+          "activity_code": "veh-choice",
+          "required": true,
+          "sort_order": 1
+        }
+      ]
+    },
+    {
+      "task_code": "task-veh-quiz",
+      "node_code": "l4-quiz",
+      "title": "交通工具小测验",
+      "description": "自行车、公交车、消防车，你分得清吗？",
+      "required": true,
+      "sort_order": 4,
+      "estimated_duration_seconds": 120,
+      "completion_rule": {
+        "type": "ALL_REQUIRED",
+        "rule_version": 1
+      },
+      "activities": [
+        {
+          "activity_code": "veh-quiz",
+          "required": true,
+          "sort_order": 1
+        }
+      ]
+    },
+    {
+      "task_code": "task-veh-video",
+      "node_code": "l5-video",
+      "title": "看三首数数歌",
+      "description": "自行车、公交车、消防车，各看一集。",
+      "required": true,
+      "sort_order": 5,
+      "estimated_duration_seconds": 420,
+      "completion_rule": {
+        "type": "ALL_REQUIRED",
+        "rule_version": 1
+      },
+      "activities": [
+        {
+          "activity_code": "veh-video-bicycles",
+          "required": true,
+          "sort_order": 1
+        },
+        {
+          "activity_code": "veh-video-buses",
+          "required": true,
+          "sort_order": 2
+        },
+        {
+          "activity_code": "veh-video-fire-trucks",
+          "required": true,
+          "sort_order": 3
+        }
+      ]
+    }
+  ]
+}

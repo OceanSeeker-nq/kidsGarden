@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "activity_code": "veh-quiz",
+  "activity_type": "quiz",
+  "component_version": "1.0.0",
+  "title": "交通工具小测验",
+  "capabilities": {
+    "supported_inputs": [
+      "touch",
+      "dpad"
+    ],
+    "pause": true,
+    "resume": true,
+    "checkpoint": true
+  },
+  "completion_rule": {
+    "type": "MIN_SCORE",
+    "rule_version": 1,
+    "min_score": 0.5
+  },
+  "config": {
+    "questions": [
+      {
+        "question_id": "q-wheels",
+        "text": "小自行车有几个轮子？",
+        "image": "resources/images/bicycle.png",
+        "options": [
+          {
+            "option_id": "two",
+            "text": "两个"
+          },
+          {
+            "option_id": "four",
+            "text": "四个"
+          },
+          {
+            "option_id": "six",
+            "text": "六个"
+          }
+        ],
+        "correct_option_id": "two"
+      },
+      {
+        "question_id": "q-fire",
+        "text": "哪一辆车会喷水灭火？",
+        "image": "resources/images/fire-engine.png",
+        "options": [
+          {
+            "option_id": "bicycle",
+            "text": "自行车"
+          },
+          {
+            "option_id": "bus",
+            "text": "公交车"
+          },
+          {
+            "option_id": "fire-truck",
+            "text": "消防车"
+          }
+        ],
+        "correct_option_id": "fire-truck"
+      },
+      {
+        "question_id": "q-school",
+        "text": "哪一辆车能载很多小朋友一起上学？",
+        "image": "resources/images/bus.png",
+        "options": [
+          {
+            "option_id": "bicycle",
+            "text": "自行车"
+          },
+          {
+            "option_id": "bus",
+            "text": "公交车"
+          },
+          {
+            "option_id": "fire-truck",
+            "text": "消防车"
+          }
+        ],
+        "correct_option_id": "bus"
+      },
+      {
+        "question_id": "q-smallest",
+        "text": "这三辆车里，哪一辆最小？",
+        "options": [
+          {
+            "option_id": "bicycle",
+            "text": "自行车"
+          },
+          {
+            "option_id": "bus",
+            "text": "公交车"
+          },
+          {
+            "option_id": "fire-truck",
+            "text": "消防车"
+          }
+        ],
+        "correct_option_id": "bicycle"
+      }
+    ]
+  }
+}

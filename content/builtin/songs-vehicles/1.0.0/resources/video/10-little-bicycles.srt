@@ -1,0 +1,120 @@
+1
+00:00:08,220 --> 00:00:10,900
+你好 小朋友 让我们来数自行车吧
+Hey guys! Let's count some bicycles!
+
+2
+00:00:12,060 --> 00:00:16,900
+一辆 两辆 三辆小自行车
+One little, two little, three little bicycles...
+
+3
+00:00:16,900 --> 00:00:21,660
+四辆 五辆 六辆小自行车
+Four little, five little, six little bicycles...
+
+4
+00:00:21,660 --> 00:00:26,540
+七辆 八辆 九辆小自行车
+Seven little, eight little, nine little bicycles...
+
+5
+00:00:26,540 --> 00:00:28,940
+十辆小自行车
+Ten little bicycles.
+
+6
+00:00:31,660 --> 00:00:35,360
+太棒了 现在来倒着数
+Great job! Now let's count backwards.
+
+7
+00:00:36,100 --> 00:00:40,940
+十辆 九辆 八辆小自行车
+Ten little, nine little, eight little bicycles...
+
+8
+00:00:40,940 --> 00:00:45,740
+七辆 六辆 五辆小自行车
+seven little, six little, five little bicycles...
+
+9
+00:00:45,740 --> 00:00:50,540
+四辆 三辆 两辆小自行车
+Four little, three little, two little bicycles...
+
+10
+00:00:50,540 --> 00:00:52,940
+一辆小自行车
+One little bicycle.
+
+11
+00:00:55,300 --> 00:01:01,980
+一辆自行车 两辆自行车 三辆自行车
+One bicycle. two bicycles. three bicycles.
+
+12
+00:01:02,540 --> 00:01:09,180
+四辆自行车 五辆自行车 六辆自行车
+Four bicycles. five bicycles. six bicycles.
+
+13
+00:01:09,700 --> 00:01:16,380
+七辆自行车 八辆自行车 九辆自行车
+Seven bicycles. eight bicycles. nine bicycles.
+
+14
+00:01:16,780 --> 00:01:18,980
+十辆自行车
+Ten bicycles.
+
+15
+00:01:19,340 --> 00:01:24,140
+一辆 两辆 三辆小自行车
+One little, two little, three little bicycles...
+
+16
+00:01:24,140 --> 00:01:28,940
+四辆 五辆 六辆小自行车
+Four little, five little, six little bicycles...
+
+17
+00:01:28,940 --> 00:01:33,740
+七辆 八辆 九辆小自行车
+Seven little, eight little, nine little bicycles...
+
+18
+00:01:33,740 --> 00:01:36,420
+十辆小自行车
+Ten little bicycles.
+
+19
+00:01:36,780 --> 00:01:37,940
+倒数
+Backwards!
+
+20
+00:01:38,500 --> 00:01:43,340
+十辆 九辆 八辆小自行车
+Ten little, nine little, eight little bicycles...
+
+21
+00:01:43,340 --> 00:01:48,140
+七辆 六辆 五辆小自行车
+Seven little, six little, five little bicycles...
+
+22
+00:01:48,140 --> 00:01:52,900
+四辆 三辆 两辆小自行车
+Four little, three little, two little bicycles...
+
+23
+00:01:52,900 --> 00:01:55,460
+一辆小自行车
+One little bicycle.
+
+24
+00:01:58,660 --> 00:02:01,180
+太好玩了 谢谢跟我一起数数
+That was fun! Thanks for counting with me!
+

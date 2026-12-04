@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "activity_code": "veh-listening",
+  "activity_type": "audio_recognition",
+  "component_version": "1.0.0",
+  "title": "听数字，选图片",
+  "capabilities": {
+    "supported_inputs": [
+      "touch",
+      "dpad"
+    ],
+    "pause": true,
+    "resume": true,
+    "checkpoint": true
+  },
+  "completion_rule": {
+    "type": "ROUNDS_ALL_ANSWERED",
+    "rule_version": 1
+  },
+  "config": {
+    "rounds": [
+      {
+        "round_id": "r-one",
+        "audio": "resources/audio/one.wav",
+        "options": [
+          {
+            "option_id": "two",
+            "image": "resources/images/2.png"
+          },
+          {
+            "option_id": "three",
+            "image": "resources/images/3.png"
+          },
+          {
+            "option_id": "one",
+            "image": "resources/images/1.png"
+          }
+        ],
+        "correct_option_id": "one"
+      },
+      {
+        "round_id": "r-two",
+        "audio": "resources/audio/two.wav",
+        "options": [
+          {
+            "option_id": "three",
+            "image": "resources/images/3.png"
+          },
+          {
+            "option_id": "four",
+            "image": "resources/images/4.png"
+          },
+          {
+            "option_id": "two",
+            "image": "resources/images/2.png"
+          }
+        ],
+        "correct_option_id": "two"
+      },
+      {
+        "round_id": "r-three",
+        "audio": "resources/audio/three.wav",
+        "options": [
+          {
+            "option_id": "four",
+            "image": "resources/images/4.png"
+          },
+          {
+            "option_id": "five",
+            "image": "resources/images/5.png"
+          },
+          {
+            "option_id": "three",
+            "image": "resources/images/3.png"
+          }
+        ],
+        "correct_option_id": "three"
+      },
+      {
+        "round_id": "r-four",
+        "audio": "resources/audio/four.wav",
+        "options": [
+          {
+            "option_id": "five",
+            "image": "resources/images/5.png"
+          },
+          {
+            "option_id": "one",
+            "image": "resources/images/1.png"
+          },
+          {
+            "option_id": "four",
+            "image": "resources/images/4.png"
+          }
+        ],
+        "correct_option_id": "four"
+      },
+      {
+        "round_id": "r-five",
+        "audio": "resources/audio/five.wav",
+        "options": [
+          {
+            "option_id": "one",
+            "image": "resources/images/1.png"
+          },
+          {
+            "option_id": "two",
+            "image": "resources/images/2.png"
+          },
+          {
+            "option_id": "five",
+            "image": "resources/images/5.png"
+          }
+        ],
+        "correct_option_id": "five"
+      }
+    ]
+  }
+}
