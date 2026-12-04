@@ -195,26 +195,35 @@ fun ParentHome(
 @Composable
 private fun SideNav(tabs: List<String>, current: Int, onSelect: (Int) -> Unit, onExit: () -> Unit) {
     Surface(color = Color.White, modifier = Modifier.width(200.dp).fillMaxHeight(), shadowElevation = 2.dp) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            Modifier.fillMaxHeight().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text("家长模式", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
             Text("小芽成长", fontSize = 12.sp, color = Color(0xFF9E9E9E))
             Box(Modifier.padding(vertical = 8.dp))
-            tabs.forEachIndexed { i, label ->
-                Surface(
-                    onClick = { onSelect(i) },
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (current == i) Color(0xFFF1F8E9) else Color.Transparent,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        label, fontSize = 15.sp,
-                        color = if (current == i) DeepGreen else Color(0xFF6D6D6D),
-                        fontWeight = if (current == i) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                    )
+            // 导航项放在可滚动区域：屏幕矮或系统字体放大时，靠下的项不会再被挤出屏幕点不到；
+            // 退出按钮固定在底部，任何情况下都能点到。
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                tabs.forEachIndexed { i, label ->
+                    Surface(
+                        onClick = { onSelect(i) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (current == i) Color(0xFFF1F8E9) else Color.Transparent,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            label, fontSize = 15.sp,
+                            color = if (current == i) DeepGreen else Color(0xFF6D6D6D),
+                            fontWeight = if (current == i) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                        )
+                    }
                 }
             }
-            Box(Modifier.weight(1f))
             TextButton(onClick = onExit) { Text("退出家长模式", color = Color(0xFF8D8D8D)) }
         }
     }

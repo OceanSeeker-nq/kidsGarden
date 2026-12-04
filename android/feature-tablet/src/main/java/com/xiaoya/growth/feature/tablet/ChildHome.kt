@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -152,7 +153,12 @@ fun ChildHome(
             val startPad = if (leftInsetDp > 0.5f) (16 * k).coerceIn(10f, 26f) else (59 * k)
             Column(
                 Modifier.fillMaxSize()
-                    .padding(start = startPad.dp, end = (62 * k).dp, top = (26 * k).dp),
+                    .padding(
+                        start = startPad.dp,
+                        end = (62 * k).dp,
+                        top = (26 * k).dp,
+                        bottom = (24 * k).dp,
+                    ),
             ) {
                 TopBar(
                     childName = childName,
@@ -435,13 +441,14 @@ private fun ColumnScope.ModuleRow(
     onQuickStart: ((TodayTask) -> Unit)?,
 ) {
     val cardW = (242.5f * k).dp
-    // 卡高比设计稿 217.5 再高一截：补偿 3D 底边占掉的高度，并给底部两行字留呼吸。
-    val cardH = (232 * k).dp
+    // 卡片不再钉死设计稿的 232k：吃掉标题行以下的剩余高度，首页底部不会悬着一大块空白；
+    // 上限按卡宽 1.5 倍夹住，4:3 这类矮屏上也别拉成瘦条。
+    val cardMaxH = cardW * 1.5f
     if (modules.isEmpty()) {
         Surface(
             shape = RoundedCornerShape((19 * k).dp),
             color = Color.White,
-            modifier = Modifier.fillMaxWidth().height(cardH),
+            modifier = Modifier.fillMaxWidth().weight(1f).heightIn(max = cardMaxH),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
@@ -455,7 +462,8 @@ private fun ColumnScope.ModuleRow(
         return
     }
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().weight(1f).heightIn(max = cardMaxH)
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy((18 * k).dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -463,7 +471,7 @@ private fun ColumnScope.ModuleRow(
             ModuleCard3D(
                 module = m,
                 k = k,
-                modifier = Modifier.width(cardW).height(cardH),
+                modifier = Modifier.width(cardW).fillMaxHeight(),
                 onOpen = { onOpen(m) },
                 onQuickStart = onQuickStart?.let { cb -> { m.nextTask?.let { cb(it) } } },
             )
