@@ -140,14 +140,11 @@ class MainActivity : ComponentActivity() {
             if (uri != null) {
                 scope.launch {
                     try {
-                        val rows = recordsSnapshot()
+                        val rows = reportRows()
+                        val csv = com.xiaoya.growth.engine.report.StudyReportCsv.render(rows)
                         kotlinx.coroutines.withContext(Dispatchers.IO) {
                             contentResolver.openOutputStream(uri)?.use { out ->
-                                val sb = StringBuilder()
-                                sb.append('\uFEFF')
-                                sb.append("孩子,日期,任务,类型,得分,时间\r\n")
-                                rows.forEach { sb.append(it).append("\r\n") }
-                                out.write(sb.toString().toByteArray(Charsets.UTF_8))
+                                out.write(csv.toByteArray(Charsets.UTF_8))
                             } ?: throw IllegalStateException("无法写入所选位置")
                         }
                         message = "学习报告已导出（${rows.size} 条）"
@@ -432,36 +429,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** 学习报告：取全部完成记录（最多 2000 条），一行一条 CSV，字段做转义。 */
-    private suspend fun recordsSnapshot(): List<String> {
+    /** 学习报告：取全部完成记录（最多 2000 条），格式与转义交给 engine:report。 */
+    private suspend fun reportRows(): List<com.xiaoya.growth.engine.report.StudyReportRow> {
         val pid = profileId ?: return emptyList()
         val name = childName
-        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-        fun esc(s: String) = if (s.contains(',') || s.contains('"') || s.contains('\n')) {
-            "\"" + s.replace("\"", "\"\"") + "\""
-        } else s
         return db.learningDao().recentResults(pid, 2000).map { r ->
-            val done = r.correctCount ?: 0
-            val all = r.totalCount ?: 0
-            listOf(
-                esc(name),
-                fmt.format(Date(r.completedAt)),
-                esc(activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: "")),
-                esc(r.activityType ?: ""),
-                if (all > 0) "$done/$all" else "已完成",
-                fmt.format(Date(r.completedAt)),
-            ).joinToString(",")
+            com.xiaoya.growth.engine.report.StudyReportRow(
+                child = name,
+                completedAt = r.completedAt,
+                task = activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: ""),
+                type = r.activityType ?: "",
+                score = com.xiaoya.growth.engine.report.StudyReportCsv.score(r.correctCount, r.totalCount),
+            )
         }
     }
 
-    private fun activityLabel(type: String?): String = when (type) {
-        "vocabulary_card" -> "单词卡"
-        "audio_recognition" -> "听音选图"
-        "image_choice" -> "看图选图"
-        "quiz" -> "小测验"
-        "video_lesson" -> "视频课"
-        else -> "学习活动"
-    }
+    /** 活动类型中文名，口径统一在 engine:report（TV 端同一份）。 */
+    private fun activityLabel(type: String?): String =
+        com.xiaoya.growth.engine.report.ActivityTypeLabels.of(type)
 
     private suspend fun refreshPackages() {
         packages = db.packageDao().listActiveInstallations().map {

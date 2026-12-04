@@ -140,13 +140,10 @@ class MainActivity : ComponentActivity() {
                 scope.launch {
                     try {
                         val rows = tvReportRows()
+                        val csv = com.xiaoya.growth.engine.report.StudyReportCsv.render(rows)
                         kotlinx.coroutines.withContext(Dispatchers.IO) {
                             contentResolver.openOutputStream(uri)?.use { out ->
-                                val sb = StringBuilder()
-                                sb.append('\uFEFF')
-                                sb.append("孩子,日期,任务,类型,得分,时间\r\n")
-                                rows.forEach { sb.append(it).append("\r\n") }
-                                out.write(sb.toString().toByteArray(Charsets.UTF_8))
+                                out.write(csv.toByteArray(Charsets.UTF_8))
                             } ?: throw IllegalStateException("无法写入所选位置")
                         }
                         message = "学习报告已导出（${rows.size} 条）"
@@ -383,34 +380,21 @@ class MainActivity : ComponentActivity() {
         else -> null
     }
 
-    private fun activityLabel(type: String?): String = when (type) {
-        "vocabulary_card" -> "单词卡"
-        "audio_recognition" -> "听音选图"
-        "image_choice" -> "看图选图"
-        "quiz" -> "小测验"
-        "video_lesson" -> "视频课"
-        else -> "学习活动"
-    }
+    private fun activityLabel(type: String?): String =
+        com.xiaoya.growth.engine.report.ActivityTypeLabels.of(type)
 
-    /** 学习报告行（与平板同口径，CSV 列：孩子,日期,任务,类型,得分,时间）。 */
-    private suspend fun tvReportRows(): List<String> {
+    /** 学习报告行（与平板同口径；CSV 格式与转义统一由 engine:report 负责）。 */
+    private suspend fun tvReportRows(): List<com.xiaoya.growth.engine.report.StudyReportRow> {
         val pid = profileId ?: return emptyList()
         val name = childName
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
-        fun esc(s: String) = if (s.contains(',') || s.contains('"') || s.contains('\n')) {
-            "\"" + s.replace("\"", "\"\"") + "\""
-        } else s
         return db.learningDao().recentResults(pid, 2000).map { r ->
-            val done = r.correctCount ?: 0
-            val all = r.totalCount ?: 0
-            listOf(
-                esc(name),
-                fmt.format(java.util.Date(r.completedAt)),
-                esc(activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: "")),
-                esc(r.activityType ?: ""),
-                if (all > 0) "$done/$all" else "已完成",
-                fmt.format(java.util.Date(r.completedAt)),
-            ).joinToString(",")
+            com.xiaoya.growth.engine.report.StudyReportRow(
+                child = name,
+                completedAt = r.completedAt,
+                task = activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: ""),
+                type = r.activityType ?: "",
+                score = com.xiaoya.growth.engine.report.StudyReportCsv.score(r.correctCount, r.totalCount),
+            )
         }
     }
 
