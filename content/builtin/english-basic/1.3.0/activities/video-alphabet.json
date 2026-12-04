@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "activity_code": "video-alphabet",
+  "activity_type": "video_lesson",
+  "component_version": "1.0.0",
+  "title": "字母歌",
+  "capabilities": { "supported_inputs": ["touch", "dpad"], "pause": true, "resume": true, "checkpoint": true },
+  "completion_rule": { "type": "WATCH_RATIO", "rule_version": 1, "watch_ratio": 0.9 },
+  "config": {
+    "video": "resources/video/alphabet.webm",
+    "subtitle": "resources/video/alphabet.srt",
+    "poster": "resources/images/cover.jpg",
+    "title": "跟着字母歌一起唱"
+  }
+}

@@ -17,12 +17,25 @@ android {
         versionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 1
         versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0.0"
     }
+    signingConfigs {
+        // 自有 release 签名：环境变量未提供时留空，release 回退 debug 签名（保证 CI/本地都能出包）。
+        create("xiaoya") {
+            val ks = System.getenv("XIAOYA_KEYSTORE_FILE")
+            if (!ks.isNullOrBlank()) {
+                storeFile = rootProject.file(ks).let { if (it.exists()) it else file(ks) }
+                storePassword = System.getenv("XIAOYA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("XIAOYA_KEY_ALIAS") ?: "xiaoya"
+                keyPassword = System.getenv("XIAOYA_KEY_PASSWORD")
+                    ?: System.getenv("XIAOYA_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // CI 无自有 keystore：release 复用 debug 签名，保证可安装覆盖升级
-            signingConfig = signingConfigs.getByName("debug")
+            val hasOwnKey = !System.getenv("XIAOYA_KEYSTORE_FILE").isNullOrBlank()
+            signingConfig = signingConfigs.getByName(if (hasOwnKey) "xiaoya" else "debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

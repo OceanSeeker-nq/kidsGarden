@@ -22,6 +22,11 @@ packages-dist/
 android/core/database/src/main/assets/schema/
 android/core/database/schemas/
 
+# 签名密钥：绝不入库
+*.jks
+*.keystore
+keystore/
+
 # 系统文件
 Thumbs.db
 .DS_Store

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "activity_code": "fruit-choice",
+  "activity_type": "image_choice",
+  "component_version": "1.0.0",
+  "title": "看图选水果",
+  "capabilities": { "supported_inputs": ["touch", "dpad"], "pause": true, "resume": true, "checkpoint": true },
+  "completion_rule": { "type": "ROUNDS_ALL_ANSWERED", "rule_version": 1 },
+  "config": {
+    "rounds": [
+      {
+        "round_id": "c-apple", "prompt_text": "选出 Apple", "prompt_audio": "resources/audio/apple.ogg",
+        "options": [
+          { "option_id": "banana", "image": "resources/images/banana.jpg" },
+          { "option_id": "apple", "image": "resources/images/apple.jpg" },
+          { "option_id": "grapes", "image": "resources/images/grapes.jpg" }
+        ],
+        "correct_option_id": "apple"
+      },
+      {
+        "round_id": "c-banana", "prompt_text": "选出 Banana", "prompt_audio": "resources/audio/banana.ogg",
+        "options": [
+          { "option_id": "orange", "image": "resources/images/orange.jpg" },
+          { "option_id": "grapes", "image": "resources/images/grapes.jpg" },
+          { "option_id": "banana", "image": "resources/images/banana.jpg" }
+        ],
+        "correct_option_id": "banana"
+      },
+      {
+        "round_id": "c-orange", "prompt_text": "选出 Orange", "prompt_audio": "resources/audio/orange.wav",
+        "options": [
+          { "option_id": "orange", "image": "resources/images/orange.jpg" },
+          { "option_id": "apple", "image": "resources/images/apple.jpg" },
+          { "option_id": "banana", "image": "resources/images/banana.jpg" }
+        ],
+        "correct_option_id": "orange"
+      },
+      {
+        "round_id": "c-grapes", "prompt_text": "选出 Grapes", "prompt_audio": "resources/audio/grapes.wav",
+        "options": [
+          { "option_id": "grapes", "image": "resources/images/grapes.jpg" },
+          { "option_id": "orange", "image": "resources/images/orange.jpg" },
+          { "option_id": "apple", "image": "resources/images/apple.jpg" }
+        ],
+        "correct_option_id": "grapes"
+      }
+    ]
+  }
+}
