@@ -40,4 +40,7 @@ object TvModule {
 
     @Provides @Singleton
     fun activityRecorder(db: XiaoyaDatabase): com.xiaoya.growth.data.ActivityRecorder = com.xiaoya.growth.data.ActivityRecorder(db)
+
+    @Provides @Singleton
+    fun backupManager(@ApplicationContext context: Context): com.xiaoya.growth.backup.BackupManager = com.xiaoya.growth.backup.BackupManager(context)
 }
