@@ -141,6 +141,18 @@ private fun clampSize(value: Float, minValue: Float, maxValue: Float): Float =
     value.coerceIn(minValue, maxValue)
 
 /**
+ * 预热两段动画：在 Application.onCreate 里调一次，把 1MB 的 json 解析挪到启动页之前，
+ * 否则解析慢的设备上启动页会先闪兜底动效再切真动画（看着就像「没生效」）。
+ * Lottie 内部按 asset 名做缓存，这里解析完 `rememberLottieComposition` 直接命中缓存。
+ */
+fun preloadBrandAnimations(context: android.content.Context) {
+    val app = context.applicationContext
+    listOf(ASSET_SPLASH, ASSET_LOADING).forEach { asset ->
+        runCatching { com.airbnb.lottie.LottieCompositionFactory.fromAsset(app, asset) }
+    }
+}
+
+/**
  * 只给宽度，高度按动画自身宽高比算（比例常量由 `tools/import-brand-lottie.py` 生成）。
  * Lottie 6 的 `LottieAnimation` 没有 colorFilter 参数，要换色直接改 json（tint 只作用于兜底动效）。
  */
