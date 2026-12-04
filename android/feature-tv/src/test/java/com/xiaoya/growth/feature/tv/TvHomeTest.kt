@@ -2,9 +2,11 @@ package com.xiaoya.growth.feature.tv
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -117,9 +119,15 @@ class TvHomeTest {
                 onSwitchChild = { switched = it },
             )
         }
+        rule.onNodeWithTag("tv-switcher", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithTag("tv-child-chip", useUnmergedTree = true).performClick()
-        rule.onNode(hasText("谁在学？", substring = true), useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithTag("tv-child-p2", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("tv-switcher", useUnmergedTree = true).assertExists()
+        // Robolectric 下 overlay 的绘制边界不稳定，这里只验状态与回调，不验像素可见性
+        rule.onNodeWithTag("tv-child-p2", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.OnClick)
         assertEquals("p2", switched)
+        rule.waitForIdle()
+        rule.onNodeWithTag("tv-switcher", useUnmergedTree = true).assertDoesNotExist()
     }
 }

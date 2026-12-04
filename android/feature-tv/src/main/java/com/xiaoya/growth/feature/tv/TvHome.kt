@@ -319,7 +319,10 @@ private fun TvChildSwitcher(
     onPick: (String) -> Unit,
     onClose: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier.fillMaxSize().background(Color(0xCC000000)).testTag("tv-switcher"),
+        contentAlignment = Alignment.Center,
+    ) {
         Surface(shape = RoundedCornerShape((28 * s).dp), color = Color(0xFF14301F)) {
             Column(
                 Modifier.padding((36 * s).dp),
