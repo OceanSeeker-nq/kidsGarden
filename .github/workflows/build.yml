@@ -83,6 +83,18 @@ jobs:
           cp android/app-tv/build/outputs/bundle/release/app-tv-release.aab dist/app-tv-$VER.aab
           ls -lh dist
 
+      - name: Pack content zips
+        working-directory: ${{ github.workspace }}
+        run: |
+          python3 -m pip install --quiet jsonschema
+          mkdir -p dist
+          for f in content/builtin/*/*/manifest.json; do
+            dir=$(dirname "$f")
+            name=$(basename "$(dirname "$dir")")-$(basename "$dir")
+            python3 tools/package-tool.py build "$dir" "dist/$name.zip"
+          done
+          ls -lh dist/*.zip
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -107,10 +119,12 @@ jobs:
             - Android TV（minSdk 23，leanback）：app-tv-1.0.${{ github.run_number }}.apk
             - R8 瘦身版（体积更小，与上面同签名、可直接覆盖升级）：app-touch-1.0.${{ github.run_number }}-r8.apk / app-tv-1.0.${{ github.run_number }}-r8.apk
             - 上架用 AAB（Google Play / 国内商店的 App Bundle 通道）：app-touch-1.0.${{ github.run_number }}.aab / app-tv-1.0.${{ github.run_number }}.aab
+            - 内置内容包（家长模式「资源管理 → 导入资源包」可直接导入）：songs-vehicles-1.0.0.zip 等
           files: |
             dist/app-touch-1.0.${{ github.run_number }}.apk
             dist/app-tv-1.0.${{ github.run_number }}.apk
             dist/app-touch-1.0.${{ github.run_number }}-r8.apk
             dist/app-tv-1.0.${{ github.run_number }}-r8.apk
             dist/app-touch-1.0.${{ github.run_number }}.aab
+            dist/*.zip
             dist/app-tv-1.0.${{ github.run_number }}.aab

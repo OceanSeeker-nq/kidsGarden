@@ -27,6 +27,9 @@ class DemoSeeder(private val db: XiaoyaDatabase, private val context: Context) {
     private val json = Json { ignoreUnknownKeys = true }
     private val resourceIndex = LinkedHashMap<String, File>()
 
+    /** 上次重建资源索引的时间，用于 miss 时的重建节流。 */
+    private var lastIndexAt = 0L
+
     suspend fun seedIfNeeded(now: Long = System.currentTimeMillis()): String? {
         val existingProfileId = db.householdDao().getSetting(KEY_PROFILE)?.settingValue
         val packages = discoverBuiltinPackages()
@@ -110,7 +113,13 @@ class DemoSeeder(private val db: XiaoyaDatabase, private val context: Context) {
 
     /** 资源相对路径 → 绝对文件，跨包查找；同名资源先安装者优先。 */
     fun resolveResource(rel: String): String {
-        if (resourceIndex.isEmpty()) indexResources()
+        resourceIndex[rel]?.let { return it.absolutePath }
+        // 索引可能是在包装完之前建的（首启时首页先渲染、内容包还在后台复制），
+        // 也可能被刚导入的新包填漏了：miss 一次就重建，别让视频拿着一个不存在的路径去播。
+        if (System.currentTimeMillis() - lastIndexAt > 2_000) {
+            indexResources()
+            lastIndexAt = System.currentTimeMillis()
+        }
         resourceIndex[rel]?.let { return it.absolutePath }
         val legacy = File(context.filesDir, "demo-package/$rel")
         return legacy.absolutePath
@@ -125,7 +134,14 @@ class DemoSeeder(private val db: XiaoyaDatabase, private val context: Context) {
         }
         File(context.filesDir, "packages").takeIf { it.isDirectory }?.listFiles()?.forEach { pkgDir ->
             pkgDir.walkTopDown().filter { it.isFile }.forEach {
-                resourceIndex.putIfAbsent(it.relativeTo(pkgDir).invariantSeparatorsPath, it)
+                val rel = it.relativeTo(pkgDir).invariantSeparatorsPath
+                // 内置包目录是 <id>-<version>，rel 直接就是 resources/...
+                resourceIndex.putIfAbsent(rel, it)
+                // zip 导入的目录是 <id>/<version>，rel 会多带一段版本号，去掉它再存一份别名
+                val head = rel.substringBefore('/', "")
+                if (head.matches(VERSION_SEGMENT) && rel.contains('/')) {
+                    resourceIndex.putIfAbsent(rel.substringAfter('/'), it)
+                }
             }
         }
     }
@@ -133,5 +149,8 @@ class DemoSeeder(private val db: XiaoyaDatabase, private val context: Context) {
     companion object {
         const val KEY_PROFILE = "demo_profile_id"
         private const val KEY_VERSION_PREFIX = "builtin_version_"
+
+        /** zip 导入布局 packages/&lt;id&gt;/&lt;version&gt;/resources/...，用来识别多出来的版本段。 */
+        private val VERSION_SEGMENT = Regex("\\d+\\.\\d+\\.\\d+")
     }
 }
