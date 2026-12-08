@@ -608,11 +608,15 @@ CREATE TABLE activity_sessions (
 CREATE INDEX idx_activity_sessions_task
 ON activity_sessions(task_instance_id, status);
 
+-- v2（003）：自由练习没有任务实例与会话，source='FREEPLAY' 时 session_id / task_instance_id 为 NULL
+-- （SQLite 复合外键 MATCH SIMPLE 对 NULL 放行）；profile_id 冗余存一份，家长端按孩子查记录不必再 join。
 CREATE TABLE activity_results (
     result_id TEXT PRIMARY KEY NOT NULL,
-    session_id TEXT NOT NULL UNIQUE,
-    task_instance_id TEXT NOT NULL,
+    session_id TEXT UNIQUE,
+    task_instance_id TEXT,
     activity_definition_id TEXT NOT NULL,
+    profile_id TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'PLAN',
     result_json TEXT NOT NULL,
     score REAL,
     correct_count INTEGER,
@@ -632,6 +636,7 @@ CREATE TABLE activity_results (
     CHECK (active_duration_ms >= 0),
     CHECK (correct_count IS NULL OR correct_count >= 0),
     CHECK (total_count IS NULL OR total_count >= 0),
+    CHECK (source IN ('PLAN', 'FREEPLAY')),
     CHECK (
         correct_count IS NULL
         OR total_count IS NULL
@@ -800,9 +805,10 @@ BEGIN
     SELECT RAISE(ABORT, 'Package releases cannot be deleted');
 END;
 
+-- v2：自由练习没有会话（source='FREEPLAY'），只有计划任务的结果才要求已完成会话。
 CREATE TRIGGER trg_activity_result_requires_completed_session
 BEFORE INSERT ON activity_results
-WHEN NOT EXISTS (
+WHEN NEW.source = 'PLAN' AND NOT EXISTS (
     SELECT 1
     FROM activity_sessions s
     WHERE s.session_id = NEW.session_id

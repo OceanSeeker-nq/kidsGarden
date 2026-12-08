@@ -145,13 +145,19 @@ data class ActivitySession(
     indices = [
         Index(name = "uq_results_session", value = ["session_id"], unique = true),
         Index(name = "idx_activity_results_completed", value = ["completed_at"]),
+        Index(name = "idx_activity_results_profile_time", value = ["profile_id", "completed_at"]),
     ],
 )
 data class ActivityResult(
     @PrimaryKey @ColumnInfo(name = "result_id") val resultId: String,
-    @ColumnInfo(name = "session_id") val sessionId: String,
-    @ColumnInfo(name = "task_instance_id") val taskInstanceId: String,
+    /** 计划任务才有会话；自由练习为 null（复合外键对 NULL 放行）。 */
+    @ColumnInfo(name = "session_id") val sessionId: String? = null,
+    @ColumnInfo(name = "task_instance_id") val taskInstanceId: String? = null,
     @ColumnInfo(name = "activity_definition_id") val activityDefinitionId: String,
+    /** 冗余存档案号：自由练习没有任务实例可 join，家长端按孩子查记录直接用它。 */
+    @ColumnInfo(name = "profile_id") val profileId: String,
+    /** PLAN = 今日计划任务；FREEPLAY = 发现页 / 探索页自由练习。 */
+    @ColumnInfo(name = "source", defaultValue = "PLAN") val source: String = "PLAN",
     @ColumnInfo(name = "result_json") val resultJson: String,
     @ColumnInfo(name = "score") val score: Double?,
     @ColumnInfo(name = "correct_count") val correctCount: Int?,

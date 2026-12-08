@@ -101,6 +101,8 @@ class MainActivity : ComponentActivity() {
     private var quotaGate by mutableStateOf(false)
     private var pendingTask by mutableStateOf<TodayTask?>(null)
     private var running by mutableStateOf<RunningActivity?>(null)
+    /** 家长开关：自由练习是否也落库（默认开，关掉就回到纯试玩）。 */
+    private var freePlayRecord by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -306,6 +308,17 @@ class MainActivity : ComponentActivity() {
                                     message = if (m <= 0) "已取消每日时长上限" else "每日上限设为 $m 分钟"
                                 }
                             },
+                            freePlayRecord = freePlayRecord,
+                            onSetFreePlayRecord = { on ->
+                                scope.launch {
+                                    db.householdDao().upsertSetting(
+                                        AppSetting(KEY_FREEPLAY_RECORD, on.toString(), updatedAt = System.currentTimeMillis())
+                                    )
+                                    freePlayRecord = on
+                                    message = if (on) "自由练习也会记入学习记录" else "自由练习不再记录"
+                                    refreshRecords()
+                                }
+                            },
                             onExit = { parentMode = false },
                         )
                     }
@@ -421,6 +434,7 @@ class MainActivity : ComponentActivity() {
         val dayEnd = LocalDate.now().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
         todayMinutes = (db.learningDao().activeMsBetween(pid, dayStart, dayEnd) / 60_000L).toInt()
         dailyLimitMinutes = db.householdDao().getSetting(KEY_DAILY_LIMIT)?.settingValue?.toIntOrNull() ?: 0
+        freePlayRecord = db.householdDao().getSetting(KEY_FREEPLAY_RECORD)?.settingValue?.toBooleanStrictOrNull() ?: true
         refreshRecords()
         streakDays = progressRecorder.streakDays(pid, date)
         studyMinutes = (db.learningDao().totalActiveMs(pid) / 60_000L).toInt()
@@ -441,6 +455,7 @@ class MainActivity : ComponentActivity() {
                 title = activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: ""),
                 scoreLabel = if (all > 0) "$done/$all" else "已完成",
                 timeLabel = fmt.format(Date(r.completedAt)),
+                freePlay = r.source == "FREEPLAY",
             )
         }
     }
@@ -453,7 +468,8 @@ class MainActivity : ComponentActivity() {
             com.xiaoya.growth.engine.report.StudyReportRow(
                 child = name,
                 completedAt = r.completedAt,
-                task = activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: ""),
+                task = activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: "") +
+                    if (r.source == "FREEPLAY") "（自由练习）" else "",
                 type = r.activityType ?: "",
                 score = com.xiaoya.growth.engine.report.StudyReportCsv.score(r.correctCount, r.totalCount),
             )
@@ -478,6 +494,7 @@ class MainActivity : ComponentActivity() {
                         title = it.title,
                         configJson = it.configJson,
                         coverPath = coverOf(it.configJson),
+                        activityDefinitionId = it.activityDefinitionId,
                     )
                 }
             com.xiaoya.growth.feature.tablet.DiscoverPack(
@@ -587,9 +604,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** 发现页试玩：只跑活动本身，不建任务实例、不记成绩、不影响解锁。 */
+    /**
+     * 发现页试玩：不建任务实例、不影响解锁；家长开了「自由练习也记录」时，
+     * 完成会以 FREEPLAY 落一条结果 + 一条完成事件（计入今日时长，不计入完成率）。
+     */
     private fun openFreePlay(a: com.xiaoya.growth.feature.tablet.DiscoverActivity) {
         running = buildRunning("", a.activityType, a.configJson, freePlay = true)
+        val pid = profileId
+        if (freePlayRecord && pid != null && a.activityDefinitionId.isNotEmpty()) {
+            val session = activityRecorder.startFreePlay(pid, a.activityDefinitionId)
+            running = running?.copy(session = session)
+        }
     }
 
     /** 把活动 config 解析成可渲染的活动状态；排课任务与发现页试玩共用这一套。 */
@@ -680,13 +705,20 @@ class MainActivity : ComponentActivity() {
 
     private fun finishRunning(accuracy: Double = 1.0, correct: Int = 0, total: Int = 0) {
         val r = running ?: return
-        if (r.freePlay) {
-            // 试玩只回首页，不写进度、不写结果。
-            running = null
-            return
-        }
         val totalCount = if (total > 0) total else r.items.size
         val correctCount = if (total > 0) correct else r.items.size
+        if (r.freePlay) {
+            // 试玩回首页；有会话（家长开了记录）就落一条 FREEPLAY 结果，否则什么也不写。
+            val session = r.session
+            running = null
+            if (session != null) {
+                scope.launch {
+                    activityRecorder.complete(session, correctCount, totalCount, accuracy)
+                    refreshToday()
+                }
+            }
+            return
+        }
         scope.launch {
             r.session?.let { activityRecorder.complete(it, correctCount, totalCount, accuracy) }
             progressRecorder.recordCompletion(r.taskInstanceId)
@@ -726,3 +758,5 @@ private data class RunningActivity(
 
 private const val KEY_SELECTED_PROFILE = "selected_profile_id"
 private const val KEY_DAILY_LIMIT = "daily_screen_minutes"
+/** 家长设置：发现页 / 探索页的自由练习是否也写入学习记录（默认开）。 */
+private const val KEY_FREEPLAY_RECORD = "freeplay_record"

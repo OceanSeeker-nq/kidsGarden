@@ -65,6 +65,8 @@ class MainActivity : ComponentActivity() {
     // 跨包每日总配额（与平板同一套口径：AppSetting("daily_screen_minutes")）
     private var todayMinutes by mutableStateOf(0)
     private var dailyLimitMinutes by mutableStateOf(0)
+    /** 家长开关：探索页自由练习是否也落库（与平板共用 AppSetting("freeplay_record")）。 */
+    private var freePlayRecord by mutableStateOf(true)
     private var quotaGate by mutableStateOf(false)
     private var pendingTask by mutableStateOf<TvTask?>(null)
     /** 启动页是否已经退场（数据就绪 + 最短停留时间到） */
@@ -304,6 +306,7 @@ class MainActivity : ComponentActivity() {
                     packageCode = p.packageCode,
                     packageName = p.packageName,
                     freePlay = true,
+                    activityDefinitionId = r.activityDefinitionId,
                 )
             }
         }
@@ -350,6 +353,7 @@ class MainActivity : ComponentActivity() {
         val dayEnd = LocalDate.now().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
         todayMinutes = (db.learningDao().activeMsBetween(pid, dayStart, dayEnd) / 60_000L).toInt()
         dailyLimitMinutes = db.householdDao().getSetting(KEY_DAILY_LIMIT)?.settingValue?.toIntOrNull() ?: 0
+        freePlayRecord = db.householdDao().getSetting(KEY_FREEPLAY_RECORD)?.settingValue?.toBooleanStrictOrNull() ?: true
         refreshChildren()
         tomorrowCount = db.learningDao()
             .listInstancesForDate(pid, LocalDate.now().plusDays(1).toString()).size
@@ -364,7 +368,7 @@ class MainActivity : ComponentActivity() {
                 val done = r.correctCount ?: 0
                 val all = r.totalCount ?: 0
                 com.xiaoya.growth.feature.tv.TvRecordUi(
-                    title = activityLabel(r.activityType),
+                    title = activityLabel(r.activityType) + if (r.source == "FREEPLAY") " · 自由练习" else "",
                     scoreLabel = if (all > 0) "$done/$all" else "已完成",
                     timeLabel = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
                         .format(java.util.Date(r.completedAt)),
@@ -402,7 +406,8 @@ class MainActivity : ComponentActivity() {
             com.xiaoya.growth.engine.report.StudyReportRow(
                 child = name,
                 completedAt = r.completedAt,
-                task = activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: ""),
+                task = activityLabel(r.activityType) + (r.activityCode?.let { " · $it" } ?: "") +
+                    if (r.source == "FREEPLAY") "（自由练习）" else "",
                 type = r.activityType ?: "",
                 score = com.xiaoya.growth.engine.report.StudyReportCsv.score(r.correctCount, r.totalCount),
             )
@@ -485,8 +490,16 @@ class MainActivity : ComponentActivity() {
             } ?: emptyList()
             running = RunningTvActivity(t.id, activityType = type, freePlay = t.freePlay, items = items)
         }
-        // 探索页试玩：不写学习记录、不动今日进度
-        if (t.freePlay) return
+        // 探索页试玩：不建会话；家长开了「自由练习记录」时以 FREEPLAY 落一条结果
+        if (t.freePlay) {
+            val pid = profileId
+            val defId = t.activityDefinitionId
+            if (freePlayRecord && pid != null && !defId.isNullOrEmpty()) {
+                val session = activityRecorder.startFreePlay(pid, defId)
+                running = running?.copy(session = session)
+            }
+            return
+        }
         scope.launch {
             progressRecorder.recordStart(t.id)
             val session = activityRecorder.start(t.id)
@@ -502,13 +515,20 @@ class MainActivity : ComponentActivity() {
 
     private fun finishRunning(accuracy: Double = 1.0, correct: Int = 0, total: Int = 0) {
         val r = running ?: return
-        if (r.freePlay) {
-            // 试玩结束：只关掉，不落库
-            running = null
-            return
-        }
         val totalCount = if (total > 0) total else r.items.size
         val correctCount = if (total > 0) correct else r.items.size
+        if (r.freePlay) {
+            // 试玩结束：有会话（家长开了记录）就落一条 FREEPLAY 结果，否则什么也不写
+            val session = r.session
+            running = null
+            if (session != null) {
+                scope.launch {
+                    activityRecorder.complete(session, correctCount, totalCount, accuracy)
+                    refreshToday()
+                }
+            }
+            return
+        }
         scope.launch {
             r.session?.let { activityRecorder.complete(it, correctCount, totalCount, accuracy) }
             progressRecorder.recordCompletion(r.taskInstanceId)
@@ -531,6 +551,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val KEY_DAILY_LIMIT = "daily_screen_minutes"
+        const val KEY_FREEPLAY_RECORD = "freeplay_record"
         const val KEY_SELECTED_PROFILE = "selected_profile_id"
     }
 }

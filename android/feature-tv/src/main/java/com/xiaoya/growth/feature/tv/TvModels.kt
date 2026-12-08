@@ -17,8 +17,10 @@ data class TvTask(
     /** 所属资源包（一张模块卡 = 一个包）。 */
     val packageCode: String? = null,
     val packageName: String? = null,
-    /** 探索页的试玩项：不计入今日进度、不写学习记录。 */
+    /** 探索页的试玩项：不计入今日进度；家长开了「自由练习记录」时写一条 FREEPLAY 结果。 */
     val freePlay: Boolean = false,
+    /** 活动定义主键：自由练习要按它落结果行。 */
+    val activityDefinitionId: String? = null,
 )
 
 /** TV 孩子切换项：profileId 是真正要切换的档案 id。 */

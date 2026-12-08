@@ -66,6 +66,8 @@ data class DiscoverActivity(
     val title: String,
     val configJson: String,
     val coverPath: String? = null,
+    /** 活动定义主键：自由练习要按它落结果行，家长端学习记录才查得到。 */
+    val activityDefinitionId: String = "",
 ) {
     val emoji: String get() = ActivityStyles.emojiOf(activityType)
     val typeLabel: String get() = ActivityStyles.labelOf(activityType)

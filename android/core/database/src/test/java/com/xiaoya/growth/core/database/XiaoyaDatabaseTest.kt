@@ -51,8 +51,41 @@ class XiaoyaDatabaseTest {
         val db = openDb()
         assertEquals("true", db.householdDao().getSetting("offline_mode")?.settingValue)
         val migrations = db.systemDao().listMigrations()
-        assertEquals(1, migrations.size)
-        assertEquals(64, migrations[0].checksum.length)
+        // v1（001）+ v2（003 补录）两条；001 的 checksum 在构建期换成真实 SHA-256
+        assertEquals(2, migrations.size)
+        assertEquals(1, migrations.first { it.version == 1 }.version)
+        assertEquals(64, migrations.first { it.version == 1 }.checksum.length)
+        assertEquals(2, migrations.first { it.version == 2 }.version)
+        db.close()
+    }
+
+    /**
+     * v2 口径：自由练习（FREEPLAY）不需要会话即可落库；计划任务（PLAN）没有「已完成会话」则被触发器拒绝。
+     */
+    @Test
+    fun freePlayResultNeedsNoSession() = runBlocking {
+        val db = openDb()
+        val now = System.currentTimeMillis()
+        val sdb = db.openHelper.writableDatabase
+        sdb.execSQL(
+            "INSERT INTO activity_results (result_id, session_id, task_instance_id, activity_definition_id, " +
+                "profile_id, source, result_json, active_duration_ms, completed_at, created_at) " +
+                "VALUES ('r-free', NULL, NULL, 'ad1', 'p1', 'FREEPLAY', '{}', 1000, $now, $now)"
+        )
+        sdb.query("SELECT source FROM activity_results WHERE result_id = 'r-free'").use { c ->
+            c.moveToFirst()
+            assertEquals("FREEPLAY", c.getString(0))
+        }
+        try {
+            sdb.execSQL(
+                "INSERT INTO activity_results (result_id, session_id, task_instance_id, activity_definition_id, " +
+                    "profile_id, source, result_json, active_duration_ms, completed_at, created_at) " +
+                    "VALUES ('r-plan', NULL, NULL, 'ad1', 'p1', 'PLAN', '{}', 1000, $now, $now)"
+            )
+            fail("PLAN 结果缺已完成会话，应被触发器拒绝")
+        } catch (expected: android.database.SQLException) {
+            assertTrue(expected.message?.contains("must be completed") == true)
+        }
         db.close()
     }
 

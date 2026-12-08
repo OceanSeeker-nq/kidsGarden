@@ -40,6 +40,10 @@ class DdlCallback(private val context: Context) : RoomDatabase.Callback() {
                 "BEGIN SELECT RAISE(ABORT, 'Only one active installation per package'); END"
         )
         SqlScriptExecutor.execute(db, readAsset("schema/002_init_settings.sql"))
+        // 003 只补一条 v2 迁移记录（结构由 Entity 建好），保证 schema_migrations 反映真实版本
+        SqlScriptExecutor.execute(db, readAsset("schema/003_v2_activity_result_source.sql")) {
+            it.trimStart().startsWith("INSERT", ignoreCase = true)
+        }
 
         val checksum = MessageDigest.getInstance("SHA-256")
             .digest(schema001.toByteArray(Charsets.UTF_8))

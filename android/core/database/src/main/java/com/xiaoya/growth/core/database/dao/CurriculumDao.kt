@@ -48,7 +48,8 @@ interface CurriculumDao {
      * 一个活动可能被多个任务引用，调用方按 activityCode 去重即可。
      */
     @Query(
-        "SELECT ad.activity_code AS activityCode, ad.activity_type AS activityType, " +
+        "SELECT ad.activity_definition_id AS activityDefinitionId, " +
+            "ad.activity_code AS activityCode, ad.activity_type AS activityType, " +
             "ad.config_json AS configJson, td.title AS title, td.sort_order AS sortOrder " +
             "FROM activity_definitions ad " +
             "JOIN task_activity_bindings tab ON tab.activity_definition_id = ad.activity_definition_id " +
@@ -64,6 +65,7 @@ interface CurriculumDao {
 
 /** 发现页活动投影。 */
 data class DiscoverActivityRow(
+    val activityDefinitionId: String,
     val activityCode: String,
     val activityType: String,
     val configJson: String,

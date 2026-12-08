@@ -37,7 +37,7 @@ import com.xiaoya.growth.core.database.entity.TaskDefinition
 import com.xiaoya.growth.core.database.entity.TaskInstance
 import com.xiaoya.growth.core.database.entity.TaskProgress
 
-/** 26 表 · version 1 · 建库走 DdlCallback（原始 DDL），Entity 仅做类型安全映射。 */
+/** 26 表 · version 2 · 建库走 DdlCallback（触发器来自原始 DDL），Entity 做类型安全映射。 */
 @Database(
     entities = [
         AppSetting::class, Household::class, Child::class, LearningProfile::class,
@@ -50,7 +50,7 @@ import com.xiaoya.growth.core.database.entity.TaskProgress
         LearningEvent::class,
         SchemaMigration::class, BackupRecord::class, AppInstallation::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class XiaoyaDatabase : RoomDatabase() {
@@ -66,6 +66,7 @@ abstract class XiaoyaDatabase : RoomDatabase() {
 
         fun build(context: Context): XiaoyaDatabase =
             Room.databaseBuilder(context.applicationContext, XiaoyaDatabase::class.java, DB_NAME)
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(DdlCallback(context.applicationContext))
                 .build()
     }

@@ -5,16 +5,32 @@ import com.xiaoya.growth.core.database.entity.ActivityResult
 import com.xiaoya.growth.core.database.entity.ActivitySession
 import java.util.UUID
 
+/**
+ * 一次进行中的活动。
+ *
+ * - 计划任务：[sessionId] / [taskInstanceId] 有值，[source] = PLAN，完成时先置会话 COMPLETED 再写结果；
+ * - 自由练习：[sessionId] / [taskInstanceId] 为 null，[source] = FREEPLAY，没有会话，完成时直接写结果。
+ */
 data class ActiveSession(
-    val sessionId: String,
-    val taskInstanceId: String,
+    val sessionId: String?,
+    val taskInstanceId: String?,
     val activityDefinitionId: String,
+    val profileId: String,
     val startedAt: Long,
-)
+    val source: String = SOURCE_PLAN,
+) {
+    companion object {
+        const val SOURCE_PLAN = "PLAN"
+        const val SOURCE_FREEPLAY = "FREEPLAY"
+    }
+}
 
 /**
  * 学习事实落库：进入活动创建 session（IN_PROGRESS），完成时置 COMPLETED 并写入不可变 result。
  * 顺序保证：先改 session 状态、再插 result，符合 DDL「已提交结果不得改状态」的守卫。
+ *
+ * 自由练习（发现页 / 探索页试玩）没有任务实例，走 [startFreePlay]：不建会话，直接写
+ * `source = 'FREEPLAY'` 的结果行，家长端「学习记录」能看到，但今日任务完成率与解锁不受影响。
  */
 class ActivityRecorder(private val db: XiaoyaDatabase) {
 
@@ -42,7 +58,14 @@ class ActivityRecorder(private val db: XiaoyaDatabase) {
                 updatedAt = now,
             )
         )
-        return ActiveSession(sessionId, taskInstanceId, binding.activityDefinitionId, now).also {
+        return ActiveSession(
+            sessionId = sessionId,
+            taskInstanceId = taskInstanceId,
+            activityDefinitionId = binding.activityDefinitionId,
+            profileId = inst.profileId,
+            startedAt = now,
+            source = ActiveSession.SOURCE_PLAN,
+        ).also {
             events.record(
                 profileId = inst.profileId,
                 eventType = EventRecorder.ACTIVITY_STARTED,
@@ -56,6 +79,20 @@ class ActivityRecorder(private val db: XiaoyaDatabase) {
         }
     }
 
+    /** 自由练习开始：不建会话（没有任务实例可挂），只留开始时间用于算时长。 */
+    fun startFreePlay(
+        profileId: String,
+        activityDefinitionId: String,
+        now: Long = System.currentTimeMillis(),
+    ): ActiveSession = ActiveSession(
+        sessionId = null,
+        taskInstanceId = null,
+        activityDefinitionId = activityDefinitionId,
+        profileId = profileId,
+        startedAt = now,
+        source = ActiveSession.SOURCE_FREEPLAY,
+    )
+
     suspend fun complete(
         session: ActiveSession,
         correctCount: Int,
@@ -63,18 +100,23 @@ class ActivityRecorder(private val db: XiaoyaDatabase) {
         score: Double? = null,
         now: Long = System.currentTimeMillis(),
     ) {
-        val current = db.learningDao().getSession(session.sessionId) ?: return
-        db.learningDao().updateSession(
-            current.copy(status = "COMPLETED", completedAt = now, updatedAt = now, revision = current.revision + 1)
-        )
+        val sid = session.sessionId
+        if (sid != null) {
+            val current = db.learningDao().getSession(sid) ?: return
+            db.learningDao().updateSession(
+                current.copy(status = "COMPLETED", completedAt = now, updatedAt = now, revision = current.revision + 1)
+            )
+        }
         val resultId = UUID.randomUUID().toString()
         val durationMs = (now - session.startedAt).coerceAtLeast(0)
         db.learningDao().insertResult(
             ActivityResult(
                 resultId = resultId,
-                sessionId = session.sessionId,
+                sessionId = sid,
                 taskInstanceId = session.taskInstanceId,
                 activityDefinitionId = session.activityDefinitionId,
+                profileId = session.profileId,
+                source = session.source,
                 resultJson = "{\"correct\":$correctCount,\"total\":$totalCount}",
                 score = score,
                 correctCount = correctCount,
@@ -84,30 +126,29 @@ class ActivityRecorder(private val db: XiaoyaDatabase) {
                 createdAt = now,
             )
         )
-        val inst = db.learningDao().getTaskInstance(session.taskInstanceId)
-        if (inst != null) {
-            events.record(
-                profileId = inst.profileId,
-                eventType = EventRecorder.ACTIVITY_COMPLETED,
-                aggregateType = "activity_session",
-                aggregateId = session.sessionId,
-                taskInstanceId = session.taskInstanceId,
-                sessionId = session.sessionId,
-                payloadJson = "{\"result_id\":\"$resultId\",\"duration_ms\":$durationMs" +
-                    (score?.let { ",\"score\":$it" } ?: "") + "}",
-                now = now,
-            )
-        }
+        events.record(
+            profileId = session.profileId,
+            eventType = EventRecorder.ACTIVITY_COMPLETED,
+            aggregateType = "activity_session",
+            aggregateId = sid ?: "freeplay:$resultId",
+            taskInstanceId = session.taskInstanceId,
+            sessionId = sid,
+            payloadJson = "{\"result_id\":\"$resultId\",\"duration_ms\":$durationMs,\"source\":\"${session.source}\"" +
+                (score?.let { ",\"score\":$it }" ?: "") + "}",
+            now = now,
+        )
     }
 
     /** 活动被中途放弃：session 置 ABORTED 并记事件，不写 result（学习事实不可变）。 */
     suspend fun abort(session: ActiveSession, reason: String? = null, now: Long = System.currentTimeMillis()) {
-        val current = db.learningDao().getSession(session.sessionId) ?: return
+        val sid = session.sessionId ?: return // 自由练习没有会话，直接丢弃
+        val current = db.learningDao().getSession(sid) ?: return
         if (current.status == "COMPLETED") return
         db.learningDao().updateSession(
             current.copy(status = "ABORTED", updatedAt = now, revision = current.revision + 1)
         )
-        db.learningDao().getTaskInstance(session.taskInstanceId)?.let { inst ->
+        val taskInstanceId = session.taskInstanceId ?: return
+        db.learningDao().getTaskInstance(taskInstanceId)?.let { inst ->
             db.learningDao().updateTaskInstance(
                 inst.copy(status = "AVAILABLE", updatedAt = now)
             )
@@ -115,9 +156,9 @@ class ActivityRecorder(private val db: XiaoyaDatabase) {
                 profileId = inst.profileId,
                 eventType = EventRecorder.ACTIVITY_ABORTED,
                 aggregateType = "activity_session",
-                aggregateId = session.sessionId,
-                taskInstanceId = session.taskInstanceId,
-                sessionId = session.sessionId,
+                aggregateId = sid,
+                taskInstanceId = taskInstanceId,
+                sessionId = sid,
                 payloadJson = "{\"reason\":\"${reason ?: "user_back"}\"}",
                 now = now,
             )

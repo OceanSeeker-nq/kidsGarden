@@ -27,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -90,6 +91,8 @@ data class ParentRecordUi(
     val title: String,
     val scoreLabel: String,
     val timeLabel: String,
+    /** 自由练习（发现页 / 探索页试玩）的记录，卡片上标一下，和今日计划任务区分开。 */
+    val freePlay: Boolean = false,
 )
 
 /** 家长端计划行（可暂停/恢复）。 */
@@ -153,6 +156,9 @@ fun ParentHome(
     todayMinutes: Int = 0,
     dailyLimitMinutes: Int = 0,
     onSetDailyLimit: (Int) -> Unit = {},
+    /** 家长开关：自由练习是否也记入学习记录（只影响记录与时长，不影响今日完成率）。 */
+    freePlayRecord: Boolean = true,
+    onSetFreePlayRecord: (Boolean) -> Unit = {},
     onExit: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(0) }
@@ -164,7 +170,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport, todayMinutes, dailyLimitMinutes, onSetDailyLimit)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport, todayMinutes, dailyLimitMinutes, onSetDailyLimit, freePlayRecord, onSetFreePlayRecord)
                 }
             }
         } else {
@@ -185,7 +191,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport, todayMinutes, dailyLimitMinutes, onSetDailyLimit)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport, todayMinutes, dailyLimitMinutes, onSetDailyLimit, freePlayRecord, onSetFreePlayRecord)
                 }
             }
         }
@@ -255,6 +261,8 @@ private fun TabContent(
     todayMinutes: Int = 0,
     dailyLimitMinutes: Int = 0,
     onSetDailyLimit: (Int) -> Unit = {},
+    freePlayRecord: Boolean = true,
+    onSetFreePlayRecord: (Boolean) -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().padding(20.dp),
@@ -276,6 +284,7 @@ private fun TabContent(
                 1 -> RecordsTab(
                     records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan,
                     todayMinutes = todayMinutes, dailyLimitMinutes = dailyLimitMinutes, onSetDailyLimit = onSetDailyLimit,
+                    freePlayRecord = freePlayRecord, onSetFreePlayRecord = onSetFreePlayRecord,
                 )
                 2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
                 3 -> BackupTab(message, onExportBackup, onRestoreBackup, onExportReport)
@@ -298,11 +307,36 @@ private fun RecordsTab(
     todayMinutes: Int = 0,
     dailyLimitMinutes: Int = 0,
     onSetDailyLimit: (Int) -> Unit = {},
+    freePlayRecord: Boolean = true,
+    onSetFreePlayRecord: (Boolean) -> Unit = {},
 ) {
+    // 记录过滤：false = 全部（含自由练习），true = 只看今日计划任务
+    var onlyPlan by remember { mutableStateOf(false) }
+    val shown = if (onlyPlan) records.filter { !it.freePlay } else records
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text("学习记录", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
             Text("只读 · 内容多时左右滑动", fontSize = 12.sp, color = Color(0xFF8D8D8D))
+            Spacer(Modifier.weight(1f))
+            listOf(false, true).forEach { planOnly ->
+                val active = onlyPlan == planOnly
+                Surface(
+                    onClick = { onlyPlan = planOnly },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (active) Sprout else Color(0xFFF1F8E9),
+                ) {
+                    Text(
+                        if (planOnly) "只看计划" else "全部",
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                        color = if (active) Color.White else DeepGreen,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+            }
         }
 
         Row(
@@ -348,6 +382,26 @@ private fun RecordsTab(
                             }
                         }
                     }
+                }
+            }
+
+            // 自由练习记录开关：默认开；关掉后孩子试玩不落结果，回到纯试玩
+            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.width(260.dp).fillMaxHeight()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("自由练习记录", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DeepGreen)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (freePlayRecord) "已开启" else "已关闭",
+                            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepGreen,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Switch(checked = freePlayRecord, onCheckedChange = onSetFreePlayRecord)
+                    }
+                    Text(
+                        if (freePlayRecord) "孩子从发现页 / 探索页自己挑的活动也会记进这里，并计入今日屏幕时间；今日任务完成率不受影响。"
+                        else "孩子可以自由试玩，但试玩不会出现在记录里，也不计入今日屏幕时间。",
+                        fontSize = 11.sp, color = Color(0xFF9E9E9E),
+                    )
                 }
             }
 
@@ -425,18 +479,23 @@ private fun RecordsTab(
                 }
             }
 
-            if (records.isEmpty()) {
+            if (shown.isEmpty()) {
                 Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFFFF8E1), modifier = Modifier.width(260.dp).fillMaxHeight()) {
                     Text(
-                        "还没有完成记录，完成一次活动后就会出现在这里。",
+                        if (onlyPlan) "还没有计划任务的完成记录，完成一次今日任务后就会出现在这里。"
+                        else "还没有完成记录，完成一次活动后就会出现在这里。",
                         fontSize = 13.sp, color = Color(0xFF8D6E63), modifier = Modifier.padding(14.dp),
                     )
                 }
             } else {
-                records.forEach { r ->
+                shown.forEach { r ->
                     Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.width(210.dp).fillMaxHeight()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("完成记录", fontSize = 11.sp, color = Color(0xFF9E9E9E))
+                            Text(
+                                if (r.freePlay) "自由练习" else "完成记录",
+                                fontSize = 11.sp,
+                                color = if (r.freePlay) Color(0xFF558B2F) else Color(0xFF9E9E9E),
+                            )
                             Text(r.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFF4E342E), maxLines = 2)
                             Text(r.timeLabel, fontSize = 12.sp, color = Color(0xFF9E9E9E))
                             Spacer(Modifier.weight(1f))

@@ -99,19 +99,27 @@ interface LearningDao {
     )
     suspend fun cancelUpcomingInstances(planId: String, fromDate: String, now: Long): Int
 
-    /** 家长端学习记录：某孩子最近的活动作答结果（按完成时间倒序）。 */
+    /**
+     * 家长端学习记录：某孩子最近的活动作答结果（按完成时间倒序）。
+     * `profile_id` 直接来自结果行，所以自由练习（无任务实例）也能查到；
+     * `onlyPlan = true` 时只返回今日计划任务的结果（自由练习被过滤掉）。
+     */
     @Query(
         "SELECT ar.result_id AS resultId, ar.task_instance_id AS taskInstanceId, " +
             "ad.activity_code AS activityCode, ad.activity_type AS activityType, " +
-            "ar.score AS score, ar.correct_count AS correctCount, ar.total_count AS totalCount, " +
+            "ar.source AS source, ar.score AS score, " +
+            "ar.correct_count AS correctCount, ar.total_count AS totalCount, " +
             "ar.completed_at AS completedAt " +
             "FROM activity_results ar " +
-            "JOIN task_instances ti ON ti.task_instance_id = ar.task_instance_id " +
             "LEFT JOIN activity_definitions ad ON ad.activity_definition_id = ar.activity_definition_id " +
-            "WHERE ti.profile_id = :profileId " +
+            "WHERE ar.profile_id = :profileId AND (:onlyPlan = 0 OR ar.source = 'PLAN') " +
             "ORDER BY ar.completed_at DESC LIMIT :limit"
     )
-    suspend fun recentResults(profileId: String, limit: Int = 20): List<RecentResultRow>
+    suspend fun recentResults(
+        profileId: String,
+        limit: Int = 20,
+        onlyPlan: Boolean = false,
+    ): List<RecentResultRow>
 
     /** 当天各任务的最低得分，用于判断是否值得「再练一次」。 */
     @Query(
@@ -136,22 +144,20 @@ interface LearningDao {
     )
     suspend fun packageProgress(profileId: String): List<PackageProgressRow>
 
-    /** 累计有效学习时长（活动会话实际时长之和）。 */
+    /** 累计有效学习时长（活动结果实际时长之和，含自由练习）。 */
     @Query(
         "SELECT COALESCE(SUM(ar.active_duration_ms), 0) FROM activity_results ar " +
-            "JOIN task_instances ti ON ti.task_instance_id = ar.task_instance_id " +
-            "WHERE ti.profile_id = :profileId"
+            "WHERE ar.profile_id = :profileId"
     )
     suspend fun totalActiveMs(profileId: String): Long
 
     /**
-     * 某个自然日内跨包累计有效学习时长（毫秒）。
+     * 某个自然日内跨包累计有效学习时长（毫秒），含自由练习（家长直觉是「总共看了多久」）。
      * 家长端「每日总配额」用这个判定，不再按单个资源包各自限额。
      */
     @Query(
         "SELECT COALESCE(SUM(ar.active_duration_ms), 0) FROM activity_results ar " +
-            "JOIN task_instances ti ON ti.task_instance_id = ar.task_instance_id " +
-            "WHERE ti.profile_id = :profileId " +
+            "WHERE ar.profile_id = :profileId " +
             "AND ar.completed_at >= :dayStartMs AND ar.completed_at < :dayEndMs"
     )
     suspend fun activeMsBetween(profileId: String, dayStartMs: Long, dayEndMs: Long): Long
@@ -170,12 +176,13 @@ data class TaskScoreRow(
     val minScore: Double?,
 )
 
-/** 学习记录投影。 */
+/** 学习记录投影（`source` = PLAN / FREEPLAY，自由练习没有 taskInstanceId）。 */
 data class RecentResultRow(
     val resultId: String,
-    val taskInstanceId: String,
+    val taskInstanceId: String?,
     val activityCode: String?,
     val activityType: String?,
+    val source: String = "PLAN",
     val score: Double?,
     val correctCount: Int?,
     val totalCount: Int?,
