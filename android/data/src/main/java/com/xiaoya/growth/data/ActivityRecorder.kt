@@ -133,8 +133,13 @@ class ActivityRecorder(private val db: XiaoyaDatabase) {
             aggregateId = sid ?: "freeplay:$resultId",
             taskInstanceId = session.taskInstanceId,
             sessionId = sid,
-            payloadJson = "{\"result_id\":\"$resultId\",\"duration_ms\":$durationMs,\"source\":\"${session.source}\"" +
-                (score?.let { ",\"score\":$it }" ?: "") + "}",
+            payloadJson = buildString {
+                append("{\"result_id\":\"").append(resultId)
+                append("\",\"duration_ms\":").append(durationMs)
+                append(",\"source\":\"").append(session.source).append('"')
+                score?.let { append(",\"score\":").append(it) }
+                append('}')
+            },
             now = now,
         )
     }
@@ -159,7 +164,7 @@ class ActivityRecorder(private val db: XiaoyaDatabase) {
                 aggregateId = sid,
                 taskInstanceId = taskInstanceId,
                 sessionId = sid,
-                payloadJson = "{\"reason\":\"${reason ?: "user_back"}\"}",
+                payloadJson = "{\"reason\":\"" + (reason ?: "user_back") + "\"}",
                 now = now,
             )
         }
