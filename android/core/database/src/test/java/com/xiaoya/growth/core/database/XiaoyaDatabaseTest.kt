@@ -101,6 +101,29 @@ class XiaoyaDatabaseTest {
         db.close()
     }
 
+    /**
+     * 配额口径：默认把自由练习算进当日时长；`onlyPlan = true` 时自由练习不占额度。
+     */
+    @Test
+    fun quotaCountsFreePlayButCanExcludeIt() = runBlocking {
+        val db = openDb()
+        val now = System.currentTimeMillis()
+        val sdb = db.openHelper.writableDatabase
+        listOf("r-f1" to 600_000L, "r-f2" to 300_000L).forEach { (id, ms) ->
+            sdb.execSQL(
+                "INSERT INTO activity_results (result_id, session_id, task_instance_id, activity_definition_id, " +
+                    "profile_id, source, result_json, active_duration_ms, completed_at, created_at) " +
+                    "VALUES ('$id', NULL, NULL, 'ad1', 'p1', 'FREEPLAY', '{}', $ms, $now, $now)"
+            )
+        }
+        assertEquals(900_000L, db.learningDao().activeMsBetween("p1", now - 3_600_000L, now + 3_600_000L))
+        assertEquals(
+            0L,
+            db.learningDao().activeMsBetween("p1", now - 3_600_000L, now + 3_600_000L, onlyPlan = true),
+        )
+        db.close()
+    }
+
     @Test
     fun learningEventsAreImmutable() = runBlocking {
         val db = openDb()

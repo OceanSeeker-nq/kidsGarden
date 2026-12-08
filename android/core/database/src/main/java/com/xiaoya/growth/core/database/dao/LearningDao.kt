@@ -152,15 +152,23 @@ interface LearningDao {
     suspend fun totalActiveMs(profileId: String): Long
 
     /**
-     * 某个自然日内跨包累计有效学习时长（毫秒），含自由练习（家长直觉是「总共看了多久」）。
-     * 家长端「每日总配额」用这个判定，不再按单个资源包各自限额。
+     * 某个自然日内跨包累计有效学习时长（毫秒）。家长端「每日总配额」用这个判定，不按单个资源包各自限额。
+     *
+     * `onlyPlan = true` 时只累加今日计划任务的结果（`source = 'PLAN'`），自由练习不占额度；
+     * 默认含自由练习（家长直觉是「今天总共看了多久」）。
      */
     @Query(
         "SELECT COALESCE(SUM(ar.active_duration_ms), 0) FROM activity_results ar " +
             "WHERE ar.profile_id = :profileId " +
-            "AND ar.completed_at >= :dayStartMs AND ar.completed_at < :dayEndMs"
+            "AND ar.completed_at >= :dayStartMs AND ar.completed_at < :dayEndMs " +
+            "AND (:onlyPlan = 0 OR ar.source = 'PLAN')"
     )
-    suspend fun activeMsBetween(profileId: String, dayStartMs: Long, dayEndMs: Long): Long
+    suspend fun activeMsBetween(
+        profileId: String,
+        dayStartMs: Long,
+        dayEndMs: Long,
+        onlyPlan: Boolean = false,
+    ): Long
 }
 
 /** 资源包进度投影。 */

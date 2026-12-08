@@ -103,6 +103,8 @@ class MainActivity : ComponentActivity() {
     private var running by mutableStateOf<RunningActivity?>(null)
     /** 家长开关：自由练习是否也落库（默认开，关掉就回到纯试玩）。 */
     private var freePlayRecord by mutableStateOf(true)
+    /** 家长开关：自由练习是否占用每日屏幕时间额度（默认占，关掉后屏幕时间只算计划任务）。 */
+    private var quotaIncludeFreePlay by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -319,6 +321,17 @@ class MainActivity : ComponentActivity() {
                                     refreshRecords()
                                 }
                             },
+                            quotaIncludeFreePlay = quotaIncludeFreePlay,
+                            onSetQuotaIncludeFreePlay = { on ->
+                                scope.launch {
+                                    db.householdDao().upsertSetting(
+                                        AppSetting(KEY_QUOTA_FREE_PLAY, on.toString(), updatedAt = System.currentTimeMillis())
+                                    )
+                                    quotaIncludeFreePlay = on
+                                    message = if (on) "自由练习占用屏幕时间额度" else "屏幕时间只算今日计划任务"
+                                    refreshToday()
+                                }
+                            },
                             onExit = { parentMode = false },
                         )
                     }
@@ -428,11 +441,14 @@ class MainActivity : ComponentActivity() {
             rate = progressRecorder.todayCompletionRate(pid, date),
         )
 
-        // 每日总配额：今天的活动有效时长（跨包合并）+ 家长设置的上限
+        // 每日总配额：今天的活动有效时长（跨包合并）+ 家长设置的上限；口径按「自由练习是否占额度」可配
         val zone = java.time.ZoneId.systemDefault()
         val dayStart = LocalDate.now().atStartOfDay(zone).toInstant().toEpochMilli()
         val dayEnd = LocalDate.now().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        todayMinutes = (db.learningDao().activeMsBetween(pid, dayStart, dayEnd) / 60_000L).toInt()
+        quotaIncludeFreePlay = db.householdDao().getSetting(KEY_QUOTA_FREE_PLAY)?.settingValue?.toBooleanStrictOrNull() ?: true
+        todayMinutes = (
+            db.learningDao().activeMsBetween(pid, dayStart, dayEnd, onlyPlan = !quotaIncludeFreePlay) / 60_000L
+        ).toInt()
         dailyLimitMinutes = db.householdDao().getSetting(KEY_DAILY_LIMIT)?.settingValue?.toIntOrNull() ?: 0
         freePlayRecord = db.householdDao().getSetting(KEY_FREEPLAY_RECORD)?.settingValue?.toBooleanStrictOrNull() ?: true
         refreshRecords()
@@ -760,3 +776,5 @@ private const val KEY_SELECTED_PROFILE = "selected_profile_id"
 private const val KEY_DAILY_LIMIT = "daily_screen_minutes"
 /** 家长设置：发现页 / 探索页的自由练习是否也写入学习记录（默认开）。 */
 private const val KEY_FREEPLAY_RECORD = "freeplay_record"
+/** 家长设置：自由练习是否占用每日屏幕时间额度（默认占，关掉后只算计划任务）。 */
+private const val KEY_QUOTA_FREE_PLAY = "quota_include_freeplay"

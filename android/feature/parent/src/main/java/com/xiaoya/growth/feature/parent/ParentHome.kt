@@ -159,6 +159,9 @@ fun ParentHome(
     /** 家长开关：自由练习是否也记入学习记录（只影响记录与时长，不影响今日完成率）。 */
     freePlayRecord: Boolean = true,
     onSetFreePlayRecord: (Boolean) -> Unit = {},
+    /** 家长开关：自由练习是否占用每日屏幕时间额度（默认占）。 */
+    quotaIncludeFreePlay: Boolean = true,
+    onSetQuotaIncludeFreePlay: (Boolean) -> Unit = {},
     onExit: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(0) }
@@ -170,7 +173,7 @@ fun ParentHome(
             Row(Modifier.fillMaxSize()) {
                 SideNav(tabs, tab, { tab = it }, onExit)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport, todayMinutes, dailyLimitMinutes, onSetDailyLimit, freePlayRecord, onSetFreePlayRecord)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport, todayMinutes, dailyLimitMinutes, onSetDailyLimit, freePlayRecord, onSetFreePlayRecord, quotaIncludeFreePlay, onSetQuotaIncludeFreePlay)
                 }
             }
         } else {
@@ -191,7 +194,7 @@ fun ParentHome(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport, todayMinutes, dailyLimitMinutes, onSetDailyLimit, freePlayRecord, onSetFreePlayRecord)
+                    TabContent(tab, packages, children, activeProfileId, importing, message, today, records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan, onImportClick, onCreateChild, onSelectChild, onExportBackup, onRestoreBackup, onExportReport, todayMinutes, dailyLimitMinutes, onSetDailyLimit, freePlayRecord, onSetFreePlayRecord, quotaIncludeFreePlay, onSetQuotaIncludeFreePlay)
                 }
             }
         }
@@ -263,6 +266,8 @@ private fun TabContent(
     onSetDailyLimit: (Int) -> Unit = {},
     freePlayRecord: Boolean = true,
     onSetFreePlayRecord: (Boolean) -> Unit = {},
+    quotaIncludeFreePlay: Boolean = true,
+    onSetQuotaIncludeFreePlay: (Boolean) -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().padding(20.dp),
@@ -285,6 +290,7 @@ private fun TabContent(
                     records, streakDays, studyMinutes, packageProgress, todayTasks, onSkipTask, plans, onTogglePlan,
                     todayMinutes = todayMinutes, dailyLimitMinutes = dailyLimitMinutes, onSetDailyLimit = onSetDailyLimit,
                     freePlayRecord = freePlayRecord, onSetFreePlayRecord = onSetFreePlayRecord,
+                    quotaIncludeFreePlay = quotaIncludeFreePlay, onSetQuotaIncludeFreePlay = onSetQuotaIncludeFreePlay,
                 )
                 2 -> ChildrenTab(children, activeProfileId, onCreateChild, onSelectChild)
                 3 -> BackupTab(message, onExportBackup, onRestoreBackup, onExportReport)
@@ -309,6 +315,8 @@ private fun RecordsTab(
     onSetDailyLimit: (Int) -> Unit = {},
     freePlayRecord: Boolean = true,
     onSetFreePlayRecord: (Boolean) -> Unit = {},
+    quotaIncludeFreePlay: Boolean = true,
+    onSetQuotaIncludeFreePlay: (Boolean) -> Unit = {},
 ) {
     // 记录过滤：false = 全部（含自由练习），true = 只看今日计划任务
     var onlyPlan by remember { mutableStateOf(false) }
@@ -381,6 +389,17 @@ private fun RecordsTab(
                                 )
                             }
                         }
+                    }
+                    // 口径开关：自由练习算不算额度
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("自由练习占额度", fontSize = 12.sp, color = DeepGreen)
+                            Text(
+                                if (quotaIncludeFreePlay) "孩子自己挑的练习也算进今日用量" else "只有今日计划任务的时长算进今日用量",
+                                fontSize = 10.sp, color = Color(0xFF9E9E9E),
+                            )
+                        }
+                        Switch(checked = quotaIncludeFreePlay, onCheckedChange = onSetQuotaIncludeFreePlay)
                     }
                 }
             }

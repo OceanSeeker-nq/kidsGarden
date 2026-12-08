@@ -67,6 +67,8 @@ class MainActivity : ComponentActivity() {
     private var dailyLimitMinutes by mutableStateOf(0)
     /** 家长开关：探索页自由练习是否也落库（与平板共用 AppSetting("freeplay_record")）。 */
     private var freePlayRecord by mutableStateOf(true)
+    /** 家长开关：自由练习是否占用每日屏幕时间额度（与平板共用 AppSetting("quota_include_freeplay")）。 */
+    private var quotaIncludeFreePlay by mutableStateOf(true)
     private var quotaGate by mutableStateOf(false)
     private var pendingTask by mutableStateOf<TvTask?>(null)
     /** 启动页是否已经退场（数据就绪 + 最短停留时间到） */
@@ -347,11 +349,14 @@ class MainActivity : ComponentActivity() {
             )
         }
         childName = db.householdDao().getChildByProfile(pid)?.displayName ?: "小朋友"
-        // 配额：今天所有包的有效时长相加 / 家长设置的上限（0 = 不限）
+        // 配额：今天所有包的有效时长相加 / 家长设置的上限（0 = 不限）；口径按「自由练习是否占额度」可配
         val zone = java.time.ZoneId.systemDefault()
         val dayStart = LocalDate.now().atStartOfDay(zone).toInstant().toEpochMilli()
         val dayEnd = LocalDate.now().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        todayMinutes = (db.learningDao().activeMsBetween(pid, dayStart, dayEnd) / 60_000L).toInt()
+        quotaIncludeFreePlay = db.householdDao().getSetting(KEY_QUOTA_FREE_PLAY)?.settingValue?.toBooleanStrictOrNull() ?: true
+        todayMinutes = (
+            db.learningDao().activeMsBetween(pid, dayStart, dayEnd, onlyPlan = !quotaIncludeFreePlay) / 60_000L
+        ).toInt()
         dailyLimitMinutes = db.householdDao().getSetting(KEY_DAILY_LIMIT)?.settingValue?.toIntOrNull() ?: 0
         freePlayRecord = db.householdDao().getSetting(KEY_FREEPLAY_RECORD)?.settingValue?.toBooleanStrictOrNull() ?: true
         refreshChildren()
@@ -552,6 +557,7 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val KEY_DAILY_LIMIT = "daily_screen_minutes"
         const val KEY_FREEPLAY_RECORD = "freeplay_record"
+        const val KEY_QUOTA_FREE_PLAY = "quota_include_freeplay"
         const val KEY_SELECTED_PROFILE = "selected_profile_id"
     }
 }
